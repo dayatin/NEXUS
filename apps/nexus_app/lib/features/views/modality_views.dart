@@ -15,7 +15,7 @@ enum NexusModalityKind {
     emptyDescription:
         'No indexed documents matched your current filter. Index a root in Browse to discover documents.',
     honestNote:
-        'Full round-trip editing: UTF-8 TXT/MD/CSV/TSV. PDF & DEFLATE Office stay read-only pending flate2/PDFium (ENV-05).',
+        'Full round-trip editing: UTF-8 TXT/MD/CSV/TSV. Stored & DEFLATE Office XML text patching active (flate2). PDF stays read-only pending SPDX-clean parser.',
   ),
   images(
     title: 'Images',

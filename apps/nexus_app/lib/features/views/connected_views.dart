@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/bridge/suggested_folders.dart';
 import '../../core/contracts/nexus_contracts.dart';
 import '../../core/contracts/nexus_repository.dart';
 import '../../core/contracts/nexus_service_dtos.dart';
@@ -221,6 +222,152 @@ class _NexusBrowseViewState extends State<NexusBrowseView> {
       setState(() {
         _dirError = e;
         _loadingDir = false;
+      });
+    }
+  }
+
+  Future<void> _promptAddRoot() async {
+    final suggestions = discoverSuggestedFolders();
+    final pathController = TextEditingController();
+    final labelController = TextEditingController();
+    String? dialogError;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: const Text('Add Storage Root'),
+          content: SizedBox(
+            width: 480,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Choose an existing folder to browse and index in place. '
+                    'NEXUS never moves or deletes your original files.',
+                  ),
+                  if (suggestions.isNotEmpty) ...[
+                    const SizedBox(height: 12),
+                    Text(
+                      'Quick select:',
+                      style: Theme.of(ctx).textTheme.labelMedium,
+                    ),
+                    const SizedBox(height: 6),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      children: [
+                        for (final s in suggestions)
+                          ActionChip(
+                            avatar: const Icon(Icons.folder_outlined, size: 16),
+                            label: Text(s.label),
+                            onPressed: () {
+                              setDialogState(() {
+                                pathController.text = s.path;
+                                labelController.text = s.label;
+                                dialogError = null;
+                              });
+                            },
+                          ),
+                      ],
+                    ),
+                  ],
+                  const SizedBox(height: 14),
+                  TextField(
+                    controller: pathController,
+                    decoration: const InputDecoration(
+                      labelText: 'Folder path',
+                      hintText: r'C:\Users\you\Documents',
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: labelController,
+                    decoration: const InputDecoration(
+                      labelText: 'Display label (optional)',
+                      hintText: 'Documents',
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                  if (dialogError != null) ...[
+                    const SizedBox(height: 10),
+                    Text(
+                      dialogError!,
+                      style: TextStyle(
+                        color: Theme.of(ctx).colorScheme.error,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton.icon(
+              icon: const Icon(Icons.create_new_folder_outlined, size: 18),
+              label: const Text('Add & Index'),
+              onPressed: () {
+                if (pathController.text.trim().isEmpty) {
+                  setDialogState(() {
+                    dialogError = 'Enter or select a folder path.';
+                  });
+                  return;
+                }
+                Navigator.of(ctx).pop(true);
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+    final rawPath = pathController.text.trim();
+    final rawLabel = labelController.text.trim();
+    pathController.dispose();
+    labelController.dispose();
+    if (confirmed != true || rawPath.isEmpty || !mounted) return;
+
+    final segments = rawPath
+        .split(RegExp(r'[/\\]'))
+        .where((s) => s.isNotEmpty)
+        .toList();
+    final fallbackLabel = segments.isNotEmpty ? segments.last : 'Folder';
+    final label = rawLabel.isNotEmpty ? rawLabel : fallbackLabel;
+    final slug = label
+        .toLowerCase()
+        .replaceAll(RegExp(r'[^a-z0-9]+'), '-')
+        .replaceAll(RegExp(r'^-+|-+$'), '');
+    final rootId =
+        'root-${slug.isEmpty ? 'folder' : slug}-${DateTime.now().millisecondsSinceEpoch}';
+
+    setState(() {
+      _loadingRoots = true;
+      _rootsError = null;
+      _opError = null;
+      _opStatus = null;
+    });
+    try {
+      final created = await widget.repository.addRoot(rootId, label, rawPath);
+      if (!mounted) return;
+      setState(() {
+        _selectedRoot = created;
+        _relDir = '';
+        _offset = 0;
+        _loadingRoots = false;
+      });
+      await _loadRoots();
+      if (!mounted) return;
+      await _runIndex();
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _rootsError = e;
+        _loadingRoots = false;
       });
     }
   }
@@ -690,10 +837,10 @@ class _NexusBrowseViewState extends State<NexusBrowseView> {
         icon: Icons.folder_open_outlined,
         title: 'No storage roots registered',
         description:
-            'Register a local folder root to browse files in place without moving originals.',
+            'Register a local folder root to browse and index files in place without moving originals.',
         badgeLabel: '0 roots',
-        actionLabel: 'Refresh',
-        onAction: _loadRoots,
+        actionLabel: 'Add Folder Root',
+        onAction: _promptAddRoot,
       );
     }
 
@@ -745,6 +892,11 @@ class _NexusBrowseViewState extends State<NexusBrowseView> {
                     _loadDirectory(r.id, '', 0);
                   },
                 ),
+              OutlinedButton.icon(
+                onPressed: _indexing ? null : _promptAddRoot,
+                icon: const Icon(Icons.create_new_folder_outlined, size: 18),
+                label: const Text('Add root'),
+              ),
               FilledButton.tonalIcon(
                 onPressed: _indexing ? null : _runIndex,
                 icon: _indexing

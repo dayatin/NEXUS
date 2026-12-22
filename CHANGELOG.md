@@ -1335,3 +1335,34 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Note: `crates/nexus-frb-glue/Cargo.toml` intentionally retains `crate-type = ["rlib"]` for MinGW `cargo test` compatibility; MSVC `--crate-type cdylib` emits the DLL cleanly.
 - Updated `docs/TEST_EVIDENCE.md` (`TEST-WIN-CDYLIB-GA06`). **`DEBT-007` and `ENV-02` resolved on Windows x64 Release.**
 - **Cross-OS CI Fix (`nexus-filesystem/src/path_guard.rs`):** Removed `#[cfg(windows)]` gate on `raw.contains(':')` so Windows Alternate Data Stream / colon segments (`safe.txt:hidden_stream`) are rejected consistently on Linux/macOS CI too (`nexus-filesystem` `10/10`, `security_attack_suite` `4/4`, `clippy -D warnings` exit `0`).
+
+
+### Local Installer & Live `ENV-05` Extraction Verification (2026-12-22)
+#### Verified
+- Built local unsigned Inno Setup installer via `ISCC.exe` (`6.7.3`): `C:\nexus-bench\out\nexus-windows-x64-0.1.0-local-setup.exe` (`12.82 MB` / `13,446,131` bytes, `10.89s`, SHA-256 `8FD2F1B0D0A09CD9A0E44972F6546B1B9F2890CAECD61974190D268A634594F2`), bundling `nexus_app.exe`, `data\app.so`, `flutter_windows.dll`, `nexus_frb_glue.dll`, Release VC++ CRTs, and `LICENSE`.
+- Added `C:\Program Files\Tesseract-OCR` to User `PATH` and verified live extraction on real temp files:
+  - `pdftotext 26.09.0` → `[NEXUS PDF TEST 2026 ]`
+  - `tesseract 5.4.0.20240606` → `[NEXUS OCR 2026]`
+- Note: `GA-06` + cross-OS ADS colon fix was already committed and pushed as `d8f6d32` on `origin/main`.
+
+
+### Live Runtime Bug Fix — Auto-Open Engine Session on Startup (2026-12-22)
+#### Fixed
+- `apps/nexus_app/lib/core/bridge/bridge_bootstrap_io.dart`: After `RustLib.init()`, resolved a private per-user app data directory (`%LOCALAPPDATA%\NEXUS` on Windows, `$XDG_DATA_HOME/nexus` or `$HOME/.local/share/nexus` on Linux, `$HOME/Library/Application Support/NEXUS` on macOS) and called `await frb.openEngine(dbPath: ..., searchDir: ...)` — fixing `"engine session is not open; call open_engine first"` across `Browse`, `Search`, `Documents`, and all other engine-backed views.
+- `apps/nexus_app/lib/features/views/modality_views.dart`: Updated stale Documents note from `"pending flate2/PDFium"` to accurately reflect `GA-05` stored & DEFLATE Office XML editing.
+#### Verification
+- `flutter analyze` (`No issues found!`, `29.7s`), `flutter test` (`43/43` passed), `flutter build windows --release` (`37.8s`).
+- Live `nexus_app.exe` launch verified: `ALIVE=True`, `DB_EXISTS=True` (`4,096` bytes at `%LOCALAPPDATA%\NEXUS\db\nexus.sqlite`), `TANTIVY_EXISTS=True`.
+- Rebuilt local unsigned Inno Setup installer: `C:\nexus-bench\out\nexus-windows-x64-0.1.0-local-setup.exe` (`12.83 MB`, SHA-256 `7657260021D9E57ADAB8AEB19B6F7A5B0D48684A89577721BBAD3AAAA97CECD4`).
+
+
+### Live Usability Fix — Add Folder Root UI & Auto-Flush Tantivy Outbox (2026-12-22)
+#### Fixed
+- `apps/nexus_app/lib/features/views/connected_views.dart`: Added **Add Folder Root** action both on the empty **Browse** state (replacing `Refresh`-only) and as **Add root** in the toolbar, with one-click chips for real existing user folders (`Documents`, `Downloads`, `Desktop`, `Pictures`, `Music`, `Videos`), custom path/label fields, and automatic indexing on submit.
+- `apps/nexus_app/lib/core/bridge/suggested_folders{,_io,_web}.dart`: Added Web-safe conditional folder discovery (zero new packages).
+- `crates/nexus-frb-glue/src/api.rs`: Updated `index_root_json` to drain `sync_search_outbox(500)` immediately (bounded up to 200 batches) so **Search**, **Documents**, **Images**, **Videos**, and **Audio** populate right after indexing.
+#### Verification
+- `cargo +stable-x86_64-pc-windows-msvc rustc --release -p nexus-frb-glue --lib --crate-type cdylib` (`44.83s`, `0` errors) + `cargo test --release -p nexus-frb-glue` (`2/2` passed, `0.12s`).
+- `flutter analyze` (`No issues found!`, `7.7s`), `flutter test` (`43/43` passed), `flutter build windows --release` (`136.5s`).
+- Live `nexus_app.exe` launch verified: `ALIVE=True LOADED_GLUE=nexus_frb_glue.dll DB_EXISTS=True`.
+- Rebuilt local unsigned Inno Setup installer: `C:\nexus-bench\out\nexus-windows-x64-0.1.0-local-setup.exe` (`12.83 MB`, SHA-256 `063320A9036876766C60FB67A8AAB4EFCE571C9762BDB7965614061440A025FE`).

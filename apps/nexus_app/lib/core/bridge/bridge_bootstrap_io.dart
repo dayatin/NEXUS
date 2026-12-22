@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 import 'package:flutter/foundation.dart';
 import '../contracts/nexus_contracts.dart';
 import '../contracts/nexus_repository.dart';
@@ -340,11 +341,50 @@ class RustBridgeEngineRepository implements NexusEngineRepository {
       _guard(() => frb.revokeConsent(provider: provider, scope: scope));
 }
 
-/// Initializes the native Rust bridge library if bundled; otherwise falls back honestly
-/// to `UnlinkedEngineRepository` (zero crashes, zero fabricated data).
+/// Resolve a private per-user directory for NEXUS canonical SQLite DB & Tantivy index.
+///
+/// Zero new plugins required; keeps user original files untouched.
+Future<Directory> _resolveAppDataDir() async {
+  String? base;
+  final env = Platform.environment;
+  if (Platform.isWindows) {
+    base = env['LOCALAPPDATA'] ?? env['APPDATA'];
+  } else if (Platform.isMacOS) {
+    final home = env['HOME'];
+    if (home != null && home.isNotEmpty) {
+      base = '$home/Library/Application Support';
+    }
+  } else if (Platform.isLinux) {
+    final xdg = env['XDG_DATA_HOME'];
+    final home = env['HOME'];
+    if (xdg != null && xdg.isNotEmpty) {
+      base = xdg;
+    } else if (home != null && home.isNotEmpty) {
+      base = '$home/.local/share';
+    }
+  }
+  final root = (base != null && base.isNotEmpty)
+      ? '$base${Platform.pathSeparator}NEXUS'
+      : '${Directory.systemTemp.path}${Platform.pathSeparator}nexus_data';
+  final dir = Directory(root);
+  await dir.create(recursive: true);
+  return dir;
+}
+
+/// Initializes the native Rust bridge library and opens the persistent SQLite/Tantivy session.
+///
+/// Falls back honestly to `UnlinkedEngineRepository` if the native DLL is absent or fails to open.
 Future<NexusEngineRepository> createNexusRepositoryImpl() async {
   try {
     await RustLib.init();
+    final dataDir = await _resolveAppDataDir();
+    final sep = Platform.pathSeparator;
+    final dbDir = Directory('${dataDir.path}${sep}db');
+    final searchDir = Directory('${dataDir.path}${sep}tantivy');
+    await dbDir.create(recursive: true);
+    await searchDir.create(recursive: true);
+    final dbPath = '${dbDir.path}${sep}nexus.sqlite';
+    await frb.openEngine(dbPath: dbPath, searchDir: searchDir.path);
     return const RustBridgeEngineRepository();
   } catch (e) {
     debugPrint('NEXUS native bridge unavailable; running unlinked honestly: $e');

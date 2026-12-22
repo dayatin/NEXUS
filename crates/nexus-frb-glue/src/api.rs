@@ -149,17 +149,25 @@ pub fn remove_root(root_id: String) -> Result<bool, String> {
     with_engine(|e| e.remove_root(&root_id).map_err(err_json))
 }
 
-/// Incrementally index a registered storage root.
+/// Incrementally index a registered storage root and flush pending `search_outbox` entries to Tantivy.
 pub fn index_root_json(
     root_id: String,
     compute_hashes: bool,
     op_id: Option<String>,
 ) -> Result<String, String> {
     with_engine(|e| {
-        to_json_res(
-            &e.index_root(&root_id, compute_hashes, op_id.as_deref())
-                .map_err(err_json)?,
-        )
+        let summary = e
+            .index_root(&root_id, compute_hashes, op_id.as_deref())
+            .map_err(err_json)?;
+        // Immediately drain the SQLite outbox into Tantivy so Search and library views
+        // (Documents/Images/Videos/Audio) reflect newly indexed files right away.
+        for _ in 0..200 {
+            let sync = e.sync_search_outbox(500).map_err(err_json)?;
+            if sync.processed == 0 {
+                break;
+            }
+        }
+        to_json_res(&summary)
     })
 }
 
