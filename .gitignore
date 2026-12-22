@@ -16,6 +16,7 @@
 *.sqlite-shm
 *.db
 *.nxv
+*.nxrs
 *.gguf
 *.onnx
 *.bin

@@ -1,7 +1,7 @@
 # NEXUS — Master Acceptance Matrix
 
 **Document ID**: `NEXUS-ACC-001`  
-**Status**: `validated` (S1 traceability baseline approved; all feature statuses remain honestly `planned`)  
+**Status**: `validated` (historical S1 baseline: **`46` `FR-*` + `12` `NFR-*` = `58` requirements + `20` `EC-*`**; preserved verbatim below. Live honest statuses are maintained in [REQUIREMENT_TRACEABILITY.md](../REQUIREMENT_TRACEABILITY.md).)  
 **Source Specification**: [NEXUS_REQUIREMENTS.md](./NEXUS_REQUIREMENTS.md)
 
 **Verification Codes**: `UNIT` (Rust/Dart unit) · `INT` (integration) · `FFI` (contract test) · `DB` (migration/integrity) · `FIX` (golden fixtures) · `FUZZ` (fuzzing) · `BENCH` (Criterion/device) · `EVAL` (search/AI eval) · `SEC` (security/license audit) · `E2E` (cross-platform end-to-end) · `UX` (manual/accessibility review) · `CI` (GitHub Actions verification)

@@ -1,6 +1,6 @@
 # NEXUS — GitHub Repository Policies & Remote Activation Checklist
 
-**Status**: Local workflows & `deny.toml` authored (P1.3/S1). **Remote activation (`P1.3/S2`) is `blocked`** until a GitHub repository URL and/or `gh` CLI (`ENV-04`) is provided.
+**Status**: Local workflows & `deny.toml` authored (`P1.3/S1`). Remote `origin` is configured and pushed (`https://github.com/dayatin/NEXUS.git`, `1530976`). Branch protection verification, security alerts, and live `6073bae` Actions re-run remain pending (`gh` CLI `ENV-04` not installed locally).
 
 ## 1. Repository Creation & Branch Protection (`main`)
 1. Create the GitHub repository (private or public per `OQ-07` license decision).

@@ -101,10 +101,10 @@ Status labels: `planned` · `in progress` · `blocked` · `implemented` · `test
 
 ## Stage 9 — P9.2
 - [x] **P9.2/S1**: `RELEASE_READINESS_v0.1.0.md`, `docs/ONBOARDING.md` & updated `README.md` (`validated` — commit `147d9d2`, **local Stages 0–9 foundation closed**; `v0.1.0` pre-release — **NOT** tagged/signed/`released`)
-- [ ] **P9.2/S2**: Signed cross-OS installers, `git tag v0.1.0` & GitHub Release publication (`blocked` — awaiting `OQ-07` license, `P1.3/S2` remote, native SDKs/runners & signing secrets)
+- [ ] **P9.2/S2**: Signed cross-OS installers, `git tag v0.1.0` & GitHub Release publication (`blocked` — awaiting native SDKs/runners, live CI checks, release gates & signing secrets; `OQ-07` Apache-2.0 resolved)
 
 ## Environment Prerequisites (Flagged from S1 Inspection)
-- [ ] **ENV-01** (`blocked` for P0.2+): `I:` drive has **15.9 GB free** — decide alternate path or free space for Rust target cache, AI models, and 10 GB/100 GB benchmark fixtures (`C:` has 61.6 GB free).
+- [ ] **ENV-01** (`active constraint`): `I:` drive has **15.79 GB free**; `C:` has **53.28 GB free** (`C:\nexus-bench` = `8.1 GB`). Keep `CARGO_TARGET_DIR=C:\nexus-bench\target` (consider setting persistently as a user env var — `DEBT-015`).
 - [ ] **ENV-02** (`planned` before P0.2/P2.2): Install Visual Studio Build Tools ("Desktop development with C++" workload) for Flutter Windows desktop & Rust MSVC linking.
 - [ ] **ENV-03** (`planned` before P0.2/P2.2): Install Android `cmdline-tools` (Flutter doctor currently flags Android toolchain missing; `adb` is present).
 - [ ] **ENV-04** (`planned` before P1.3): Install GitHub CLI (`gh`) or confirm web/git-only GitHub management.
@@ -134,4 +134,5 @@ Status labels: `planned` · `in progress` · `blocked` · `implemented` · `test
 - [x] **S0-P0.3-04**: Dependencies, native backend gaps & environment blocker register (`VALIDATED` — user approved; created `docs/KNOWN_LIMITATIONS.md`)
 - [x] **S0-P0.3-05**: Severity prioritization & gap analysis report (`VALIDATED` — user approved; created `docs/GAP_ANALYSIS.md` and `docs/PROJECT_STATUS.md` — all 6/6 master registers now exist)
 - [x] **S0-P0.3-06**: Recovery roadmap, estimates, token ceilings & Stage 0 exit gate (`VALIDATED` — **Phase `P0.3` & Stage 0 closed** with user approval; report at `docs/stage0_recovery/S0_P0_3_06_RECOVERY_PLAN_AND_STAGE0_GATE.md`)
-- [ ] **S1-P1.1-01**: Config & repo hygiene (`READY` — blocked on Stage 0 close approval)
+- [x] **S1-P1.1-01**: Config & repo hygiene (`VALIDATED` — user approved; added `.gitattributes`, ignored `*.nxrs`, synced `pubspec.yaml` to `0.1.0+1`, updated stale lines in `README.md`, `TODO.md`, `GITHUB_POLICIES.md`, `ACCEPTANCE_MATRIX.md`)
+- [ ] **S1-P1.1-02**: Dependency fixes, architecture stabilization, dev commands & Rust/Flutter baseline (`READY` — awaiting explicit approval to begin)

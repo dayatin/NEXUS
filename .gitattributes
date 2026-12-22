@@ -1,0 +1,21 @@
+# Enforce consistent LF line endings matching .editorconfig (DEBT-002)
+* text=auto eol=lf
+
+# Windows scripts and Inno Setup files keep CRLF
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+*.iss text eol=crlf
+
+# Binary assets
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.ico binary
+*.icns binary
+*.jar binary
+*.pdf binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.otf binary

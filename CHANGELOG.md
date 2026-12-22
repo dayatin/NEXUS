@@ -654,3 +654,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Updated `ROADMAP.md`, `TODO.md`, and `docs/PROJECT_STATUS.md` (`S0-P0.3-06` `IMPLEMENTED`, awaiting approval to close Phase `P0.3` & Stage 0).
 #### Validated
 - **`S0-P0.3-06`** marked `VALIDATED`; **Phase `P0.3` (`6/6`) and Stage 0 (`21/21`) closed** with explicit user approval.
+
+### Recovery Roadmap v2 — Stage 1 / `S1-P1.1-01` (2026-12-22)
+#### Added
+- `.gitattributes`: Enforced LF line endings matching `.editorconfig` (CRLF for `.bat`/`.cmd`/`.ps1`/`.iss`, binary flags for assets/jars/fonts) resolving `DEBT-002`.
+#### Changed
+- `.gitignore`: Added `*.nxrs` crash-recovery pattern (`DEBT-006`).
+- `apps/nexus_app/pubspec.yaml`: Aligned version to `0.1.0+1` and updated description (`DEBT-001` — matches `Cargo.toml`/`nexus.iss`/`build-matrix.yml`).
+- `README.md`, `docs/engineering/GITHUB_POLICIES.md`, `docs/requirements/ACCEPTANCE_MATRIX.md`, `TODO.md`: Updated stale status/count/disk/remote wording (`DEBT-003`, `DEBT-014` doc line, `DEBT-015` note, `DEBT-016` note).
+- Updated `ROADMAP.md` and `docs/PROJECT_STATUS.md` (`S1-P1.1-01` `IMPLEMENTED`, awaiting approval; `S1-P1.1-02` `READY`).
+#### Validated
+- **`S1-P1.1-01`** marked `VALIDATED` with explicit user approval.
