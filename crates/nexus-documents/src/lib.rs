@@ -1,10 +1,16 @@
 //! NEXUS Layer 3 module `documents` — safe bounded document extraction & citation chunking.
 
+pub mod adapters;
 pub mod archive_guard;
 pub mod extractors;
 pub mod pdf_header;
 pub mod providers;
 pub mod zip_preview;
+
+pub use adapters::{
+    CliOcrEngine, CliPdfExtractor, MAX_EXTERNAL_OUTPUT_BYTES, StoredOfficeExtractor,
+    is_cli_tool_available, sanitize_ocr_language, strip_xml_to_plain_text,
+};
 
 pub use archive_guard::{ArchiveEntryMeta, ArchiveLimits, validate_archive_entries};
 pub use extractors::{

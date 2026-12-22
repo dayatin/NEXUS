@@ -13,7 +13,7 @@
 | **1** | Engineering Foundation | `VALIDATED` | `P1.1` **`2/2`** · `P1.2` **`2/2`** · `P1.3` **`2/2`** — **CLOSED** *(live GH UI check pending `ENV-04`)* |
 | **2** | Rust–Flutter Integration | `VALIDATED` | `P2.1` **`3/3`** · `P2.2` **`3/3`** · `P2.3` **`2/2`** — **CLOSED** *(native DLL link awaits `DEBT-007` `cdylib`)* |
 | **3** | Filesystem and Storage | `VALIDATED` | `P3.1` **`2/2`** · `P3.2` **`2/2`** · `P3.3` **`2/2`** — **CLOSED** |
-| **4** | Search and Content Intelligence | `IN_PROGRESS` | `P4.1` **`2/2`** · `P4.2` **`2/2`** · `S4-P4.3-01` `IN_PROGRESS` *(safe PDF/OCR CLI adapters & Office XML)* |
+| **4** | Search and Content Intelligence | `IN_PROGRESS` | `P4.1` **`2/2`** · `P4.2` **`2/2`** · `S4-P4.3-01` **`VALIDATED`** · `S4-P4.3-02` `IN_PROGRESS` |
 | **5** | Semantic Search and AI | `NOT_STARTED` | `NXV1`/RRF/firewall real; LLM/embedder missing (`OQ-08`), `DEBT-018` |
 | **6** | Editing | `NOT_STARTED` | UTF-8 `txt`/`md`/`csv`/`tsv` real; binary/media editors unavailable + no UI |
 | **7** | Organization and Automation | `NOT_STARTED` | DB/analytics/workflow engines real; no daemon/UI |

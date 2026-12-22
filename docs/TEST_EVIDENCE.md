@@ -69,3 +69,6 @@
 | `TEST-RS-FMT-S4P4202` | `S4-P4.2-02` | `cargo fmt --all -- --check` | Pass | `0` | — | 2026-12-22 | Clean formatting after `engine_slice2.rs` fmt |
 | `TEST-RS-CLIPPY-S4P4202` | `S4-P4.2-02` | `cargo clippy -p nexus-media -p nexus-documents -p nexus-api --all-targets -- -D warnings` | Pass | `0` | `1.07s` | 2026-12-22 | Zero warnings |
 | `TEST-RS-TEST-S4P4202` | `S4-P4.2-02` | `cargo test -p nexus-media -p nexus-documents -p nexus-api` | **`19/19` passed** (`6` media + `7` docs + `6` api) | `0` | — | 2026-12-22 | Removed duplicate `pub use av_header` caught by `rustdoc`; doctests clean |
+| `TEST-RS-FMT-S4P4301` | `S4-P4.3-01` | `cargo fmt --all -- --check` | Pass | `0` | — | 2026-12-22 | Clean formatting |
+| `TEST-RS-CLIPPY-S4P4301` | `S4-P4.3-01` | `cargo clippy -p nexus-documents --all-targets -- -D warnings` | Pass | `0` | `1.00s` | 2026-12-22 | Zero warnings |
+| `TEST-RS-TEST-S4P4301` | `S4-P4.3-01` | `cargo test -p nexus-documents` | **`10/10` passed** | `0` | `3.35s` build + `0.04s` run | 2026-12-22 | Flag-injection guard, missing-CLI `ModelUnavailable`, stored `.docx` XML, XXE check, DEFLATE honest refusal, zip-slip block |

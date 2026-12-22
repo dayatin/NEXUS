@@ -931,3 +931,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Updated `ROADMAP.md`, `TODO.md`, `docs/PROJECT_STATUS.md`, and `docs/TEST_EVIDENCE.md`.
 #### Validated
 - **`S4-P4.2-02`** marked `VALIDATED` and **Phase `P4.2` (`2/2`) closed** with explicit user approval (`cargo fmt --check`, `clippy -D warnings`, `cargo test -p nexus-media -p nexus-documents -p nexus-api` `19/19`).
+
+### Recovery Roadmap v2 — Stage 4 / `S4-P4.3-01` (2026-12-22)
+#### Added
+- `crates/nexus-documents/src/adapters.rs` & `tests/adapters_integration.rs` (zero new deps, zero AGPL/GPL, `unsafe_code = "forbid"`):
+  - `CliPdfExtractor` (`pdftotext`) and `CliOcrEngine` (`tesseract`) runtime-probed adapters with zero shell invocation, `--` flag-injection guard, `sanitize_ocr_language`, `16 MiB` stdout cap, `untrusted = true` tagging, and honest `ModelUnavailable` degradation when binaries are absent (`ENV-05`).
+  - `StoredOfficeExtractor` for uncompressed (method 0) `.docx`/`.odt`/`.xlsx` XML parts, validated via `validate_archive_entries` (`EC-09`) with XXE-safe `strip_xml_to_plain_text`; honestly returns `ModelUnavailable` for `DEFLATE` entries until SPDX-clean `flate2` + `quick-xml` are approved.
+- Updated `ROADMAP.md`, `TODO.md`, `docs/PROJECT_STATUS.md`, and `docs/TEST_EVIDENCE.md`.
+#### Validated
+- **`S4-P4.3-01`** marked `VALIDATED` with explicit user approval (`cargo fmt --check`, `clippy -D warnings`, `cargo test -p nexus-documents` `10/10`).
