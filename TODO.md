@@ -26,7 +26,7 @@ Status labels: `planned` · `in progress` · `blocked` · `implemented` · `test
 
 ## Stage 1 — P1.3
 - [x] **P1.3/S1**: GitHub Actions workflows (CI, security/audit, perf, selective/all-platform build matrix, release), `deny.toml`, `GITHUB_POLICIES.md` & local validation (`validated` — commit `108e76f`, user sign-off)
-- [ ] **P1.3/S2**: GitHub remote repo creation, branch/security policies & live Actions run (`blocked` — awaiting remote URL / `gh` CLI)
+- [ ] **P1.3/S2**: GitHub remote repo creation (`https://github.com/dayatin/NEXUS.git`), branch/security policies & live Actions run (`in progress` — `main` pushed; verify live Actions run & branch protection settings on GitHub since `gh` CLI is not installed locally)
 
 ## Stage 2 — P2.1
 - [x] **P2.1/S1**: Material 3 design tokens, theme switcher, responsive 3-breakpoint shell & 16 honest view routes (`validated` — commit `6040f4b`, user sign-off)

@@ -439,3 +439,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `docs/architecture/BRIDGE_SETUP_NOTES.md`: Recorded real Windows MinGW `cdylib` PE 65,535-symbol export limit finding (`76,399` symbols in debug build; use `rlib` in dev/tests + explicit export list when enabling `cdylib` codegen).
 #### Verified
 - `cargo fmt --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `nexus-api` (2/2), `nexus-frb-glue` (1/1), `flutter test test/contracts_test.dart` (3/3), and `cargo deny check` (`DENY_EXIT=0`) all PASS.
+
+### Post-P9.2 — GitHub Remote Push (`P1.3/S2` `in progress`) (2026-12-22)
+#### Changed
+- Added remote `origin = https://github.com/dayatin/NEXUS.git` and pushed `main` (`git push -u origin main`).
+- Updated `ROADMAP.md` and `TODO.md` to mark `P1.3/S2` `in progress` (live Actions run verification & branch protection policies pending on GitHub UI / `gh` CLI).

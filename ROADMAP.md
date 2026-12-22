@@ -25,7 +25,7 @@ One subphase is executed at a time with explicit user approval before starting a
 | P1.2 | S1 | Verified Antigravity rules, 12 specialist agents (docs/defs), 12 skills, workflows | P1.1/S2 | `validated` |
 | P1.2 | S2 | Repository governance docs & GitHub issue/PR templates (`CONTRIBUTING`, `SECURITY`, `CODE_OF_CONDUCT`) | P1.2/S1 | `validated` |
 | P1.3 | S1 | GitHub Actions CI, security/audit, perf, selective/all-platform build matrix, release workflow & `deny.toml` | P1.2/S2 | `validated` |
-| P1.3 | S2 | Remote GitHub repo setup, branch/security policies & live Actions matrix validation *(requires remote/`gh`)* | P1.3/S1 | `blocked` |
+| P1.3 | S2 | Remote GitHub repo setup (`dayatin/NEXUS`), branch/security policies & live Actions matrix validation *(pushed; live CI run check pending)* | P1.3/S1 | `in progress` |
 
 ## Stage 2 — Cross-Platform Application
 | Phase | Scope | Depends On | Status |
