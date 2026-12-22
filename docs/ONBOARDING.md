@@ -9,15 +9,16 @@ Quickstart for building, testing, and contributing to **NEXUS** (universal, priv
 - **Flutter / Dart** (`3.38+` / `3.10+` verified for Web/Chrome and unit/widget tests)
 - Optional (for native platform/media builds):
   - Windows desktop: Visual Studio Build Tools ("Desktop development with C++")
-  - Android: Android SDK `cmdline-tools`
+  - Android: Android SDK `cmdline-tools` (`adb` & JDK 17 alone are insufficient)
   - macOS / iOS: macOS host with Xcode
+  - Bridge codegen: `cargo install flutter_rust_bridge_codegen --version "=2.13.0"`
   - Media/AI packs: LGPL FFmpeg (`--disable-gpl --disable-nonfree`), Tesseract, `cmake`, `ninja`
 
-> **Disk Space Tip (`ENV-01`)**: Keep Cargo's build directory off constrained drives by setting `CARGO_TARGET_DIR` (on this workspace: `C:\nexus-bench\target`).
+> **Disk Space Tip (`ENV-01` / `DEBT-015`)**: Keep Cargo's build directory off constrained drives by setting `CARGO_TARGET_DIR` (on this workspace: `C:\nexus-bench\target`). To persist on Windows PowerShell: `[Environment]::SetEnvironmentVariable('CARGO_TARGET_DIR', 'C:\nexus-bench\target', 'User')`.
 
 ## 2. Core Commands (Windows PowerShell)
 
-### Rust Workspace (All 20 Modules)
+### Rust Workspace (20 Core Modules + `nexus-frb-glue` Leaf Shim = 21 Crates)
 ```powershell
 $env:CARGO_TARGET_DIR = 'C:\nexus-bench\target'
 cargo fmt --all -- --check
@@ -30,7 +31,7 @@ cargo build --workspace --release
 ### Security & License Audits
 ```powershell
 cargo audit
-cargo deny check   # note: 20 internal nexus-* crates await OQ-07 LICENSE choice
+cargo deny check   # Apache-2.0 workspace license (OQ-07 resolved); exits 0
 ```
 
 ### Flutter App (`apps/nexus_app`)
@@ -43,9 +44,9 @@ flutter build web --release
 
 ## 3. Repository Layout
 
-- `crates/nexus-*`: 20-module acyclic Rust engine (Layer 0–5; `unsafe_code = "forbid"`).
+- `crates/nexus-*`: 20-module acyclic Rust engine (Layer 0–5; `unsafe_code = "forbid"`) + isolated `nexus-frb-glue` leaf shim (`21` workspace crates).
 - `apps/nexus_app/`: Adaptive Material 3 Flutter UI (16 views, 3 breakpoints, RTL, 200% text scaling) + 6-platform scaffolds.
-- `docs/`: Requirements, ADRs (`ADR-001`–`ADR-005`), architecture specs, Stage 0 benchmark/license reports, engineering registry, and P9.1/P9.2 release docs.
+- `docs/`: Requirements, ADRs (`ADR-001`–`ADR-005`), architecture specs, Stage 0 reports & 6 master recovery registers ([PROJECT_STATUS.md](./PROJECT_STATUS.md), [GAP_ANALYSIS.md](./GAP_ANALYSIS.md), [REQUIREMENT_TRACEABILITY.md](./REQUIREMENT_TRACEABILITY.md), [IMPLEMENTATION_REGISTER.md](./IMPLEMENTATION_REGISTER.md), [TEST_EVIDENCE.md](./TEST_EVIDENCE.md), [KNOWN_LIMITATIONS.md](./KNOWN_LIMITATIONS.md)).
 - `.github/workflows/`: CI, security audit, selective/all-platform build matrix, performance, and draft release workflows.
 - `.agents/skills/`: 20 reusable engineering and workflow runbook skills.
 

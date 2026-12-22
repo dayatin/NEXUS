@@ -1,5 +1,5 @@
 # NEXUS cargo-deny policy (NFR-LIC-01 / NFR-SEC-01)
-# Note: Re-check allowlist once user decides NEXUS's own license (OQ-07).
+# Workspace license: Apache-2.0 (LICENSE; OQ-07 resolved).
 
 [advisories]
 db-path = "~/.cargo/advisory-db"
@@ -21,7 +21,6 @@ allow = [
     "zlib-acknowledgement",
     "Unlicense",
     "Unicode-3.0",
-    "Unicode-DFS-2016",
 ]
 confidence-threshold = 0.8
 

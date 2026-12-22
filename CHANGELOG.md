@@ -665,3 +665,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Updated `ROADMAP.md` and `docs/PROJECT_STATUS.md` (`S1-P1.1-01` `IMPLEMENTED`, awaiting approval; `S1-P1.1-02` `READY`).
 #### Validated
 - **`S1-P1.1-01`** marked `VALIDATED` with explicit user approval.
+
+### Recovery Roadmap v2 — Stage 1 / `S1-P1.1-02` (2026-12-22)
+#### Changed
+- `deny.toml`: Removed unused `Unicode-DFS-2016` allowlist entry (`DEBT-009`) and stale `OQ-07` comment.
+- `docs/ONBOARDING.md`: Removed stale `OQ-07` comment, updated crate count (`21` incl. `nexus-frb-glue`), added `flutter_rust_bridge_codegen =2.13.0` & persistent `CARGO_TARGET_DIR` tip (`DEBT-015`), and linked all 6 master recovery registers.
+- Noted deliberate deferrals: `nexus-indexer` `#[allow(clippy::too_many_arguments)]` refactor deferred to `S3-P3.2` alongside `BUG-008`/`BUG-010`; `nexus-domain`/`nexus-events` deps retained in `nexus-api/Cargo.toml` for `S2-P2.2`.
+- Updated `ROADMAP.md`, `TODO.md`, and `docs/PROJECT_STATUS.md` (`S1-P1.1-02` `IMPLEMENTED`, awaiting approval to close `P1.1`).
+#### Validated
+- **`S1-P1.1-02`** marked `VALIDATED` and **Phase `P1.1` (`2/2`) closed** with explicit user approval.
