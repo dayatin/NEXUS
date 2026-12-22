@@ -186,6 +186,18 @@ impl ModelRegistry {
             .filter(|m| ram_budget_bytes.is_none_or(|cap| m.min_ram_bytes <= cap))
             .collect()
     }
+
+    /// Return the lightest (lowest `min_ram_bytes`) available model fitting `ram_budget_bytes`.
+    pub fn smallest_available_for(
+        &self,
+        capability: ModelCapability,
+        locality: ModelLocality,
+        ram_budget_bytes: Option<u64>,
+    ) -> Option<&ModelSpec> {
+        self.available_for(capability, locality, ram_budget_bytes)
+            .into_iter()
+            .min_by_key(|m| (m.min_ram_bytes, m.id.as_str()))
+    }
 }
 
 fn is_valid_sha256_hex(hex: &str) -> bool {

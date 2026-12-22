@@ -162,5 +162,6 @@ Status labels: `planned` · `in progress` · `blocked` · `implemented` · `test
 - [x] **S4-P4.3-02**: Image similarity grouping, scene timestamp provenance & runtime-probed STT adapter (`VALIDATED` — **Phase `P4.3` & Stage 4 closed** with user approval; `9/9` media tests green)
 - [x] **S5-P5.1-01**: Loopback-only embedding provider adapter, `NXV1` vector persistence & hybrid RRF API (`VALIDATED` — user approved; `14/14` tests green)
 - [x] **S5-P5.1-02**: Modality-isolated hybrid search & `--release` `NXV1` recall@10/latency benchmark (`VALIDATED` — **Phase `P5.1` closed** with user approval; `14/14` tests green)
-- [ ] **S5-P5.2-01**: Model registry, resource-aware selector & loopback-only local LLM adapter (`IN_PROGRESS` — approved)
+- [x] **S5-P5.2-01**: Model registry, resource-aware selector & loopback-only local LLM adapter (`VALIDATED` — user approved; `12/12` tests green)
+- [ ] **S5-P5.2-02**: Persistent SQLite `consent_grants` (`DEBT-018`), RAG verifier API & honest AI Workspace UI (`IN_PROGRESS` — approved)
 - [x] **BUG-008 fix (`nexus-search` + `nexus-indexer`)**: Preserve SQLite `chunks.text_excerpt` (1 MiB UTF-8-safe cap) during Tantivy `sync_outbox_batch` and `rebuild_from_store`, use real `now_ms`, and preserve `volume_uuid`/`sync_enabled`/`created_at_ms` during `index_storage_root` (`VALIDATED` — user approved; regression tests green)

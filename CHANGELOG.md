@@ -962,3 +962,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Updated `ROADMAP.md`, `TODO.md`, `docs/PROJECT_STATUS.md`, and `docs/TEST_EVIDENCE.md`.
 #### Validated
 - **`S5-P5.1-02`** marked `VALIDATED` and **Phase `P5.1` (`2/2`) closed** with explicit user approval (`cargo fmt --check`, `clippy -D warnings`, `cargo test -p nexus-semantic -p nexus-api` `14/14`, `--release` `vector_bench` `recall@10=0.9750`).
+
+### Recovery Roadmap v2 — Stage 5 / `S5-P5.2-01` (2026-12-22)
+#### Added / Changed
+- `crates/nexus-ai/src/loopback_llm.rs` & `tests/loopback_llm_integration.rs` (zero new deps, `unsafe_code = "forbid"`):
+  - `LoopbackLlmRunner` implementing `LlmRunner` against Ollama `/api/generate` strictly over `LoopbackEndpoint` (`127.0.0.1`/`localhost`/`::1` only, `8 MiB` response cap, `outbound_network_used = false`).
+  - Wraps untrusted file excerpts in escaped `<untrusted_file_data>` XML delimiters (`escape_untrusted_xml`) before sending to the model (`FR-AI-07`).
+- `crates/nexus-ai/src/registry.rs` & `router.rs`: Added `ModelRegistry::smallest_available_for()` and updated throttled routing in `route_ai_task()` to select the lightest fitting local model under RAM/thermal/battery pressure (`NFR-RES-01`).
+- Updated `ROADMAP.md`, `TODO.md`, `docs/PROJECT_STATUS.md`, and `docs/TEST_EVIDENCE.md`.
+#### Validated
+- **`S5-P5.2-01`** marked `VALIDATED` with explicit user approval (`cargo fmt --check`, `clippy -D warnings`, `cargo test -p nexus-ai` `12/12`).

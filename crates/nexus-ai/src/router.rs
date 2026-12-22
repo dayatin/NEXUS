@@ -142,15 +142,12 @@ pub fn route_ai_task(
             reason,
             ..
         } => {
-            if let Some(local) = registry
-                .available_for(
-                    req.capability,
-                    ModelLocality::Local,
-                    req.local_ram_budget_bytes,
-                )
-                .into_iter()
-                .next()
-            {
+            // Under resource pressure prefer the lightest fitting local model (`NFR-RES-01`).
+            if let Some(local) = registry.smallest_available_for(
+                req.capability,
+                ModelLocality::Local,
+                req.local_ram_budget_bytes,
+            ) {
                 return RouteDecision::UseLocal {
                     model_id: local.id.clone(),
                     max_workers,

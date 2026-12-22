@@ -82,8 +82,8 @@ Master recovery & production roadmap (**Stages 0–11**) plus preserved historic
 |---|---|---|---|---|---|
 | P5.1 | `S5-P5.1-01` | Real embedding providers, vector persistence/indexing & semantic/hybrid search | Stage 4 | AI + Search | `VALIDATED` *(user approved; `LoopbackEmbeddingProvider` + `NXV1` shard & `hybrid_search` API; `14/14` semantic+api tests green)* |
 | P5.1 | `S5-P5.1-02` | Permission/modality filtering, recall/latency quality & scalability benchmarks | `S5-P5.1-01` | AI + QA | `VALIDATED` *(Phase `P5.1` closed with user approval; `hybrid_search_filtered` + `vector_bench` `recall@10=0.9750`, `p95=1.878 ms`; `14/14` tests green)* |
-| P5.2 | `S5-P5.2-01` | Model registry, native local inference backend & resource-aware routing | `S5-P5.1-02` | AI + Platform | `IN_PROGRESS` *(approved — zero new deps, loopback-only LLM)* |
-| P5.2 | `S5-P5.2-02` | Consent-gated cloud AI, RAG, citation verifier, AI Workspace UI & privacy/hallucination/prompt-injection tests | `S5-P5.2-01` | AI + Security + Flutter UI | `NOT_STARTED` |
+| P5.2 | `S5-P5.2-01` | Model registry, native local inference backend & resource-aware routing | `S5-P5.1-02` | AI + Platform | `VALIDATED` *(user approved; `LoopbackLlmRunner` + `smallest_available_for` throttled routing; `12/12` ai tests green)* |
+| P5.2 | `S5-P5.2-02` | Consent-gated cloud AI, RAG, citation verifier, AI Workspace UI & privacy/hallucination/prompt-injection tests | `S5-P5.2-01` | AI + Security + Flutter UI | `IN_PROGRESS` *(approved — `DEBT-018`)* |
 | P5.3 | `S5-P5.3-01` | Knowledge graph ingestion/provenance & interactive relationship exploration UI | `S5-P5.2-02` | AI + Flutter UI | `NOT_STARTED` |
 | P5.3 | `S5-P5.3-02` | Explainable recommendations, classification, AI organization & confidence/approval controls | `S5-P5.3-01` | AI + QA | `NOT_STARTED` |
 
