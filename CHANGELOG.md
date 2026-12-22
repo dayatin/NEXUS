@@ -286,3 +286,6 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `crates/nexus-ai/tests/ai_evals.rs`: Reproducible eval suite covering zero unauthorized outbound egress (`FR-AI-03`), 11-payload prompt-injection escaping/detection (`EC-16`), citation grounding/rejection (`EC-15`), `EC-19` unavailable fallback honesty, and classification precision (4/4). Zero changes to `Cargo.toml` or `Cargo.lock`.
 #### Changed
 - Updated `crates/nexus-ai/src/lib.rs`, `crates/nexus-knowledge/src/lib.rs`, `ROADMAP.md`, and `TODO.md` to record P5.3/S1 as `implemented` (awaiting sign-off to close P5.3 & Stage 5).
+
+#### Validated
+- **P5.3 / S1** marked `validated`, closing **Phase P5.3 and Stage 5** (commit `9c4ec84`, 20/20 crates + 10 integration suites green, zero warnings, zero `Cargo.lock` changes, 21 clean commits on `main`) with explicit user approval.
