@@ -300,3 +300,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 #### Validated
 - **P6.1 / S1** marked `validated` and **Phase P6.1** closed (commit `5eef124`, 20/20 crates + 11 integration suites green, zero warnings, zero `Cargo.lock` changes, 22 clean commits on `main`) with explicit user approval.
+
+### Stage 6 — P6.2 / S1 (2026-12-22)
+#### Added
+- `crates/nexus-editor/src/text_editor.rs`: UTF-8 Plain Text & Markdown editor preserving BOM, LF/CRLF/Mixed line endings, trailing newline, and YAML frontmatter, rejecting binary spoofs (`EC-08`).
+- `crates/nexus-editor/src/csv_editor.rs`: RFC-4180 CSV/TSV editor preserving delimiter, BOM, line endings, leading zeros, and per-cell quoting style (byte-for-byte clean round-trip!), plus formula-injection detection & safe export neutralization.
+- `crates/nexus-editor/src/formats.rs`: Honest `format_support_registry()` (no premature `FullRoundTrip` claims before P6.4) and `DocumentFormatEditor` / `UnavailableFormatEditor` traits for PDF/DOCX/ODT/XLSX.
+- `crates/nexus-editor/tests/document_editors_integration.rs`: 3 integration tests verifying byte-for-byte round-trips, session undo/save integration, formula neutralization, and format honesty. Zero changes to `Cargo.toml` or `Cargo.lock`.
+#### Changed
+- Updated `crates/nexus-editor/src/lib.rs`, `ROADMAP.md`, and `TODO.md` to record P6.2/S1 as `implemented` (awaiting sign-off to close P6.2).

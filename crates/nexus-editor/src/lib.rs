@@ -1,8 +1,16 @@
-//! NEXUS Layer 4 module `editor` — safe edit sessions, undo/redo, autosave & crash recovery.
+//! NEXUS Layer 4 module `editor` — safe edit sessions, recovery, and document format editors.
 
+pub mod csv_editor;
+pub mod formats;
 pub mod recovery;
 pub mod session;
+pub mod text_editor;
 
+pub use csv_editor::CsvDocument;
+pub use formats::{
+    DocumentFormatEditor, EditingTier, FormatSupportInfo, UnavailableFormatEditor,
+    format_support_registry,
+};
 pub use recovery::{
     RECOVERY_MAGIC, RECOVERY_VERSION, RecoveryOutcome, RecoverySnapshot, discard_recovery,
     load_recovery, recover_session, write_autosave,
@@ -10,6 +18,7 @@ pub use recovery::{
 pub use session::{
     DEFAULT_MAX_SESSION_BYTES, DEFAULT_MAX_UNDO_HISTORY, EditSession, EditSessionState,
 };
+pub use text_editor::{LineEnding, TextDocument, TextFormatMeta};
 
 /// Canonical module name matching `SYSTEM_ARCHITECTURE.md`.
 pub const MODULE_NAME: &str = "editor";

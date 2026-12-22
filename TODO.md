@@ -72,6 +72,9 @@ Status labels: `planned` · `in progress` · `blocked` · `implemented` · `test
 ## Stage 6 — P6.1
 - [x] **P6.1/S1**: Edit sessions, bounded undo/redo, `NXRS` autosave/crash recovery & external-edit conflict copies (`nexus-editor`) (`validated` — commit `5eef124`, **Phase P6.1 closed**)
 
+## Stage 6 — P6.2
+- [x] **P6.2/S1**: Pure-Rust TXT/Markdown/CSV/TSV editors (BOM, CRLF, quoting & formula guard) + honest PDF/DOCX/ODT/XLSX traits (`nexus-editor`) (`implemented` — awaiting sign-off to close P6.2)
+
 ## Environment Prerequisites (Flagged from S1 Inspection)
 - [ ] **ENV-01** (`blocked` for P0.2+): `I:` drive has **15.9 GB free** — decide alternate path or free space for Rust target cache, AI models, and 10 GB/100 GB benchmark fixtures (`C:` has 61.6 GB free).
 - [ ] **ENV-02** (`planned` before P0.2/P2.2): Install Visual Studio Build Tools ("Desktop development with C++" workload) for Flutter Windows desktop & Rust MSVC linking.
