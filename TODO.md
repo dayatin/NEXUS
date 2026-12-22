@@ -159,5 +159,6 @@ Status labels: `planned` · `in progress` · `blocked` · `implemented` · `test
 - [x] **S4-P4.2-01**: Safe bounded Text/MD/PDF-header/image-header previews (`VALIDATED` — user approved; `17/17` tests green)
 - [x] **S4-P4.2-02**: Safe audio/video header & ZIP central-directory archive previews (`VALIDATED` — **Phase `P4.2` closed** with user approval; `19/19` tests green)
 - [x] **S4-P4.3-01**: Runtime-probed PDF/OCR CLI adapters & pure-safe Office XML extractor (zero new deps) (`VALIDATED` — user approved; `10/10` tests green)
-- [ ] **S4-P4.3-02**: Image similarity grouping, scene timestamp provenance & runtime-probed STT adapter (`IN_PROGRESS` — approved)
+- [x] **S4-P4.3-02**: Image similarity grouping, scene timestamp provenance & runtime-probed STT adapter (`VALIDATED` — **Phase `P4.3` & Stage 4 closed** with user approval; `9/9` media tests green)
+- [ ] **S5-P5.1-01**: Loopback-only embedding provider adapter, `NXV1` vector persistence & hybrid RRF API (`IN_PROGRESS` — Stage 5 opened with user approval)
 - [x] **BUG-008 fix (`nexus-search` + `nexus-indexer`)**: Preserve SQLite `chunks.text_excerpt` (1 MiB UTF-8-safe cap) during Tantivy `sync_outbox_batch` and `rebuild_from_store`, use real `now_ms`, and preserve `volume_uuid`/`sync_enabled`/`created_at_ms` during `index_storage_root` (`VALIDATED` — user approved; regression tests green)

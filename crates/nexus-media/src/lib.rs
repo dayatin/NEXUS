@@ -4,6 +4,7 @@ pub mod algorithms;
 pub mod av_header;
 pub mod guards;
 pub mod image_header;
+pub mod intelligence;
 pub mod providers;
 
 pub use algorithms::{
@@ -13,6 +14,11 @@ pub use av_header::{AvHeaderInfo, MAX_AV_HEADER_BYTES, inspect_av_file_header, p
 pub use guards::{MediaLimits, validate_duration_ms, validate_image_dimensions};
 pub use image_header::{
     ImageHeaderInfo, MAX_IMAGE_HEADER_BYTES, inspect_image_file_header, parse_image_header,
+};
+pub use intelligence::{
+    CliWhisperTranscriber, DEFAULT_MAX_SIMILARITY_ITEMS, MAX_STT_OUTPUT_BYTES, SceneIndexEntry,
+    SimilarImageGroup, build_scene_index, find_similar_images, parse_whisper_srt,
+    sanitize_stt_language,
 };
 pub use providers::{Transcriber, TranscriptSegment, UnavailableMediaBackend, VideoDecoder};
 

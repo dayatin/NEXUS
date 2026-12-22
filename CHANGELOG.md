@@ -940,3 +940,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Updated `ROADMAP.md`, `TODO.md`, `docs/PROJECT_STATUS.md`, and `docs/TEST_EVIDENCE.md`.
 #### Validated
 - **`S4-P4.3-01`** marked `VALIDATED` with explicit user approval (`cargo fmt --check`, `clippy -D warnings`, `cargo test -p nexus-documents` `10/10`).
+
+### Recovery Roadmap v2 — Stage 4 / `S4-P4.3-02` (2026-12-22)
+#### Added
+- `crates/nexus-media/src/intelligence.rs` & `tests/intelligence_integration.rs` (zero new deps, zero GPL codecs, `unsafe_code = "forbid"`):
+  - `find_similar_images`: bounded union-find perceptual-hash (`dHash`) near-duplicate clustering with configurable Hamming threshold and quadratic safety cap.
+  - `build_scene_index`: provenance-anchored `SceneIndexEntry` wrapping `detect_scene_boundaries` with `FileId`, `scene_index`, `CitationLocator::TimestampMs`, and `duration_ms`.
+  - `CliWhisperTranscriber`, `parse_whisper_srt`, and `sanitize_stt_language`: runtime-probed local `whisper.cpp` CLI adapter (zero shell, strict lang allowlist, `16 MiB` stdout cap, every segment tagged `untrusted = true`, honest `ModelUnavailable` when binary or model weights are absent per `ENV-05`).
+- Updated `ROADMAP.md`, `TODO.md`, `docs/PROJECT_STATUS.md`, and `docs/TEST_EVIDENCE.md`.
+#### Validated
+- **`S4-P4.3-02`** marked `VALIDATED`; **Phase `P4.3` (`2/2`)** and **Stage 4 (`Search and Content Intelligence`) closed** with explicit user approval (`cargo fmt --check`, `clippy -D warnings`, `cargo test -p nexus-media` `9/9`).

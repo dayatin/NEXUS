@@ -75,12 +75,12 @@ Master recovery & production roadmap (**Stages 0–11**) plus preserved historic
 | P4.2 | `S4-P4.2-01` | Text, Markdown, PDF & image previews with safe bounds | `S4-P4.1-02` | Media + Flutter UI | `VALIDATED` *(user approved; pure-safe `image_header.rs`, `pdf_header.rs`, unified `preview_file`; `17/17` tests green)* |
 | P4.2 | `S4-P4.2-02` | Audio, video & secure archive previews; unsupported/malformed/oversized handling | `S4-P4.2-01` | Media + Security | `VALIDATED` *(Phase `P4.2` closed with user approval; pure-safe `av_header.rs`, `zip_preview.rs`, extended `preview_file`; `19/19` tests green)* |
 | P4.3 | `S4-P4.3-01` | Native document/PDF structure & table extraction + OCR backend integration (SPDX-clean) | `S4-P4.2-02` | Document Editing + Platform | `VALIDATED` *(user approved; `CliPdfExtractor`/`CliOcrEngine` safe probes + `StoredOfficeExtractor`, zero new deps; `10/10` docs tests green)* |
-| P4.3 | `S4-P4.3-02` | Native image features/similarity, audio STT transcription, video scenes/timestamps & provenance | `S4-P4.3-01` | Media + AI | `IN_PROGRESS` *(approved — zero new deps, zero GPL)* |
+| P4.3 | `S4-P4.3-02` | Native image features/similarity, audio STT transcription, video scenes/timestamps & provenance | `S4-P4.3-01` | Media + AI | `VALIDATED` *(Phase `P4.3` & **Stage 4 closed** with user approval; `find_similar_images`, `build_scene_index`, `CliWhisperTranscriber`; `9/9` media tests green)* |
 
 ### STAGE 5 — Semantic Search and AI
 | Phase | Subphase | Scope / Deliverable | Depends On | Owner | Status |
 |---|---|---|---|---|---|
-| P5.1 | `S5-P5.1-01` | Real embedding providers, vector persistence/indexing & semantic/hybrid search | Stage 4 | AI + Search | `NOT_STARTED` |
+| P5.1 | `S5-P5.1-01` | Real embedding providers, vector persistence/indexing & semantic/hybrid search | Stage 4 | AI + Search | `IN_PROGRESS` *(Stage 5 opened with user approval — zero new deps, loopback-only)* |
 | P5.1 | `S5-P5.1-02` | Permission/modality filtering, recall/latency quality & scalability benchmarks | `S5-P5.1-01` | AI + QA | `NOT_STARTED` |
 | P5.2 | `S5-P5.2-01` | Model registry, native local inference backend & resource-aware routing | `S5-P5.1-02` | AI + Platform | `NOT_STARTED` |
 | P5.2 | `S5-P5.2-02` | Consent-gated cloud AI, RAG, citation verifier, AI Workspace UI & privacy/hallucination/prompt-injection tests | `S5-P5.2-01` | AI + Security + Flutter UI | `NOT_STARTED` |
