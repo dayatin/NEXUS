@@ -206,3 +206,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `crates/nexus-indexer`: End-to-end incremental `index_storage_root` reconciling discovery → metadata → canonical SQLite + atomic `search_outbox` + stale deletions (skipping deletions on cancelled/truncated scans) + `DomainEvent` emission; integration test suite (`tests/indexer_integration.rs`).
 #### Changed
 - Updated root `Cargo.toml`, `ROADMAP.md`, and `TODO.md` to record P3.1/S2 as `implemented` (awaiting sign-off; live `notify` watcher deferred cleanly).
+
+#### Validated
+- **P3.1 / S2** marked `validated` and **Phase P3.1** closed (commits `a3ff879` + `3c0b0c4`, 20/20 crates + 3 integration suites green, zero warnings, 12 clean commits on `main`) with explicit user approval.
+
+### Stage 3 — P3.2 / S1 (2026-12-22)
+#### Added
+- `crates/nexus-storage/src/collections.rs` & `tests/collections_integration.rs`: Tags CRUD, manual & smart collections (strictly parameterized SQL w/ SQLi safety test), paginated `browse_files`, and `duplicate_report` w/ reclaimable bytes.
+- `crates/nexus-filesystem/src/safe_ops.rs`: Root-contained, non-clobbering `safe_rename`, `safe_copy`, `safe_move` returning reversible `FileOpRecord` descriptors.
+#### Changed
+- Updated `nexus-storage/Cargo.toml`, `nexus-storage/src/lib.rs`, `nexus-filesystem/src/lib.rs`, `filesystem_integration.rs`, `ROADMAP.md`, and `TODO.md` to record P3.2/S1 as `implemented` (zero new external deps).

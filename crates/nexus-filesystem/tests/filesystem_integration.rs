@@ -1,8 +1,8 @@
-//! Integration tests for `nexus-filesystem` path safety, discovery, and atomic writes.
+//! Integration tests for `nexus-filesystem` path safety, discovery, atomic writes, and safe ops.
 
 use nexus_filesystem::{
-    DiscoveryOptions, atomic_write_if_unchanged, discover_root, file_mtime_ms, resolve_within_root,
-    validate_relative_path,
+    DiscoveryOptions, FileOpKind, atomic_write_if_unchanged, discover_root, file_mtime_ms,
+    resolve_within_root, safe_copy, safe_move, safe_rename, validate_relative_path,
 };
 use nexus_kernel::{CancelToken, NexusErrorCode};
 use std::fs;
@@ -58,7 +58,6 @@ fn discovery_preserves_unicode_respects_bounds_and_cancel_token() {
     fs::write(sub.join("تقرير_المشروع.md"), b"arabic").expect("w2");
     fs::write(deep.join("hidden_deep.log"), b"deep").expect("w3");
 
-    // Depth 1 excludes deep/
     let rep = discover_root(
         &root,
         &DiscoveryOptions {
@@ -79,7 +78,6 @@ fn discovery_preserves_unicode_respects_bounds_and_cancel_token() {
     );
     assert!(rep.entries.iter().any(|e| e.display_name == "café_🚀.txt"));
 
-    // Max entries = 1 truncates cleanly
     let trunc = discover_root(
         &root,
         &DiscoveryOptions {
@@ -93,7 +91,6 @@ fn discovery_preserves_unicode_respects_bounds_and_cancel_token() {
     assert!(trunc.truncated);
     assert_eq!(trunc.entries.len(), 1);
 
-    // Pre-cancelled token exits immediately
     let tok = CancelToken::new();
     tok.cancel();
     let canc = discover_root(&root, &DiscoveryOptions::default(), &tok).expect("cancel");
@@ -110,25 +107,53 @@ fn atomic_write_commits_cleanly_and_detects_external_conflict() {
     fs::write(&target, b"v1").expect("seed");
     let mtime_v1 = file_mtime_ms(&target).expect("mtime");
 
-    // Matching expected_mtime succeeds and leaves no .nexus-tmp-* residue.
     let mtime_v2 = atomic_write_if_unchanged(&root, "note.md", Some(mtime_v1), b"v2-updated")
         .expect("atomic commit");
     assert_eq!(fs::read(&target).expect("read"), b"v2-updated");
     assert!(mtime_v2 >= mtime_v1);
 
-    // Mismatched expected_mtime returns Conflict and preserves v2-updated.
     let stale = mtime_v1.saturating_sub(5_000);
     let err = atomic_write_if_unchanged(&root, "note.md", Some(stale), b"v3-clobber").unwrap_err();
     assert_eq!(err.code, NexusErrorCode::Conflict);
     assert_eq!(fs::read(&target).expect("read"), b"v2-updated");
 
-    // Confirm zero stray temp files left behind.
     let temps: Vec<_> = fs::read_dir(&root)
         .expect("readdir")
         .flatten()
         .filter(|e| e.file_name().to_string_lossy().starts_with(".nexus-tmp-"))
         .collect();
     assert!(temps.is_empty(), "leftover temp files: {temps:?}");
+
+    let _ = fs::remove_dir_all(&root);
+}
+
+#[test]
+fn safe_rename_copy_move_refuse_overwrite_and_traversal() {
+    let root = make_temp_root("safeops");
+    fs::write(root.join("orig.txt"), b"payload").expect("seed");
+
+    let cp = safe_copy(&root, "orig.txt", "copy.txt").expect("copy");
+    assert_eq!(cp.kind, FileOpKind::Copy);
+    assert_eq!(cp.size_bytes, 7);
+
+    let err = safe_copy(&root, "orig.txt", "copy.txt").unwrap_err();
+    assert_eq!(err.code, NexusErrorCode::Conflict);
+
+    let esc = safe_move(&root, "orig.txt", "../escape.txt").unwrap_err();
+    assert_eq!(esc.code, NexusErrorCode::PermissionDenied);
+
+    let rn = safe_rename(&root, "copy.txt", "renamed.txt").expect("rename");
+    assert_eq!(rn.kind, FileOpKind::Rename);
+    assert!(!root.join("copy.txt").exists());
+    assert!(root.join("renamed.txt").exists());
+
+    let mv = safe_move(&root, "renamed.txt", "sub/moved.txt").expect("move");
+    assert_eq!(mv.kind, FileOpKind::Move);
+    assert!(root.join("sub/moved.txt").exists());
+    assert_eq!(
+        fs::read(root.join("sub/moved.txt")).expect("read"),
+        b"payload"
+    );
 
     let _ = fs::remove_dir_all(&root);
 }

@@ -349,6 +349,8 @@ dependencies = [
  "nexus-domain",
  "nexus-kernel",
  "rusqlite",
+ "serde",
+ "serde_json",
  "unicode-normalization",
 ]
 

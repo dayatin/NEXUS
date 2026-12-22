@@ -1,5 +1,6 @@
 //! NEXUS Layer 1 module `storage` — canonical SQLite WAL storage and migrations.
 
+pub mod collections;
 pub mod migrations;
 pub mod repo;
 
