@@ -21,6 +21,7 @@ members = [
     "crates/nexus-workflows",
     "crates/nexus-plugins",
     "crates/nexus-api",
+    "crates/nexus-frb-glue",
 ]
 
 [workspace.package]
@@ -61,6 +62,7 @@ nexus-editor = { path = "crates/nexus-editor" }
 nexus-sync = { path = "crates/nexus-sync" }
 nexus-workflows = { path = "crates/nexus-workflows" }
 nexus-plugins = { path = "crates/nexus-plugins" }
+nexus-api = { path = "crates/nexus-api" }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

@@ -429,3 +429,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `crates/nexus-indexer/tests/watcher_integration.rs`: Live end-to-end test verifying creation detection & incremental SQLite indexing (`0.12s`).
 #### Changed
 - Root `Cargo.toml`, `Cargo.lock`, `crates/nexus-indexer/Cargo.toml`, `crates/nexus-indexer/src/lib.rs`, `deny.toml` (added permissive `CC0-1.0` and `BSL-1.0` for `notify` / `xxhash-rust`), and `TODO.md`.
+
+### Post-P9.2 — Bridge Leaf Shim (`nexus-frb-glue`) & Honest `nexus-api` Caps (2026-12-22)
+#### Added
+- `crates/nexus-frb-glue/`: Dedicated isolated leaf shim wrapping `nexus_api::get_contract_info()` and `registered_modules()` with `catch_unwind` panic containment (keeping all 20 core DAG crates strictly `unsafe_code = "forbid"`).
+- `apps/nexus_app/flutter_rust_bridge.yaml`: Configuration pinning `flutter_rust_bridge` stable `2.13.0` (codegen deferred until `flutter_rust_bridge_codegen`, `ENV-02`, and `ENV-03` are installed).
+#### Changed
+- `crates/nexus-api/src/lib.rs` & `apps/nexus_app/test/contracts_test.dart`: Honestly updated `ContractInfo.capabilities` to include implemented `native_filesystem`, `live_watcher`, and `tantivy_search` (keeping `local_ai` OFF until native model packs are linked).
+- `docs/architecture/BRIDGE_SETUP_NOTES.md`: Recorded real Windows MinGW `cdylib` PE 65,535-symbol export limit finding (`76,399` symbols in debug build; use `rlib` in dev/tests + explicit export list when enabling `cdylib` codegen).
+#### Verified
+- `cargo fmt --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `nexus-api` (2/2), `nexus-frb-glue` (1/1), `flutter test test/contracts_test.dart` (3/3), and `cargo deny check` (`DENY_EXIT=0`) all PASS.

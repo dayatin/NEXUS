@@ -11,7 +11,12 @@ void main() {
         "min_ui_version": 1,
         "engine_version": "0.1.0",
         "module_count": 20,
-        "capabilities": ["contract_handshake"]
+        "capabilities": [
+          "contract_handshake",
+          "native_filesystem",
+          "live_watcher",
+          "tantivy_search"
+        ]
       }
       ''';
       final decoded =
@@ -20,8 +25,18 @@ void main() {
       expect(decoded.minUiVersion, 1);
       expect(decoded.engineVersion, '0.1.0');
       expect(decoded.moduleCount, 20);
-      expect(decoded.capabilities, [PlatformCap.contractHandshake]);
-      expect(decoded.toJson()['capabilities'], ['contract_handshake']);
+      expect(decoded.capabilities, [
+        PlatformCap.contractHandshake,
+        PlatformCap.nativeFilesystem,
+        PlatformCap.liveWatcher,
+        PlatformCap.tantivySearch,
+      ]);
+      expect(decoded.toJson()['capabilities'], [
+        'contract_handshake',
+        'native_filesystem',
+        'live_watcher',
+        'tantivy_search',
+      ]);
     });
 
     test('NexusError round-trips unknown and known codes safely', () {

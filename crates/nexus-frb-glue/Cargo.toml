@@ -1,0 +1,20 @@
+[package]
+name = "nexus-frb-glue"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+description = "Dedicated isolated bridge leaf shim wrapping nexus-api for flutter_rust_bridge 2.13.0 codegen."
+
+[lib]
+# Built as rlib until flutter_rust_bridge_codegen 2.13.0 adds an explicit export list / cdylib profile
+# (debug MinGW cdylib linking hits Windows PE 65,535 exported-symbol cap across tantivy/rusqlite/zstd).
+crate-type = ["rlib"]
+
+[dependencies]
+nexus-api.workspace = true
+nexus-kernel.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true

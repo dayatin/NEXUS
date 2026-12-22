@@ -137,16 +137,21 @@ pub fn registered_modules() -> [ModuleDescriptor; 20] {
     ]
 }
 
-/// Return current contract handshake information.
+/// Return current contract handshake information reflecting implemented engine capabilities.
 ///
-/// Honest baseline: only `ContractHandshake` is active in P1.1/S1.
+/// Honest status: `LocalAi` remains excluded until native model runtimes (`ENV-02`/`ENV-05`) are linked.
 pub fn get_contract_info() -> ContractInfo {
     ContractInfo {
         api_version: API_VERSION,
         min_ui_version: API_VERSION,
         engine_version: env!("CARGO_PKG_VERSION").to_string(),
         module_count: registered_modules().len(),
-        capabilities: vec![PlatformCap::ContractHandshake],
+        capabilities: vec![
+            PlatformCap::ContractHandshake,
+            PlatformCap::NativeFilesystem,
+            PlatformCap::LiveWatcher,
+            PlatformCap::TantivySearch,
+        ],
     }
 }
 
@@ -159,7 +164,15 @@ mod tests {
         let info = get_contract_info();
         assert_eq!(info.api_version, 1);
         assert_eq!(info.module_count, 20);
-        assert_eq!(info.capabilities, vec![PlatformCap::ContractHandshake]);
+        assert_eq!(
+            info.capabilities,
+            vec![
+                PlatformCap::ContractHandshake,
+                PlatformCap::NativeFilesystem,
+                PlatformCap::LiveWatcher,
+                PlatformCap::TantivySearch,
+            ]
+        );
     }
 
     #[test]
@@ -172,7 +185,12 @@ mod tests {
         assert_eq!(val["module_count"], 20);
         assert_eq!(
             val["capabilities"],
-            serde_json::json!(["contract_handshake"])
+            serde_json::json!([
+                "contract_handshake",
+                "native_filesystem",
+                "live_watcher",
+                "tantivy_search"
+            ])
         );
     }
 }

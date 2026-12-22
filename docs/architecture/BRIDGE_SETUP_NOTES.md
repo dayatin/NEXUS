@@ -7,7 +7,11 @@
 ## 1. Verified Upstream Versions (2026-12-22)
 - **`pub.dev` latest stable**: `flutter_rust_bridge` **`2.13.0`** (pin **stable `2.x`**, NOT prerelease)
 - **`crates.io` newest prerelease**: `2.14.0-beta.2` (MIT license, MSRV `1.70.0`) — avoid `beta` in production builds.
-- **Current P1.1/S2 state**: `apps/nexus_app` uses `NexusEngineRepository` + `UnlinkedEngineRepository` mirroring `nexus-api` JSON contracts 1:1 (zero fake data). Native library linking is intentionally deferred to **P1.3 CI / post-SDK setup**.
+- **Current state**:
+  - Dedicated leaf shim crate [`crates/nexus-frb-glue/`](../../crates/nexus-frb-glue/Cargo.toml) wraps `nexus_api::get_contract_info()` and `registered_modules()` with `catch_unwind` panic containment (keeping all 20 core DAG crates strictly `unsafe_code = "forbid"`).
+  - [`apps/nexus_app/flutter_rust_bridge.yaml`](../../apps/nexus_app/flutter_rust_bridge.yaml) pins `flutter_rust_bridge` stable `2.13.0`.
+  - **Real Windows MinGW linker finding**: building `nexus-frb-glue` as a debug `cdylib` hit `ld.lld: error: too many exported symbols (got 76399, max 65535)` across `tantivy`/`rusqlite`/`zstd`/`curve25519-dalek`. Keep `rlib` for dev/tests and pass an explicit symbol `.def` / version script when enabling `cdylib` via `flutter_rust_bridge_codegen` `2.13.0` (once `ENV-02`/`ENV-03`/`flutter_rust_bridge_codegen` are installed).
+  - `apps/nexus_app` continues using `NexusEngineRepository` + `UnlinkedEngineRepository` until codegen runs (zero fake data).
 
 ## 2. Preserving `unsafe_code = "forbid"` (`Cargo.toml`)
 Our 20 workspace crates enforce `unsafe_code = "forbid"`. When enabling `flutter_rust_bridge` `2.13.0` codegen:

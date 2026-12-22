@@ -897,6 +897,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "nexus-frb-glue"
+version = "0.1.0"
+dependencies = [
+ "nexus-api",
+ "nexus-kernel",
+ "serde_json",
+]
+
+[[package]]
 name = "nexus-indexer"
 version = "0.1.0"
 dependencies = [
