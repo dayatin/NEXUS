@@ -10,8 +10,8 @@
 | Stage | Name | Status | Progress / Key Note |
 |---|---|---|---|
 | **0** | Audit and Gap Analysis | `VALIDATED` | `P0.1` **`6/6`** · `P0.2` **`9/9`** · `P0.3` **`6/6`** — **CLOSED** |
-| **1** | Engineering Foundation | `IN_PROGRESS` | `P1.1` **`VALIDATED`** · `P1.2` **`VALIDATED`** · `P1.3` pushed (`S1-P1.3-02` `IMPLEMENTED` — awaiting live CI check & Stage 1 gate approval) |
-| **2** | Rust–Flutter Integration | `BLOCKED` | Critical gaps `BUG-001`, `BUG-002`, `BUG-004`, `DEBT-007` |
+| **1** | Engineering Foundation | `VALIDATED` | `P1.1` **`2/2`** · `P1.2` **`2/2`** · `P1.3` **`2/2`** — **CLOSED** *(live GH UI check pending `ENV-04`)* |
+| **2** | Rust–Flutter Integration | `IN_PROGRESS` | `S2-P2.1-01` `IMPLEMENTED` *(awaiting approval)*; `S2-P2.1-02` `READY` (`BUG-001/002/004`, `DEBT-007`) |
 | **3** | Filesystem and Storage | `NOT_STARTED` | Core libs exist; needs `BUG-007`, `BUG-008`, `BUG-010` + UI |
 | **4** | Search and Content Intelligence | `NOT_STARTED` | Tantivy real (`BUG-008/009`); native PDF/Office/OCR/media missing (`BUG-003`) |
 | **5** | Semantic Search and AI | `NOT_STARTED` | `NXV1`/RRF/firewall real; LLM/embedder missing (`OQ-08`), `DEBT-018` |

@@ -707,3 +707,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 #### Changed
 - Committed `S1-P1.3-01` workflow hardening and pushed Stage 0 + Stage 1 commits cleanly to `origin/main` (`https://github.com/dayatin/NEXUS.git`).
 - Marked `S1-P1.3-02` `IMPLEMENTED` *(live GitHub Actions run status & Windows `release` matrix re-run cannot be polled locally without `gh` CLI; awaiting user confirmation to close Stage 1 and begin Stage 2 `S2-P2.1-01`)*.
+#### Validated
+- **`S1-P1.3-02`** marked `VALIDATED` and **Stage 1 (`Engineering Foundation`, 6/6 subphases) closed** with explicit user approval *(live GitHub UI Actions check pending `ENV-04`)*.
+
+### Recovery Roadmap v2 — Stage 2 / `S2-P2.1-01` (2026-12-22)
+#### Added
+- `docs/architecture/STAGE2_API_SURFACE_PLAN.md`: Full Stage 2 bridge architecture, `flutter_rust_bridge.yaml` fixes (`BUG-004`), MinGW `.def` / MSVC `cdylib` symbol-export strategy (`DEBT-007`), `FileRef` `contentHash` fix (`BUG-006`), and phased 3-slice pure-Rust `nexus-api` `EngineSession` surface plan (`BUG-002`).
+#### Changed
+- Updated `docs/architecture/BRIDGE_SETUP_NOTES.md`, `ROADMAP.md`, `TODO.md`, and `docs/PROJECT_STATUS.md` (`S2-P2.1-01` `IMPLEMENTED`, awaiting approval; `S2-P2.1-02` `READY`).
+#### Validated
+- **`S2-P2.1-01`** marked `VALIDATED` with explicit user approval; proceeding with recommended pure-Rust `nexus-api` `EngineSession` Slice 1 (`S2-P2.2-01`) before FRB codegen.

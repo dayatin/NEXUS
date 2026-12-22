@@ -43,13 +43,13 @@ Master recovery & production roadmap (**Stages 0–11**) plus preserved historic
 | P1.2 | `S1-P1.2-01` | Global contract, specialist agent charters (12), rules & engineering standards | `S0-P0.1-04` | Principal Architect | `VALIDATED` *(user approved)* |
 | P1.2 | `S1-P1.2-02` | Skills, workflows, progress-tracking templates & approval gates | `S1-P1.2-01` | Principal Architect | `VALIDATED` *(Phase `P1.2` closed)* |
 | P1.3 | `S1-P1.3-01` | GitHub branch/security policies & live CI + security/dependency audits (`gh` / UI) | `S1-P1.1-02` | DevOps + Security | `VALIDATED` *(user approved; live GH settings pending `gh`)* |
-| P1.3 | `S1-P1.3-02` | Selective/all-platform build matrix, flat artifacts, checksums, manifests, SBOM & release gates (verify `6073bae` live) | `S1-P1.3-01` | DevOps | `IMPLEMENTED` *(pushed to `origin/main`; live Actions check awaiting user/UI)* |
+| P1.3 | `S1-P1.3-02` | Selective/all-platform build matrix, flat artifacts, checksums, manifests, SBOM & release gates (verify `6073bae` live) | `S1-P1.3-01` | DevOps | `VALIDATED` *(Stage 1 closed; live GH UI check pending `ENV-04`)* |
 
 ### STAGE 2 — Rust–Flutter Integration
 | Phase | Subphase | Scope / Deliverable | Depends On | Owner | Status |
 |---|---|---|---|---|---|
-| P2.1 | `S2-P2.1-01` | Validate bridge architecture, toolchain (`flutter_rust_bridge_codegen 2.13.0`, MSVC/Android SDKs) & symbol export plan | Stage 1 | Rust Core + Platform | `NOT_STARTED` |
-| P2.1 | `S2-P2.1-02` | Generate pinned `flutter_rust_bridge` 2.13.0 bindings & resolve `cdylib` linking/exports (fix 65,535-symbol MinGW limit) | `S2-P2.1-01` | Rust Core | `NOT_STARTED` |
+| P2.1 | `S2-P2.1-01` | Validate bridge architecture, toolchain (`flutter_rust_bridge_codegen 2.13.0`, MSVC/Android SDKs) & symbol export plan — [Plan](docs/architecture/STAGE2_API_SURFACE_PLAN.md) | Stage 1 | Rust Core + Platform | `VALIDATED` *(user approved)* |
+| P2.1 | `S2-P2.1-02` | Generate pinned `flutter_rust_bridge` 2.13.0 bindings & resolve `cdylib` linking/exports (fix 65,535-symbol MinGW limit) | `S2-P2.1-01` | Rust Core | `READY` *(not started)* |
 | P2.1 | `S2-P2.1-03` | Typed contracts/errors, engine lifecycle, cancellation tokens & event streaming | `S2-P2.1-02` | Rust Core + Flutter UI | `NOT_STARTED` |
 | P2.2 | `S2-P2.2-01` | Connect storage, filesystem, metadata, indexing, watchers, browse & safe-op APIs | `S2-P2.1-03` | Rust Core + Filesystem | `NOT_STARTED` |
 | P2.2 | `S2-P2.2-02` | Connect search, collections, tags, duplicates, previews & media APIs | `S2-P2.2-01` | Rust Core + Search + Media | `NOT_STARTED` |

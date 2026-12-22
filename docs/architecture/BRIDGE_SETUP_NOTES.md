@@ -1,7 +1,7 @@
 # NEXUS — `flutter_rust_bridge` Wiring & Cross-OS Integration Notes
 
 **Document ID**: `NEXUS-BRG-001`  
-**Status**: `implemented` (Stage 1 → P1.1/S2; awaiting approval)  
+**Status**: `VALIDATED` (updated in `S2-P2.1-01`; see [STAGE2_API_SURFACE_PLAN.md](STAGE2_API_SURFACE_PLAN.md) for exact `api.rs`, `.def`/MSVC export strategy, and phased `nexus-api` service plan)  
 **Traces To**: `ADR-002`, `FR-ARCH-02`, `OQ-03`
 
 ## 1. Verified Upstream Versions (2026-12-22)
