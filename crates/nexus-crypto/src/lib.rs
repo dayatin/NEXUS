@@ -3,6 +3,7 @@
 pub mod aead;
 pub mod identity;
 pub mod keys;
+pub mod snapshot;
 pub mod vault;
 
 pub use aead::{
@@ -15,6 +16,9 @@ pub use identity::{
 pub use keys::{
     Argon2Params, KeyBytes, derive_key_argon2id, generate_nonce_24, generate_random_key,
     generate_salt_16, sha256_bytes,
+};
+pub use snapshot::{
+    MAX_SNAPSHOT_BYTES, SNAPSHOT_MAGIC, SNAPSHOT_VERSION, open_snapshot, seal_snapshot,
 };
 pub use vault::{
     KeyLifecycleState, OsKeystore, UnavailableKeystore, VaultEnvelope, best_effort_wipe_file,

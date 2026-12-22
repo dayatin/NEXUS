@@ -1294,3 +1294,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `.github/workflows/build-matrix.yml`: Derived `APP_VERSION` dynamically from `Cargo.toml` (replacing hardcoded `"0.1.0"` in `metadata.json` and `/DMyAppVersion=`) and hardened `SHA256SUMS.txt` generation with `find ... -print0 | sort -z | xargs -0 sha256sum`.
 - `apps/nexus_app/windows/installer/nexus.iss`: Added `LicenseFile=..\..\..\..\LICENSE` (verified `I:\nexus\LICENSE`) and `UninstallDisplayIcon={app}\nexus_app.exe`.
 - No signing secrets configured, no tag created, no release published; live Actions run awaits `ENV-04`.
+
+
+### Pre-GA Hardening Wave — `GA-03` (Encrypted `NXBK` Snapshots & `ADR-006`) (2026-12-22)
+#### Added
+- `crates/nexus-crypto/src/snapshot.rs`: Pure-Rust `NXBK` v1 encrypted snapshot backup/restore (`seal_snapshot` / `open_snapshot`) reusing `Argon2id` + `XChaCha20-Poly1305` (`NXE1`) + `ZeroizeOnDrop` with raw header bound directly into AEAD AAD (prevents KDF downgrade/tampering), `64 MiB` cap, and zero new dependencies.
+- `crates/nexus-crypto/tests/snapshot_integration.rs`: Verified round-trip, unique salts/nonces, wrong passphrase, ciphertext bit-flip, KDF header tamper, bad magic/version, truncation, empty passphrase, and oversized payload guards (`2/2` passed).
+- `docs/adr/ADR-006-SQLITE-AT-REST-ENCRYPTION.md`: Documented phased encryption strategy (`Option A` implemented now; `Option B` live SQLite page encryption / `DEBT-017` remains honestly open).
+#### Verification
+- `cargo fmt --all -- --check` (`0`), `cargo clippy -p nexus-crypto --all-targets -- -D warnings` (`0`), `cargo test -p nexus-crypto` (`8/8` passed across `4` harnesses).
