@@ -2,11 +2,13 @@
 
 pub mod conflict;
 pub mod devices;
+pub mod disk_relay;
 pub mod protocol;
 pub mod transport;
 
 pub use conflict::{SyncAction, format_sync_conflict_path, resolve_sync_state};
 pub use devices::{DeviceRegistry, DeviceStatus, RegisteredDevice};
+pub use disk_relay::DiskRelay;
 pub use protocol::{
     DEFAULT_SYNC_CHUNK_BYTES, EncryptedChunk, ManifestMetadata, SignedEncryptedManifest,
     decrypt_file_chunks, encrypt_file_chunks, open_signed_manifest, seal_signed_manifest,

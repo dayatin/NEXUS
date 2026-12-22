@@ -107,8 +107,8 @@ Master recovery & production roadmap (**Stages 0–11**) plus preserved historic
 | Phase | Subphase | Scope / Deliverable | Depends On | Owner | Status |
 |---|---|---|---|---|---|
 | P8.1 | `S8-P8.1-01` | OS keystores, encryption, key lifecycle, permissions, privacy, revocation, recovery, audit & secure cleanup | Stage 7 | Security + Platform | `VALIDATED` *(Phase `P8.1` closed with user approval; `vault.rs` rotation/revocation + `OsKeystore` trait + `best_effort_wipe_file` + `security_posture`; `14/14` Rust OK)* |
-| P8.2 | `S8-P8.2-01` | Device identity/auth, encrypted protocol & self-hosted relay implementation | `S8-P8.1-01` | Security + Rust Core | `IN_PROGRESS` *(approved — persistent `DiskRelay` storing opaque `NXE1` chunks + adversarial tests)* |
-| P8.2 | `S8-P8.2-02` | Selective/resumable sync, binary conflict copies, remote access, Sync UI & offline/adversarial/recovery tests | `S8-P8.2-01` | Security + Flutter UI + QA | `NOT_STARTED` |
+| P8.2 | `S8-P8.2-01` | Device identity/auth, encrypted protocol & self-hosted relay implementation | `S8-P8.1-01` | Security + Rust Core | `VALIDATED` *(user approved; persistent zero-knowledge `DiskRelay` storing opaque `NXE1`/`NXM1` blobs + adversarial tests; `11/11` Rust OK)* |
+| P8.2 | `S8-P8.2-02` | Selective/resumable sync, binary conflict copies, remote access, Sync UI & offline/adversarial/recovery tests | `S8-P8.2-01` | Security + Flutter UI + QA | `IN_PROGRESS` *(approved — Sync UI security posture, consent revocation & conflict-copy policy)* |
 
 ### STAGE 9 — Cross-Platform and UX
 | Phase | Subphase | Scope / Deliverable | Depends On | Owner | Status |

@@ -139,3 +139,6 @@
 | `TEST-RS-FMT-S8P8101` | `S8-P8.1-01` | `cargo fmt --all -- --check` | Pass | `0` | — | 2026-12-22 | Clean formatting |
 | `TEST-RS-CLIPPY-S8P8101` | `S8-P8.1-01` | `cargo clippy -p nexus-crypto -p nexus-api --all-targets -- -D warnings` | Pass | `0` | `7.37s` | 2026-12-22 | Zero warnings; `unsafe_code = "forbid"` preserved |
 | `TEST-RS-TEST-S8P8101` | `S8-P8.1-01` | `cargo test -p nexus-crypto -p nexus-api` | **`14/14` passed** (`6` crypto + `8` api) | `0` | `17.27s` build + `2.18s` run | 2026-12-22 | `VaultEnvelope` seal/unwrap/rotate/revoke/AAD-swap, `UnavailableKeystore` honesty, best-effort wipe & `security_posture()` |
+| `TEST-RS-FMT-S8P8201` | `S8-P8.2-01` | `cargo fmt --all -- --check` | Pass | `0` | — | 2026-12-22 | Clean formatting |
+| `TEST-RS-CLIPPY-S8P8201` | `S8-P8.2-01` | `cargo clippy -p nexus-sync -p nexus-crypto --all-targets -- -D warnings` | Pass | `0` | `0.55s` | 2026-12-22 | Zero warnings; `unsafe_code = "forbid"` preserved |
+| `TEST-RS-TEST-S8P8201` | `S8-P8.2-01` | `cargo test -p nexus-sync -p nexus-crypto` | **`11/11` passed** (`5` sync + `6` crypto) | `0` | `1.55s` build + `1.05s` run | 2026-12-22 | `DiskRelay` cross-reopen zero-plaintext pull, traversal block, tampering reject, revoked device reject, binary conflict copy |

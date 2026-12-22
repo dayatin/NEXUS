@@ -1137,3 +1137,16 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `cargo fmt --all -- --check` (`0`), `cargo clippy -p nexus-crypto -p nexus-api --all-targets -- -D warnings` (`0`, `7.37s`), `cargo test -p nexus-crypto -p nexus-api` (`14/14` passed, `0`).
 #### Validated
 - **`S8-P8.1-01`** marked `VALIDATED` and **Phase `P8.1` (`1/1`) closed** with explicit user approval (`cargo fmt --check`, `clippy -D warnings`, `cargo test -p nexus-crypto -p nexus-api` `14/14`).
+
+
+### Recovery Roadmap v2 — Stage 8 / `S8-P8.2-01` (2026-12-22)
+#### Added
+- `crates/nexus-sync/src/disk_relay.rs`, `lib.rs` & `tests/disk_relay_integration.rs` (zero new deps, `unsafe_code = "forbid"`):
+  - `DiskRelay` implementing `SyncTransport` over local disk with atomic temp/`sync_all`/rename writes, storing strictly opaque `NXE1`-encrypted chunks (`.nxe1`) and signed `NXM1` manifests (`.nxm1`).
+  - Strict ASCII ID validation rejecting `../` traversal, unauthenticated/short chunks, and non-`NXE1` payloads.
+  - Verified cross-reopen pull, zero plaintext leakage across all relay files, tampered ciphertext rejection, revoked device rejection, and explicit non-CRDT binary conflict copies (`SyncAction::ConflictCopy`).
+- Updated `ROADMAP.md`, `TODO.md`, `docs/PROJECT_STATUS.md`, and `docs/TEST_EVIDENCE.md` (`S8-P8.2-01` → `IMPLEMENTED`, awaiting sign-off; WAN TLS/QUIC relay server remains honestly tracked under `DEBT-020`).
+#### Verification
+- `cargo fmt --all -- --check` (`0`), `cargo clippy -p nexus-sync -p nexus-crypto --all-targets -- -D warnings` (`0`, `0.55s`), `cargo test -p nexus-sync -p nexus-crypto` (`11/11` passed, `0`).
+#### Validated
+- **`S8-P8.2-01`** marked `VALIDATED` with explicit user approval (`cargo fmt --check`, `clippy -D warnings`, `cargo test -p nexus-sync -p nexus-crypto` `11/11`).

@@ -175,5 +175,6 @@ Status labels: `planned` · `in progress` · `blocked` · `implemented` · `test
 - [x] **S7-P7.2-01**: Storage Intelligence root/extension breakdown bars & cleanup filters (`VALIDATED` — **Phase `P7.2` closed** with user approval; `33/33` Flutter + Web OK)
 - [x] **S7-P7.3-01**: Automation dry-run previews, `EC-16` firewall, `NexusWorkflowsView` & `NexusActivityView` (`VALIDATED` — **Phase `P7.3` & Stage 7 closed** with user approval; `10/10` Rust + `36/36` Flutter + Web OK)
 - [x] **S8-P8.1-01**: KeyVault lifecycle, `OsKeystore` trait, secure wipe & honest `security_posture` API (`VALIDATED` — **Phase `P8.1` closed** with user approval; `14/14` Rust OK)
-- [ ] **S8-P8.2-01**: Persistent zero-knowledge `DiskRelay` & adversarial sync tests (`IN_PROGRESS` — approved)
+- [x] **S8-P8.2-01**: Persistent zero-knowledge `DiskRelay` & adversarial sync tests (`VALIDATED` — user approved; `11/11` Rust OK)
+- [ ] **S8-P8.2-02**: Sync UI security posture card, consent revocation & conflict-copy policy (`IN_PROGRESS` — approved)
 - [x] **BUG-008 fix (`nexus-search` + `nexus-indexer`)**: Preserve SQLite `chunks.text_excerpt` (1 MiB UTF-8-safe cap) during Tantivy `sync_outbox_batch` and `rebuild_from_store`, use real `now_ms`, and preserve `volume_uuid`/`sync_enabled`/`created_at_ms` during `index_storage_root` (`VALIDATED` — user approved; regression tests green)
