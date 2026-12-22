@@ -5,6 +5,7 @@
 
 pub mod hybrid;
 pub mod index;
+pub mod loopback;
 pub mod providers;
 pub mod quantize;
 
@@ -12,6 +13,9 @@ pub use hybrid::{HybridHit, RrfConfig, rrf_fuse};
 pub use index::{
     CHECKSUM_ALGO_SHA256, COMPACTION_TOMBSTONE_THRESHOLD, ChunkModality, QuantizedVectorStore,
     SHARD_MAGIC, VectorHit, VectorIndex, VectorRecord, VectorSearchFilter,
+};
+pub use loopback::{
+    DEFAULT_EMBED_TIMEOUT, LoopbackEmbeddingProvider, LoopbackEndpoint, MAX_EMBED_RESPONSE_BYTES,
 };
 pub use providers::{EmbeddingProvider, UnavailableEmbeddingProvider};
 pub use quantize::{

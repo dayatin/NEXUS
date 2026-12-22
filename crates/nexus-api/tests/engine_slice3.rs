@@ -109,5 +109,65 @@ fn engine_slice3_classify_storage_editors_formats_and_honest_ai_sync() {
     let sync = engine.sync_status();
     assert!(!sync.configured && !sync.connected);
 
+    // NXV1 vector shard persistence + permission-isolated hybrid RRF search (`S5-P5.1-01`).
+    engine.open_vector_store("test-embed", 3).expect("open vec");
+    engine
+        .upsert_chunk_vector(
+            100,
+            md_id,
+            "r1",
+            nexus_semantic::ChunkModality::Text,
+            &[1.0, 0.0, 0.0],
+        )
+        .expect("vec md");
+    engine
+        .upsert_chunk_vector(
+            101,
+            pdf_id,
+            "r1",
+            nexus_semantic::ChunkModality::Text,
+            &[0.0, 1.0, 0.0],
+        )
+        .expect("vec pdf");
+    let shard_path = base.join("vectors.nxv");
+    engine.save_vector_shard(&shard_path).expect("save shard");
+    assert_eq!(
+        engine.load_vector_shard(&shard_path).expect("reload shard"),
+        2
+    );
+    assert_eq!(engine.vector_live_count().expect("live"), 2);
+
+    let hybrid = engine
+        .hybrid_search(
+            &nexus_api::SearchRequestDto {
+                text: "invoice".to_owned(),
+                limit: 10,
+                ..nexus_api::SearchRequestDto::default()
+            },
+            &[1.0, 0.0, 0.0],
+            Some(&["r1".to_owned()]),
+            10,
+        )
+        .expect("hybrid");
+    assert!(!hybrid.is_empty());
+    assert_eq!(hybrid[0].file_id, md_id);
+    assert!(hybrid[0].lexical_rank.is_some());
+    assert!(hybrid[0].semantic_rank.is_some());
+
+    // Empty allowed_roots MUST return zero hits strictly.
+    let denied = engine
+        .hybrid_search(
+            &nexus_api::SearchRequestDto {
+                text: "invoice".to_owned(),
+                limit: 10,
+                ..nexus_api::SearchRequestDto::default()
+            },
+            &[1.0, 0.0, 0.0],
+            Some(&[]),
+            10,
+        )
+        .expect("hybrid empty allowed");
+    assert!(denied.is_empty());
+
     let _ = fs::remove_dir_all(&base);
 }

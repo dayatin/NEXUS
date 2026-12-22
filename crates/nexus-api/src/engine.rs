@@ -13,6 +13,7 @@ use nexus_indexer::{IndexOptions, index_storage_root};
 use nexus_jobs::{DiagnosticsSnapshot, JobScheduler};
 use nexus_kernel::{CancelToken, FileId, NexusError, NexusErrorCode, NexusResult, RootId};
 use nexus_search::NexusSearchIndex;
+use nexus_semantic::QuantizedVectorStore;
 use nexus_storage::NexusStore;
 use nexus_storage::collections::{BrowseFilter, BrowseSort};
 use nexus_storage::repo::StorageRootRecord;
@@ -244,6 +245,7 @@ impl From<DiagnosticsSnapshot> for DiagnosticsDto {
 pub struct EngineSession {
     pub(crate) store: NexusStore,
     pub(crate) search_index: Option<NexusSearchIndex>,
+    pub(crate) vector_store: Option<QuantizedVectorStore>,
     pub(crate) edit_sessions: HashMap<String, EditSession>,
     scheduler: JobScheduler,
     cancel_tokens: HashMap<String, CancelToken>,
@@ -257,6 +259,7 @@ impl EngineSession {
         Ok(Self {
             store,
             search_index: None,
+            vector_store: None,
             edit_sessions: HashMap::new(),
             scheduler: JobScheduler::new(128),
             cancel_tokens: HashMap::new(),
@@ -270,6 +273,7 @@ impl EngineSession {
         Ok(Self {
             store,
             search_index: None,
+            vector_store: None,
             edit_sessions: HashMap::new(),
             scheduler: JobScheduler::new(128),
             cancel_tokens: HashMap::new(),

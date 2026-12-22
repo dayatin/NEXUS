@@ -412,3 +412,179 @@ fn now_ms() -> i64 {
         .and_then(|d| i64::try_from(d.as_millis()).ok())
         .unwrap_or(0)
 }
+
+/// Serializable hybrid lexical + semantic RRF hit (`S5-P5.1-01`).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct HybridHitDto {
+    /// Canonical file ID.
+    pub file_id: u64,
+    /// Combined Reciprocal Rank Fusion score.
+    pub rrf_score: f32,
+    /// 1-based lexical rank if matched in Tantivy.
+    pub lexical_rank: Option<usize>,
+    /// 1-based semantic rank if matched in `QuantizedVectorStore`.
+    pub semantic_rank: Option<usize>,
+    /// Best-matching semantic chunk ID for citation provenance.
+    pub best_chunk_id: Option<u64>,
+    /// Best-matching semantic cosine similarity score.
+    pub best_semantic_score: Option<f32>,
+}
+
+impl EngineSession {
+    /// Initialize an in-memory `QuantizedVectorStore` (`NXV1`) for the given model ID and dim.
+    pub fn open_vector_store(&mut self, model_id: &str, dim: usize) -> NexusResult<()> {
+        self.vector_store = Some(nexus_semantic::QuantizedVectorStore::new(model_id, dim)?);
+        Ok(())
+    }
+
+    /// Persist the active `NXV1` vector shard atomically with SHA-256 checksum verification.
+    pub fn save_vector_shard(&self, path: impl AsRef<std::path::Path>) -> NexusResult<()> {
+        let store = self.vector_store.as_ref().ok_or_else(|| {
+            NexusError::new(
+                NexusErrorCode::InvalidArgument,
+                "vector store is not open; call open_vector_store or load_vector_shard first",
+                false,
+            )
+        })?;
+        store.save_to_path(path)
+    }
+
+    /// Load and SHA-256-verify an `NXV1` vector shard from disk.
+    pub fn load_vector_shard(&mut self, path: impl AsRef<std::path::Path>) -> NexusResult<usize> {
+        let store = nexus_semantic::QuantizedVectorStore::load_from_path(path)?;
+        let count = nexus_semantic::VectorIndex::live_count(&store);
+        self.vector_store = Some(store);
+        Ok(count)
+    }
+
+    /// Return count of live (non-tombstoned) vectors in the active `NXV1` store.
+    pub fn vector_live_count(&self) -> NexusResult<usize> {
+        let store = self.vector_store.as_ref().ok_or_else(|| {
+            NexusError::new(
+                NexusErrorCode::InvalidArgument,
+                "vector store is not open",
+                false,
+            )
+        })?;
+        Ok(nexus_semantic::VectorIndex::live_count(store))
+    }
+
+    /// Insert or update a single real embedding vector inside the active `NXV1` store.
+    pub fn upsert_chunk_vector(
+        &mut self,
+        chunk_id: u64,
+        file_id: u64,
+        root_id: &str,
+        modality: nexus_semantic::ChunkModality,
+        embedding: &[f32],
+    ) -> NexusResult<()> {
+        use nexus_semantic::VectorIndex;
+        let store = self.vector_store.as_mut().ok_or_else(|| {
+            NexusError::new(
+                NexusErrorCode::InvalidArgument,
+                "vector store is not open",
+                false,
+            )
+        })?;
+        let rid = nexus_kernel::RootId(root_id.to_owned());
+        store.upsert(nexus_semantic::VectorRecord {
+            chunk_id,
+            file_id: FileId(file_id),
+            root_id: &rid,
+            modality,
+            embedding,
+        })
+    }
+
+    /// Run permission-aware hybrid lexical (Tantivy) + semantic (`NXV1`) RRF fusion search (`S5-P5.1-01`).
+    pub fn hybrid_search(
+        &self,
+        req: &crate::slice2::SearchRequestDto,
+        query_embedding: &[f32],
+        allowed_roots: Option<&[String]>,
+        limit: usize,
+    ) -> NexusResult<Vec<HybridHitDto>> {
+        use nexus_semantic::{RrfConfig, VectorIndex, VectorSearchFilter, rrf_fuse};
+        use std::collections::HashSet;
+
+        let search_idx = self.search_index.as_ref().ok_or_else(|| {
+            NexusError::new(
+                NexusErrorCode::InvalidArgument,
+                "search index is not open",
+                false,
+            )
+        })?;
+        let vec_store = self.vector_store.as_ref().ok_or_else(|| {
+            NexusError::new(
+                NexusErrorCode::InvalidArgument,
+                "vector store is not open",
+                false,
+            )
+        })?;
+
+        let allowed_set: Option<HashSet<nexus_kernel::RootId>> = allowed_roots.map(|roots| {
+            roots
+                .iter()
+                .map(|r| nexus_kernel::RootId(r.clone()))
+                .collect()
+        });
+
+        let lex_hits = search_idx.search(&nexus_search::SearchQuery {
+            text: req.text.clone(),
+            root_id: req
+                .root_id
+                .as_deref()
+                .map(|s| nexus_kernel::RootId(s.to_owned())),
+            ext: req.ext.clone(),
+            tag: req.tag.clone(),
+            min_size_bytes: req.min_size_bytes,
+            fuzzy: req.fuzzy,
+            limit: limit.clamp(1, MAX_PAGE_LIMIT),
+            offset: 0,
+        })?;
+        // Strict root isolation on lexical hits as well when `allowed_roots` is supplied.
+        let filtered_lex: Vec<nexus_search::SearchHit> = if let Some(allowed) = &allowed_set {
+            lex_hits
+                .into_iter()
+                .filter(|h| {
+                    self.store
+                        .get_file(h.file_id)
+                        .ok()
+                        .flatten()
+                        .is_some_and(|f| allowed.contains(&f.root_id))
+                })
+                .collect()
+        } else {
+            lex_hits
+        };
+
+        let sem_hits = vec_store.search(
+            query_embedding,
+            &VectorSearchFilter {
+                allowed_roots: allowed_set,
+                allowed_modalities: None,
+                limit: limit.clamp(1, MAX_PAGE_LIMIT),
+            },
+        )?;
+
+        let fused = rrf_fuse(
+            &filtered_lex,
+            &sem_hits,
+            &RrfConfig {
+                limit: limit.clamp(1, MAX_PAGE_LIMIT),
+                ..RrfConfig::default()
+            },
+        );
+        Ok(fused
+            .into_iter()
+            .map(|h| HybridHitDto {
+                file_id: h.file_id.0,
+                rrf_score: h.rrf_score,
+                lexical_rank: h.lexical_rank,
+                semantic_rank: h.semantic_rank,
+                best_chunk_id: h.best_chunk_id,
+                best_semantic_score: h.best_semantic_score,
+            })
+            .collect())
+    }
+}

@@ -922,13 +922,6 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Updated `ROADMAP.md`, `TODO.md`, `docs/PROJECT_STATUS.md`, and `docs/TEST_EVIDENCE.md`.
 #### Validated
 - **`S4-P4.2-01`** marked `VALIDATED` with explicit user approval (`cargo fmt --check`, `clippy -D warnings`, `cargo test -p nexus-media -p nexus-documents -p nexus-api` `17/17`).
-
-### Recovery Roadmap v2 — Stage 4 / `S4-P4.2-02` (2026-12-22)
-#### Added
-- `crates/nexus-media/src/av_header.rs` & `tests/av_header_integration.rs`: Pure-safe (`unsafe_code = "forbid"`, zero GPL codecs, zero new deps) `WAV`, `FLAC`, `OGG`, `MP3`, and `MP4`/`MOV` (`ftyp`/`mvhd`) header inspector enforcing `MediaLimits` duration caps (`EC-08`).
-- `crates/nexus-documents/src/zip_preview.rs` & `tests/zip_preview_integration.rs`: Pure-safe ZIP central-directory listing inspector reusing `validate_archive_entries` (`EC-09`) to block zip-slip, Unix symlinks, entry-count bombs, and decompression ratio bombs without extracting files.
-- `crates/nexus-api/src/slice2.rs` & `lib.rs`: Extended `FilePreviewDto` with `AudioVideoHeader` and `ArchiveListing` (`ArchiveEntryDto`) and wired them into `EngineSession::preview_file()`; kept `.docx`/unsupported formats honestly returning `ModelUnavailable`.
-- Updated `ROADMAP.md`, `TODO.md`, `docs/PROJECT_STATUS.md`, and `docs/TEST_EVIDENCE.md`.
 #### Validated
 - **`S4-P4.2-02`** marked `VALIDATED` and **Phase `P4.2` (`2/2`) closed** with explicit user approval (`cargo fmt --check`, `clippy -D warnings`, `cargo test -p nexus-media -p nexus-documents -p nexus-api` `19/19`).
 
@@ -950,3 +943,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Updated `ROADMAP.md`, `TODO.md`, `docs/PROJECT_STATUS.md`, and `docs/TEST_EVIDENCE.md`.
 #### Validated
 - **`S4-P4.3-02`** marked `VALIDATED`; **Phase `P4.3` (`2/2`)** and **Stage 4 (`Search and Content Intelligence`) closed** with explicit user approval (`cargo fmt --check`, `clippy -D warnings`, `cargo test -p nexus-media` `9/9`).
+
+### Recovery Roadmap v2 — Stage 5 / `S5-P5.1-01` (2026-12-22)
+#### Added
+- `crates/nexus-semantic/src/loopback.rs` & `tests/loopback_integration.rs` (zero new deps, `unsafe_code = "forbid"`):
+  - `LoopbackEndpoint` strictly allowing only `127.0.0.1` / `localhost` / `::1` (rejecting all external hosts with `PermissionDenied` to block unauthorized uploads).
+  - `LoopbackEmbeddingProvider` implementing Ollama `/api/embed` JSON over bounded `TcpStream` (`8 MiB` cap, dim/finiteness/count validation, honest `ModelUnavailable` when unreachable).
+- `crates/nexus-api/src/engine.rs`, `slice3.rs`, `lib.rs` & `tests/engine_slice3.rs`:
+  - Wired `QuantizedVectorStore` (`NXV1`) into `EngineSession` with `open_vector_store`, `save_vector_shard`, `load_vector_shard`, `vector_live_count`, `upsert_chunk_vector`, and permission-isolated `hybrid_search` (`HybridHitDto`, RRF fusion over Tantivy + `NXV1`).
+- Updated `ROADMAP.md`, `TODO.md`, `docs/PROJECT_STATUS.md`, and `docs/TEST_EVIDENCE.md`.
+#### Validated
+- **`S5-P5.1-01`** marked `VALIDATED` with explicit user approval (`cargo fmt --check`, `clippy -D warnings`, `cargo test -p nexus-semantic -p nexus-api` `14/14`).

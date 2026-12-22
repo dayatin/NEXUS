@@ -75,3 +75,6 @@
 | `TEST-RS-FMT-S4P4302` | `S4-P4.3-02` | `cargo fmt --all -- --check` | Pass | `0` | — | 2026-12-22 | Clean formatting |
 | `TEST-RS-CLIPPY-S4P4302` | `S4-P4.3-02` | `cargo clippy -p nexus-media --all-targets -- -D warnings` | Pass | `0` | `0.72s` | 2026-12-22 | Zero warnings after dropping `Eq` on `SceneIndexEntry` |
 | `TEST-RS-TEST-S4P4302` | `S4-P4.3-02` | `cargo test -p nexus-media` | **`9/9` passed** | `0` | `2.55s` build + `0.00s` run | 2026-12-22 | Similarity clustering + cap, scene timestamp provenance, SRT untrusted tagging, missing-STT `ModelUnavailable` |
+| `TEST-RS-FMT-S5P5101` | `S5-P5.1-01` | `cargo fmt --all -- --check` | Pass | `0` | — | 2026-12-22 | Clean formatting |
+| `TEST-RS-CLIPPY-S5P5101` | `S5-P5.1-01` | `cargo clippy -p nexus-semantic -p nexus-api --all-targets -- -D warnings` | Pass | `0` | `4.32s` | 2026-12-22 | Zero warnings |
+| `TEST-RS-TEST-S5P5101` | `S5-P5.1-01` | `cargo test -p nexus-semantic -p nexus-api` | **`14/14` passed** (`8` semantic + `6` api) | `0` | `14.44s` build + `1.21s` run | 2026-12-22 | Loopback SSRF guard, real local HTTP `/api/embed`, `NXV1` shard reload, permission-isolated `hybrid_search` |
