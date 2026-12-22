@@ -9,7 +9,6 @@ use nexus_filesystem::{safe_copy, safe_move, safe_rename};
 use nexus_indexer::{IndexOptions, index_storage_root};
 use nexus_jobs::{DiagnosticsSnapshot, JobScheduler};
 use nexus_kernel::{CancelToken, FileId, NexusError, NexusErrorCode, NexusResult, RootId};
-use nexus_editor::EditSession;
 use nexus_search::NexusSearchIndex;
 use nexus_storage::NexusStore;
 use nexus_storage::collections::{BrowseFilter, BrowseSort};
@@ -356,11 +355,6 @@ impl EngineSession {
             ..IndexOptions::default()
         };
 
-        // Preserve existing root flags (guards against BUG-008 overwrite in nexus-indexer).
-        let prev_volume = root.volume_uuid.clone();
-        let prev_sync = root.sync_enabled;
-        let prev_created = root.created_at_ms;
-
         let now = now_ms();
         let report_res = index_storage_root(
             &mut self.store,
@@ -373,18 +367,6 @@ impl EngineSession {
             None,
         );
         self.cancel_tokens.remove(&job_id);
-
-        if prev_volume.is_some() || prev_sync {
-            let _ = self.store.upsert_root(&StorageRootRecord {
-                id: root.id.clone(),
-                label: root.label.clone(),
-                canonical_uri: root.canonical_uri.clone(),
-                volume_uuid: prev_volume,
-                availability: Availability::Online,
-                sync_enabled: prev_sync,
-                created_at_ms: prev_created,
-            });
-        }
 
         match report_res {
             Ok(rep) => {

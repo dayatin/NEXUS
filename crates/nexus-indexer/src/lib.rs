@@ -69,14 +69,16 @@ pub fn index_storage_root(
     now_ms: i64,
     bus: Option<&dyn EventBus>,
 ) -> NexusResult<IndexReport> {
+    // Preserve existing root metadata (volume_uuid, sync_enabled, created_at_ms) on re-index (BUG-008).
+    let existing_root = store.list_roots()?.into_iter().find(|r| r.id == *root_id);
     store.upsert_root(&StorageRootRecord {
         id: root_id.clone(),
         label: label.to_string(),
         canonical_uri: root_path.to_string_lossy().into_owned(),
-        volume_uuid: None,
+        volume_uuid: existing_root.as_ref().and_then(|r| r.volume_uuid.clone()),
         availability: Availability::Online,
-        sync_enabled: false,
-        created_at_ms: now_ms,
+        sync_enabled: existing_root.as_ref().is_some_and(|r| r.sync_enabled),
+        created_at_ms: existing_root.map_or(now_ms, |r| r.created_at_ms),
     })?;
 
     let existing_list = store.list_active_files_for_root(root_id)?;

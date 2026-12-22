@@ -10,6 +10,7 @@ use nexus_storage::NexusStore;
 use nexus_storage::collections::BrowseFilter;
 use std::ops::Bound;
 use std::path::Path;
+use std::time::{SystemTime, UNIX_EPOCH};
 use tantivy::collector::{Count, TopDocs};
 use tantivy::query::{
     AllQuery, BooleanQuery, FuzzyTermQuery, Occur, Query, QueryParser, RangeQuery, TermQuery,
@@ -152,7 +153,8 @@ impl NexusSearchIndex {
             }
             if let Some(mut file) = store.get_file(entry.file_id)? {
                 file.tags = store.list_tags_for_file(entry.file_id)?;
-                self.write_doc(&mut writer, &file, "")?;
+                let body = load_body_text(store, file.id)?;
+                self.write_doc(&mut writer, &file, &body)?;
                 stats.upserted += 1;
             } else {
                 writer.delete_term(Term::from_field_u64(self.fields.file_id, entry.file_id.0));
@@ -164,7 +166,12 @@ impl NexusSearchIndex {
         drop(writer);
         self.reader.reload().map_err(map_tantivy_err)?;
 
-        let processed = store.mark_outbox_processed(&seqs, 0)?;
+        let now_ms = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .ok()
+            .and_then(|d| i64::try_from(d.as_millis()).ok())
+            .unwrap_or(0);
+        let processed = store.mark_outbox_processed(&seqs, now_ms)?;
         stats.processed = processed;
         Ok(stats)
     }
@@ -187,7 +194,8 @@ impl NexusSearchIndex {
                 break;
             }
             for f in &batch {
-                self.write_doc(&mut writer, f, "")?;
+                let body = load_body_text(store, f.id)?;
+                self.write_doc(&mut writer, f, &body)?;
                 total += 1;
             }
             if batch.len() < page {
@@ -345,6 +353,45 @@ impl NexusSearchIndex {
 
 fn map_tantivy_err(err: tantivy::TantivyError) -> NexusError {
     NexusError::new(NexusErrorCode::Internal, err.to_string(), false)
+}
+
+/// Bounded body cap (1 MiB) keeping Tantivy rebuild/sync RAM modest (`NFR-PERF-04`).
+const MAX_INDEXED_BODY_BYTES: usize = 1024 * 1024;
+
+/// Load persisted chunk excerpts from canonical SQLite so outbox sync & rebuilds retain full-text content (`BUG-008`).
+fn load_body_text(store: &NexusStore, file_id: FileId) -> NexusResult<String> {
+    let chunks = store.list_chunks_for_file(file_id)?;
+    if chunks.is_empty() {
+        return Ok(String::new());
+    }
+    let mut out = String::new();
+    for chunk in chunks {
+        let Some(excerpt) = chunk.text_excerpt else {
+            continue;
+        };
+        if excerpt.is_empty() {
+            continue;
+        }
+        if !out.is_empty() {
+            out.push('\n');
+        }
+        let remaining = MAX_INDEXED_BODY_BYTES.saturating_sub(out.len());
+        if remaining == 0 {
+            break;
+        }
+        if excerpt.len() <= remaining {
+            out.push_str(&excerpt);
+        } else {
+            // Slice cleanly on a UTF-8 char boundary.
+            let mut end = remaining;
+            while end > 0 && !excerpt.is_char_boundary(end) {
+                end -= 1;
+            }
+            out.push_str(&excerpt[..end]);
+            break;
+        }
+    }
+    Ok(out)
 }
 
 #[cfg(test)]

@@ -145,3 +145,54 @@ fn end_to_end_index_dedup_incremental_reconcile_and_cancel_safety() {
 
     let _ = fs::remove_dir_all(&root);
 }
+
+#[test]
+fn bug_008_index_storage_root_preserves_existing_root_metadata() {
+    let root = std::env::temp_dir().join(format!(
+        "nexus-idx-meta-{}",
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .expect("clock")
+            .as_nanos()
+    ));
+    fs::create_dir_all(&root).expect("mkdir");
+    fs::write(root.join("a.txt"), b"hello").expect("write");
+
+    let mut store = NexusStore::open_in_memory(100).expect("store");
+    let rid = RootId("r-preserve".into());
+    store
+        .upsert_root(&nexus_storage::repo::StorageRootRecord {
+            id: rid.clone(),
+            label: "SyncRoot".into(),
+            canonical_uri: root.to_string_lossy().into_owned(),
+            volume_uuid: Some("VOL-ABC-123".into()),
+            availability: nexus_domain::Availability::Online,
+            sync_enabled: true,
+            created_at_ms: 42,
+        })
+        .expect("seed root");
+
+    index_storage_root(
+        &mut store,
+        &rid,
+        "SyncRoot",
+        &root,
+        &IndexOptions::default(),
+        &CancelToken::new(),
+        9_999,
+        None,
+    )
+    .expect("reindex");
+
+    let after = store
+        .list_roots()
+        .expect("list roots")
+        .into_iter()
+        .find(|r| r.id == rid)
+        .expect("root exists");
+    assert_eq!(after.volume_uuid.as_deref(), Some("VOL-ABC-123"));
+    assert!(after.sync_enabled);
+    assert_eq!(after.created_at_ms, 42);
+
+    let _ = fs::remove_dir_all(&root);
+}

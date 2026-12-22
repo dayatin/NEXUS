@@ -131,3 +131,72 @@ fn outbox_sync_exact_path_fuzzy_facet_filters_and_rebuild_parity() {
         Some(f1)
     );
 }
+
+#[test]
+fn bug_008_outbox_sync_and_rebuild_preserve_chunk_body_text() {
+    let mut store = NexusStore::open_in_memory(1_000).expect("store");
+    let rid = RootId("r-body".into());
+    store
+        .upsert_root(&StorageRootRecord {
+            id: rid.clone(),
+            label: "Docs".into(),
+            canonical_uri: "/docs".into(),
+            volume_uuid: None,
+            availability: Availability::Online,
+            sync_enabled: false,
+            created_at_ms: 1_000,
+        })
+        .expect("root");
+    let (fid, _) = store
+        .upsert_file(
+            &UpsertFileInput {
+                root_id: rid,
+                rel_path: "plain.txt".into(),
+                display_name: "plain.txt".into(),
+                ext: "txt".into(),
+                mime: "text/plain".into(),
+                size_bytes: 120,
+                mtime_ms: 1_000,
+                ctime_ms: None,
+                availability: Availability::Online,
+            },
+            1_000,
+        )
+        .expect("file");
+    store
+        .insert_chunk(
+            fid,
+            "text",
+            r#"{"line_start":1,"line_end":1}"#,
+            Some("unique_quasar_needle inside persisted chunk"),
+            b"0123456789abcdef",
+            1,
+        )
+        .expect("chunk");
+
+    let idx = NexusSearchIndex::open_in_ram().expect("ram idx");
+    let synced = idx.sync_outbox_batch(&mut store, 10).expect("sync");
+    assert_eq!(synced.upserted, 1);
+
+    let hits = idx
+        .search(&SearchQuery {
+            text: "unique_quasar_needle".into(),
+            limit: 10,
+            ..SearchQuery::default()
+        })
+        .expect("search after outbox sync");
+    assert_eq!(hits.len(), 1);
+    assert_eq!(hits[0].file_id, fid);
+
+    // Full rebuild must retain persisted body text as well.
+    assert_eq!(idx.rebuild_from_store(&store).expect("rebuild"), 1);
+    let hits_after = idx
+        .search(&SearchQuery {
+            text: "unique_quasar_needle".into(),
+            limit: 10,
+            ..SearchQuery::default()
+        })
+        .expect("search after rebuild");
+    assert_eq!(hits_after.len(), 1);
+    assert_eq!(hits_after[0].file_id, fid);
+}

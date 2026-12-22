@@ -764,3 +764,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `crates/nexus-api/src/{engine,lib}.rs`, `ROADMAP.md`, `TODO.md`, `docs/PROJECT_STATUS.md` (all 3 pure-Rust `P2.2` slices delivered; awaiting approval to close `P2.2` and begin `S2-P2.1-02` FRB codegen).
 #### Validated
 - **`S2-P2.2-03`** marked `VALIDATED` and **Phase `P2.2` (`3/3` pure-Rust `nexus-api` slices) closed** with explicit user approval (`BUG-002` resolved in pure Rust).
+
+### Recovery Roadmap v2 — `BUG-008` Fix (`nexus-search` + `nexus-indexer`) (2026-12-22)
+#### Fixed
+- `crates/nexus-search/src/lib.rs`: Loaded persisted SQLite `chunks.text_excerpt` (bounded to 1 MiB, UTF-8 char-boundary safe) in both `sync_outbox_batch` and `rebuild_from_store` instead of indexing empty `""`, and replaced hardcoded `now_ms = 0` in `mark_outbox_processed` with live Unix ms (`BUG-008`, partial `BUG-009`).
+- `crates/nexus-indexer/src/lib.rs`: Preserved existing `volume_uuid`, `sync_enabled`, and `created_at_ms` across `index_storage_root` re-indexes (`BUG-008`).
+- `crates/nexus-api/src/engine.rs`: Removed redundant caller-side `BUG-008` root-metadata workaround.
+- Added regression tests `bug_008_outbox_sync_and_rebuild_preserve_chunk_body_text` and `bug_008_index_storage_root_preserves_existing_root_metadata`.
+#### Validated
+- **`BUG-008`** marked `VALIDATED` with explicit user approval.
