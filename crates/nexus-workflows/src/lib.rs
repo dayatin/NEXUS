@@ -1,13 +1,18 @@
-//! NEXUS Layer 4 module `workflows` — foundation scaffold.
-//!
-//! Responsibility: Event triggers, conditions, dry-run previews, approval gates, and audit log.
-//!
-//! Status: scaffolded boundary only; runtime implementations are delivered in Stage 2+.
+//! NEXUS Layer 4 module `workflows` — safe triggers, dry-run, approval gates & audit log.
+
+pub mod engine;
+pub mod model;
+
+pub use engine::{evaluate_rule, execute_workflow};
+pub use model::{
+    PlannedStep, StepOutcome, WorkflowAction, WorkflowCondition, WorkflowEventContext,
+    WorkflowRule, WorkflowTrigger,
+};
 
 /// Canonical module name matching `SYSTEM_ARCHITECTURE.md`.
 pub const MODULE_NAME: &str = "workflows";
 
-/// Architectural DAG layer (0 = pure core .. 5 = bridge facade).
+/// Architectural DAG layer (4 = intelligence/editing/sync/workflows/plugins).
 pub const MODULE_LAYER: u8 = 4;
 
 #[cfg(test)]

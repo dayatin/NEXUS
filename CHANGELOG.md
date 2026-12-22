@@ -368,3 +368,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 #### Validated
 - **P7.3 / S1** marked `validated`, closing **Phase P7.3 and Stage 7** (commit `15489e3`, 20/20 crates + 17 integration suites green, zero warnings, zero `Cargo.lock` changes, 28 clean commits on `main`) with explicit user approval.
+
+### Stage 8 — P8.1 / S1 (2026-12-22)
+#### Added
+- `crates/nexus-workflows/src/model.rs`: Typed `WorkflowTrigger`, `WorkflowCondition`, allowlisted `WorkflowAction` (no shell/JS/macro execution), safe-by-default `WorkflowRule` (`dry_run = true`, `requires_approval = true`), `WorkflowEventContext`, and explicit `StepOutcome`.
+- `crates/nexus-workflows/src/engine.rs`: Deterministic `evaluate_rule` and `execute_workflow` enforcing the hard `EC-16` untrusted-content firewall (`BlockedUntrusted`), default `dry_run`, approval gates, selective-sync consent check (`BlockedConsent`), and append-only `audit_log` entries.
+- `crates/nexus-workflows/tests/workflows_integration.rs`: Verifies dry-run preview, approval pause, hard `EC-16` blocking even when `approval_granted = true`, sync-consent gate, condition filtering, and audit trail. Zero changes to `Cargo.toml` or `Cargo.lock`.
+#### Changed
+- Updated `crates/nexus-workflows/src/lib.rs`, `ROADMAP.md`, and `TODO.md` to record P8.1/S1 as `implemented` (awaiting sign-off to close P8.1).

@@ -77,7 +77,7 @@ One subphase is executed at a time with explicit user approval before starting a
 ## Stage 8 — Automation and Advanced Features
 | Phase | Scope | Depends On | Status |
 |---|---|---|---|
-| P8.1 | Workflow engine, event triggers, conditions, approvals, audit | P5.3, P7.1 | `planned` |
+| P8.1 | S1 | Safe workflow engine, default dry-run, approval gates, `EC-16` untrusted firewall & audit log (`nexus-workflows`) | P5.3, P7.1 | `implemented` |
 | P8.2 | Advanced collections, cross-device workflows, plugin system, knowledge exploration | P7.2, P8.1 | `planned` |
 
 ## Stage 9 — Production Readiness
