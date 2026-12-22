@@ -40,8 +40,8 @@ Status labels: `planned` · `in progress` · `blocked` · `implemented` · `test
 - [x] **P2.3/S2**: Bounded job scheduler (`nexus-jobs`), adaptive resource throttling hooks & diagnostics (`validated` — commit `7684218`, **Phase P2.3 & Stage 2 closed** with user sign-off)
 
 ## Stage 3 — P3.1
-- [x] **P3.1/S1**: Safe path guards, symlink-loop-safe discovery & atomic write primitives (`nexus-filesystem`) (`implemented` — awaiting sign-off)
-- [ ] **P3.1/S2**: Live watcher (`notify`), metadata/hashing (`nexus-metadata`) & indexer reconciliation (`nexus-indexer`) (`planned`)
+- [x] **P3.1/S1**: Safe path guards, symlink-loop-safe discovery & atomic write primitives (`nexus-filesystem`) (`validated` — commit `a3ff879`, user sign-off)
+- [x] **P3.1/S2**: Metadata sniffing/SHA-256 (`nexus-metadata`), duplicate hash query (`nexus-storage`), & incremental indexer reconciliation (`nexus-indexer`) (`implemented` — live `notify` watcher deferred to follow-up adapter; awaiting sign-off to close P3.1)
 
 ## Environment Prerequisites (Flagged from S1 Inspection)
 - [ ] **ENV-01** (`blocked` for P0.2+): `I:` drive has **15.9 GB free** — decide alternate path or free space for Rust target cache, AI models, and 10 GB/100 GB benchmark fixtures (`C:` has 61.6 GB free).

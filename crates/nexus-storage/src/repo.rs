@@ -444,4 +444,90 @@ impl NexusStore {
             .optional()
             .map_err(map_sqlite_err)
     }
+
+    /// List all non-deleted files for a storage root (used by `nexus-indexer` reconciliation).
+    pub fn list_active_files_for_root(
+        &self,
+        root_id: &RootId,
+    ) -> NexusResult<Vec<(FileId, String, u64, i64)>> {
+        let mut stmt = self
+            .conn
+            .prepare(
+                "SELECT id, rel_path, size_bytes, mtime_ms FROM files
+                 WHERE root_id = ?1 AND is_deleted = 0",
+            )
+            .map_err(map_sqlite_err)?;
+        let rows = stmt
+            .query_map(params![&root_id.0], |r| {
+                Ok((
+                    FileId(r.get::<_, i64>(0)? as u64),
+                    r.get::<_, String>(1)?,
+                    r.get::<_, i64>(2)? as u64,
+                    r.get::<_, i64>(3)?,
+                ))
+            })
+            .map_err(map_sqlite_err)?;
+        rows.collect::<Result<Vec<_>, _>>().map_err(map_sqlite_err)
+    }
+
+    /// Store or update a content hash digest (`blake3`, `sha256`, or `phash`).
+    pub fn upsert_file_hash(
+        &mut self,
+        file_id: FileId,
+        algo: &str,
+        digest: &[u8],
+        now_ms: i64,
+    ) -> NexusResult<()> {
+        self.conn
+            .execute(
+                "INSERT INTO file_hashes (file_id, algo, digest, computed_at_ms)
+                 VALUES (?1, ?2, ?3, ?4)
+                 ON CONFLICT(file_id, algo) DO UPDATE SET
+                    digest = excluded.digest,
+                    computed_at_ms = excluded.computed_at_ms",
+                params![file_id.0 as i64, algo, digest, now_ms],
+            )
+            .map_err(map_sqlite_err)?;
+        Ok(())
+    }
+
+    /// Return groups of active `file_id`s sharing an identical content hash (`FR-FM-05`).
+    pub fn find_duplicate_hashes(&self, algo: &str) -> NexusResult<Vec<Vec<FileId>>> {
+        let mut stmt = self
+            .conn
+            .prepare(
+                "SELECT h.digest, h.file_id
+                 FROM file_hashes h
+                 JOIN files f ON f.id = h.file_id
+                 WHERE h.algo = ?1 AND f.is_deleted = 0
+                 ORDER BY h.digest ASC, h.file_id ASC",
+            )
+            .map_err(map_sqlite_err)?;
+        let rows = stmt
+            .query_map(params![algo], |r| {
+                Ok((r.get::<_, Vec<u8>>(0)?, FileId(r.get::<_, i64>(1)? as u64)))
+            })
+            .map_err(map_sqlite_err)?;
+        let mut groups: Vec<Vec<FileId>> = Vec::new();
+        let mut current_hash: Option<Vec<u8>> = None;
+        let mut bucket: Vec<FileId> = Vec::new();
+        for item in rows {
+            let (digest, fid) = item.map_err(map_sqlite_err)?;
+            if current_hash.as_deref() == Some(digest.as_slice()) {
+                bucket.push(fid);
+            } else {
+                if bucket.len() > 1 {
+                    groups.push(std::mem::take(&mut bucket));
+                } else {
+                    bucket.clear();
+                }
+                current_hash = Some(digest);
+                bucket.push(fid);
+            }
+        }
+        if bucket.len() > 1 {
+            groups.push(bucket);
+        }
+        Ok(groups)
+    }
 }

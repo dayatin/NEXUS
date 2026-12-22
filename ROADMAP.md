@@ -39,8 +39,8 @@ One subphase is executed at a time with explicit user approval before starting a
 ## Stage 3 — Universal File Management
 | Phase | Scope | Depends On | Status |
 |---|---|---|---|
-| P3.1 | S1 | Safe path guards, symlink-loop-safe discovery & atomic write primitives (`nexus-filesystem`) | P2.3/S2 | `implemented` |
-| P3.1 | S2 | Live watcher (`notify`), metadata/hashing (`nexus-metadata`) & indexer reconciliation (`nexus-indexer`) | P3.1/S1 | `planned` |
+| P3.1 | S1 | Safe path guards, symlink-loop-safe discovery & atomic write primitives (`nexus-filesystem`) | P2.3/S2 | `validated` |
+| P3.1 | S2 | Live watcher (`notify`), metadata/hashing (`nexus-metadata`) & indexer reconciliation (`nexus-indexer`) | P3.1/S1 | `implemented` |
 | P3.2 | Browsing, metadata, safe ops, previews, duplicates, tags, smart collections | P3.1 | `planned` |
 | P3.3 | Metadata/full-text search, filters, ranking, multilingual & performance tuning | P3.1 | `planned` |
 

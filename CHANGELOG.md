@@ -195,3 +195,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `crates/nexus-filesystem`: Root-containment & path-traversal guards (`path_guard.rs` rejecting `..`, absolute/drive prefixes, `\0`, Windows reserved names, symlink escapes), bounded/cancellable/symlink-safe read-only directory discovery (`discovery.rs`), safe atomic write-to-temp/`sync_all`/rename with external-edit conflict detection (`atomic_ops.rs`), and integration tests (`tests/filesystem_integration.rs`). Zero new dependencies.
 #### Changed
 - Updated `ROADMAP.md` and `TODO.md` to record P3.1/S1 as `implemented` (awaiting sign-off).
+
+#### Validated
+- **P3.1 / S1** marked `validated` (commit `a3ff879`, 30/30 workspace + integration tests, zero warnings, 11 clean commits on `main`) with explicit user approval.
+
+### Stage 3 — P3.1 / S2 (2026-12-22)
+#### Added
+- `crates/nexus-metadata`: Magic-byte + extension MIME sniffing (`mime.rs`) and streaming 64 KB SHA-256 hashing (`hash.rs` w/ `sha2 0.11`, `CancelToken`-aware).
+- `crates/nexus-storage/src/repo.rs`: Added `list_active_files_for_root`, `upsert_file_hash`, and `find_duplicate_hashes` (`FR-FM-05`).
+- `crates/nexus-indexer`: End-to-end incremental `index_storage_root` reconciling discovery → metadata → canonical SQLite + atomic `search_outbox` + stale deletions (skipping deletions on cancelled/truncated scans) + `DomainEvent` emission; integration test suite (`tests/indexer_integration.rs`).
+#### Changed
+- Updated root `Cargo.toml`, `ROADMAP.md`, and `TODO.md` to record P3.1/S2 as `implemented` (awaiting sign-off; live `notify` watcher deferred cleanly).
