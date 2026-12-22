@@ -289,3 +289,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 #### Validated
 - **P5.3 / S1** marked `validated`, closing **Phase P5.3 and Stage 5** (commit `9c4ec84`, 20/20 crates + 10 integration suites green, zero warnings, zero `Cargo.lock` changes, 21 clean commits on `main`) with explicit user approval.
+
+### Stage 6 — P6.1 / S1 (2026-12-22)
+#### Added
+- `crates/nexus-editor/src/session.rs`: Format-agnostic `EditSession` (`Active`/`Saved`/`Conflict`/`Recovered`/`Discarded`), bounded undo/redo stack, root-contained open/save with dual `mtime_ms` + SHA-256 external-edit conflict detection (`EC-11`), atomic commit via `nexus_filesystem::atomic_write_if_unchanged`, and non-clobbering sibling `save_conflict_copy`.
+- `crates/nexus-editor/src/recovery.rs`: Atomic `NXRS` autosave snapshot writer/loader with FNV-1a corruption check, safe `session_id` validation, `recover_session` flagging external disk divergence, and `discard_recovery`.
+- `crates/nexus-editor/tests/editor_integration.rs`: 3 integration tests covering undo/redo bounds, atomic save, `EC-11` conflict copies, crash recovery, torn-file rejection, and traversal guards. Zero changes to `Cargo.toml` or `Cargo.lock`.
+#### Changed
+- Updated `crates/nexus-editor/src/lib.rs`, `ROADMAP.md`, and `TODO.md` to record P6.1/S1 as `implemented` (awaiting sign-off to close P6.1).

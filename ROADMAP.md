@@ -62,7 +62,7 @@ One subphase is executed at a time with explicit user approval before starting a
 ## Stage 6 — Editing
 | Phase | Scope | Depends On | Status |
 |---|---|---|---|
-| P6.1 | Unified editor, edit sessions, undo/redo, autosave, crash recovery | P3.2 | `planned` |
+| P6.1 | S1 | Edit sessions, bounded undo/redo, `NXRS` autosave/crash recovery & external-edit conflict copies (`nexus-editor`) | P3.2 | `implemented` |
 | P6.2 | PDF, text/Markdown, DOCX/ODT, CSV/XLSX editors | P6.1 | `planned` |
 | P6.3 | Image, audio, video editing and export/conversion | P6.1 | `planned` |
 | P6.4 | Format compatibility, round-trip fidelity, performance, and recovery validation | P6.2, P6.3 | `planned` |

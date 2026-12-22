@@ -1,13 +1,20 @@
-//! NEXUS Layer 4 module `editor` — foundation scaffold.
-//!
-//! Responsibility: Edit sessions, undo/redo, autosave, recovery, and format-specific editing adapters.
-//!
-//! Status: scaffolded boundary only; runtime implementations are delivered in Stage 2+.
+//! NEXUS Layer 4 module `editor` — safe edit sessions, undo/redo, autosave & crash recovery.
+
+pub mod recovery;
+pub mod session;
+
+pub use recovery::{
+    RECOVERY_MAGIC, RECOVERY_VERSION, RecoveryOutcome, RecoverySnapshot, discard_recovery,
+    load_recovery, recover_session, write_autosave,
+};
+pub use session::{
+    DEFAULT_MAX_SESSION_BYTES, DEFAULT_MAX_UNDO_HISTORY, EditSession, EditSessionState,
+};
 
 /// Canonical module name matching `SYSTEM_ARCHITECTURE.md`.
 pub const MODULE_NAME: &str = "editor";
 
-/// Architectural DAG layer (0 = pure core .. 5 = bridge facade).
+/// Architectural DAG layer (4 = intelligence/editing/sync/workflows/plugins).
 pub const MODULE_LAYER: u8 = 4;
 
 #[cfg(test)]
