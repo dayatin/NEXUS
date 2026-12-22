@@ -100,3 +100,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Wrapped bootstrap card in `SingleChildScrollView` after widget test caught a 68 px vertical overflow on the default 800×600 viewport.
 #### Changed
 - Updated `ROADMAP.md` and `TODO.md` to record P1.1/S2 as `implemented` (awaiting sign-off to close P1.1).
+
+#### Validated
+- **P1.1 / S2** marked `validated` and **Phase P1.1** closed (commits `9b34530` + `8e42b96`; Rust fmt/clippy/tests + Flutter analyze/tests/web release build all passing) with explicit user approval.
+
+### Stage 1 — P1.2 / S1 (2026-12-22)
+#### Added
+- Verified Antigravity directory-scoped rules: `AGENTS.md`, `crates/AGENTS.md`, `apps/nexus_app/AGENTS.md`, and `docs/AGENTS.md` (all far below 24 KB limit).
+- `docs/engineering/AGENTS_REGISTRY.md`: 12 specialist agent charters with non-overlapping ownership, Security/QA veto gates, and `define_subagent` template (no unsupported YAML formats invented; `OQ-09` resolved).
+- 20 verified `.agents/skills/<name>/SKILL.md` skills: 12 reusable engineering skills + 8 workflow runbooks.
+#### Changed
+- Updated `ROADMAP.md` and `TODO.md` to record P1.2/S1 as `implemented` (awaiting sign-off).

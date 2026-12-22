@@ -18,7 +18,11 @@ Status labels: `planned` · `in progress` · `blocked` · `implemented` · `test
 
 ## Stage 1 — P1.1
 - [x] **P1.1/S1**: Git init, monorepo layout, `.gitignore`, 20-module Rust workspace scaffold + tests (`validated` — commit `9b34530`, user sign-off)
-- [x] **P1.1/S2**: Flutter app scaffold (6 platforms), typed Dart contracts, bootstrap UI, Web release build & `BRIDGE_SETUP_NOTES.md` (`implemented` — awaiting sign-off to close P1.1)
+- [x] **P1.1/S2**: Flutter app scaffold (6 platforms), typed Dart contracts, bootstrap UI, Web release build & `BRIDGE_SETUP_NOTES.md` (`validated` — commit `8e42b96`, **Phase P1.1 closed** with user sign-off)
+
+## Stage 1 — P1.2
+- [x] **P1.2/S1**: Verified Antigravity rules (`AGENTS.md`), 12 specialist agent charters, 12 reusable skills & 8 workflow runbook skills (`implemented` — awaiting sign-off)
+- [ ] **P1.2/S2**: Repository governance docs (`CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`) & GitHub issue/PR templates (`planned`)
 
 ## Environment Prerequisites (Flagged from S1 Inspection)
 - [ ] **ENV-01** (`blocked` for P0.2+): `I:` drive has **15.9 GB free** — decide alternate path or free space for Rust target cache, AI models, and 10 GB/100 GB benchmark fixtures (`C:` has 61.6 GB free).
