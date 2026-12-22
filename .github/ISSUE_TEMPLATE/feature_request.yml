@@ -1,0 +1,36 @@
+name: Feature Request
+description: Propose a capability aligned with NEXUS privacy and offline-first invariants.
+labels: ["enhancement", "triage"]
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area / Module
+      options:
+        - UI / Navigation (16 views)
+        - Filesystem / Metadata / Search
+        - Content Intelligence / OCR / Media
+        - Local AI / RAG / Knowledge Graph
+        - Document / Media Editing
+        - Security / Privacy / E2E Sync
+        - Workflows / Plugins
+        - CI / Build / Platform
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem & Proposed Solution
+    validations:
+      required: true
+  - type: textarea
+    id: privacy
+    attributes:
+      label: Privacy, Offline & Original-Location Impact
+      description: Confirm whether this requires network access, cloud AI, or modifies user files.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Measurable Acceptance Criteria

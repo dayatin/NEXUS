@@ -1,0 +1,48 @@
+name: Bug Report
+description: Report a reproducible defect, crash, or incorrect behavior.
+labels: ["bug", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: Thank you for reporting a bug. Do NOT include secrets, private files, or security vulnerabilities (use SECURITY.md instead).
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      options:
+        - Windows
+        - Linux
+        - macOS
+        - Android
+        - iOS
+        - Web / PWA
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version / Commit SHA & Architecture
+      placeholder: "e.g. 0.1.0 (8e42b96), x64 / arm64, debug / release"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Reproduction Steps
+      description: Provide minimal steps and expected vs actual behavior.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Sanitized Logs / Test Output
+      render: text
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: I removed any personal paths, tokens, keys, or private file contents.
+          required: true
+        - label: I checked whether this is a documented platform/unsigned-build limitation in PLATFORM_MATRIX.md.
+          required: true

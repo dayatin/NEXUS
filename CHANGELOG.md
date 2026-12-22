@@ -111,3 +111,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - 20 verified `.agents/skills/<name>/SKILL.md` skills: 12 reusable engineering skills + 8 workflow runbooks.
 #### Changed
 - Updated `ROADMAP.md` and `TODO.md` to record P1.2/S1 as `implemented` (awaiting sign-off).
+
+#### Validated
+- **P1.2 / S1** marked `validated` (commit `4370db3`, 4 `AGENTS.md` rules = 6,324 B, 12/12 specialist roles, 20/20 valid skills) with explicit user approval.
+
+### Stage 1 — P1.2 / S2 (2026-12-22)
+#### Added
+- Governance docs: `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`.
+- GitHub templates: `.github/ISSUE_TEMPLATE/{config.yml,bug_report.yml,feature_request.yml,security_note.yml}` and `.github/PULL_REQUEST_TEMPLATE.md` (no public vulnerability posting; PR checklist covers DAG, licensing, privacy, and honest status).
+#### Changed
+- Updated `ROADMAP.md` and `TODO.md` to record P1.2/S2 as `implemented` (awaiting sign-off to close P1.2).
