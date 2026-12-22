@@ -309,3 +309,6 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `crates/nexus-editor/tests/document_editors_integration.rs`: 3 integration tests verifying byte-for-byte round-trips, session undo/save integration, formula neutralization, and format honesty. Zero changes to `Cargo.toml` or `Cargo.lock`.
 #### Changed
 - Updated `crates/nexus-editor/src/lib.rs`, `ROADMAP.md`, and `TODO.md` to record P6.2/S1 as `implemented` (awaiting sign-off to close P6.2).
+
+#### Validated
+- **P6.2 / S1** marked `validated` and **Phase P6.2** closed (commit `59c1d65`, 20/20 crates + 12 integration suites green, zero warnings, zero `Cargo.lock` changes, 23 clean commits on `main`) with explicit user approval.
