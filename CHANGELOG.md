@@ -264,3 +264,6 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Replaced unnormalized `dot * q_scale * v_scale` scoring with exact quantized cosine (`dot / (||q_i8|| * ||v_i8||)`) via `dot_and_norm_i8` after `quantized_i8_recall_at_10_and_exact_rerank` caught rounding-induced norm drift (`0.9150` → `>= 0.95`).
 #### Changed
 - Updated `crates/nexus-semantic/Cargo.toml`, `Cargo.lock` (workspace `sha2` edge only), `ROADMAP.md`, and `TODO.md` to record P4.3/S1 as `implemented` (awaiting sign-off to close P4.3 & Stage 4).
+
+#### Validated
+- **P4.3 / S1** marked `validated`, closing **Phase P4.3 and Stage 4** (commit `0cc9879`, 20/20 crates + 7 integration suites green, zero warnings, zero new external crates, 18 clean commits on `main`) with explicit user approval.
