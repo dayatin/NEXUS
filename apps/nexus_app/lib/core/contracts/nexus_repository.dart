@@ -60,6 +60,14 @@ abstract interface class NexusEngineRepository {
     String sessionId,
   );
   Future<bool> discardRecoveryDraft(String recoveryDir, String sessionId);
+  Future<List<CollectionDto>> listCollections();
+  Future<void> createCollection(CollectionDto collection);
+  Future<bool> deleteCollection(String id);
+  Future<List<String>> listTagsForFile(int fileId);
+  Future<void> attachTag(int fileId, String tagName);
+  Future<bool> detachTag(int fileId, String tagName);
+  Future<List<DuplicateGroupDto>> findDuplicates();
+  Future<List<AuditDto>> listAuditLog({int limit = 50});
 }
 
 /// Honest pre-link repository used before `flutter_rust_bridge` 2.13.0 native linking (`S2-P2.1-02`).
@@ -249,5 +257,35 @@ class UnlinkedEngineRepository implements NexusEngineRepository {
     String recoveryDir,
     String sessionId,
   ) async =>
+      throw _unlinkedError;
+
+  @override
+  Future<List<CollectionDto>> listCollections() async => throw _unlinkedError;
+
+  @override
+  Future<void> createCollection(CollectionDto collection) async =>
+      throw _unlinkedError;
+
+  @override
+  Future<bool> deleteCollection(String id) async => throw _unlinkedError;
+
+  @override
+  Future<List<String>> listTagsForFile(int fileId) async =>
+      throw _unlinkedError;
+
+  @override
+  Future<void> attachTag(int fileId, String tagName) async =>
+      throw _unlinkedError;
+
+  @override
+  Future<bool> detachTag(int fileId, String tagName) async =>
+      throw _unlinkedError;
+
+  @override
+  Future<List<DuplicateGroupDto>> findDuplicates() async =>
+      throw _unlinkedError;
+
+  @override
+  Future<List<AuditDto>> listAuditLog({int limit = 50}) async =>
       throw _unlinkedError;
 }

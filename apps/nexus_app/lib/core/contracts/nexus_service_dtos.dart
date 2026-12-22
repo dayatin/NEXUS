@@ -581,3 +581,57 @@ class SyncStatusDto {
         statusMessage: json['status_message'] as String,
       );
 }
+
+class CollectionDto {
+  const CollectionDto({
+    required this.id,
+    required this.name,
+    required this.kind,
+    this.ruleJson,
+    this.createdAtMs = 0,
+  });
+
+  final String id;
+  final String name;
+  final String kind; // 'manual' or 'smart'
+  final String? ruleJson;
+  final int createdAtMs;
+
+  factory CollectionDto.fromJson(Map<String, dynamic> json) => CollectionDto(
+        id: json['id'] as String,
+        name: json['name'] as String,
+        kind: json['kind'] as String? ?? 'manual',
+        ruleJson: json['rule_json'] as String?,
+        createdAtMs: json['created_at_ms'] as int? ?? 0,
+      );
+}
+
+class DuplicateGroupDto {
+  const DuplicateGroupDto({
+    required this.digestHex,
+    required this.fileIds,
+    required this.reclaimableBytes,
+  });
+
+  final String digestHex;
+  final List<int> fileIds;
+  final int reclaimableBytes;
+}
+
+class AuditDto {
+  const AuditDto({
+    required this.id,
+    required this.actor,
+    required this.action,
+    this.target,
+    required this.outcome,
+    required this.createdAtMs,
+  });
+
+  final int id;
+  final String actor;
+  final String action;
+  final String? target;
+  final String outcome;
+  final int createdAtMs;
+}

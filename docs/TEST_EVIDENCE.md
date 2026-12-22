@@ -121,3 +121,9 @@
 | `TEST-FL-ANALYZE-S6P6401` | `S6-P6.4-01` | `flutter analyze` | **`No issues found!`** | `0` | `2.6s` | 2026-12-22 | Includes split-pane `NexusEditorsView`, recovery drafts UI, fidelity report & Browse handoff |
 | `TEST-FL-TEST-S6P6401` | `S6-P6.4-01` | `flutter test` | **`31/31` passed** | `0` | `13s` | 2026-12-22 | Wide split pane (`1280×800`), compact sheet (`400dp`), recover/discard drafts & `Browse → Open in Editor` handoff |
 | `TEST-FL-WEB-S6P6401` | `S6-P6.4-01` | `flutter build web --release` | **Built `build\web`** (Wasm dry run OK) | `0` | `41.4s` | 2026-12-22 | Zero `dart:ffi` contamination (zero `lib/` edits after build) |
+| `TEST-RS-FMT-S7P7101` | `S7-P7.1-01` | `cargo fmt --all -- --check` | Pass | `0` | — | 2026-12-22 | Clean formatting |
+| `TEST-RS-CLIPPY-S7P7101` | `S7-P7.1-01` | `cargo clippy -p nexus-storage -p nexus-api --all-targets -- -D warnings` | Pass | `0` | `5.77s` | 2026-12-22 | Zero warnings; `unsafe_code = "forbid"` preserved |
+| `TEST-RS-TEST-S7P7101` | `S7-P7.1-01` | `cargo test -p nexus-storage -p nexus-api` | **`14/14` passed** (`6` storage + `8` api) | `0` | `14.75s` build + `4.67s` run | 2026-12-22 | Includes `list_collections`/`delete_collection` + audit entry |
+| `TEST-FL-ANALYZE-S7P7101` | `S7-P7.1-01` | `flutter analyze` | **`No issues found!`** | `0` | `3.2s` | 2026-12-22 | Clean after `NexusStateKind.offline` & `_FakeLinkedRepository` updates |
+| `TEST-FL-TEST-S7P7101` | `S7-P7.1-01` | `flutter test` | **`33/33` passed** | `0` | `15s` | 2026-12-22 | Added `collections_view_test.dart` (unlinked, error retry, CRUD, tags, read-only dupes, history) |
+| `TEST-FL-WEB-S7P7101` | `S7-P7.1-01` | `flutter build web --release` | **Built `build\web`** (Wasm dry run OK) | `0` | `41.8s` | 2026-12-22 | Zero `dart:ffi` contamination |

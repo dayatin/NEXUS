@@ -1084,3 +1084,16 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `flutter analyze` (`No issues found!`, `2.6s`), `flutter test` (`31/31` passed, `13s`), `flutter build web --release` (`Built build\web`, `41.4s`, Wasm dry run OK).
 #### Validated
 - **`S6-P6.4-01`** marked `VALIDATED`; **Phase `P6.4` (`1/1`)** and **Stage 6 (`Editing`) closed** with explicit user approval (`flutter analyze` 0, `flutter test` `31/31`, `flutter build web --release` exit `0`).
+
+
+### Recovery Roadmap v2 — Stage 7 / `S7-P7.1-01` (2026-12-22)
+#### Added / Changed
+- `crates/nexus-storage/src/collections.rs`, `crates/nexus-api/src/slice2.rs` & `tests/engine_slice2.rs`: Added `list_collections()` and audited `delete_collection()` (zero file mutations, zero new deps).
+- `apps/nexus_app/lib/core/contracts/nexus_service_dtos.dart`, `nexus_repository.dart` & `core/bridge/bridge_bootstrap_io.dart`: Added `CollectionDto`, `DuplicateGroupDto`, `AuditDto`, `listCollections`, `createCollection`, `deleteCollection`, `listTagsForFile`, `attachTag`, `detachTag`, `findDuplicates`, and `listAuditLog` (honest `modelUnavailable` pending FRB refresh `DEBT-007`).
+- `apps/nexus_app/lib/features/views/collections_view.dart`, `nexus_view_body.dart` & `test/collections_view_test.dart`: Added honest `NexusCollectionsView` wired to `NexusDestination.collections` (tabs: `Collections` manual/smart CRUD, `Tags` load/attach/detach, `Duplicates` read-only review, `History` audit log) + widget tests.
+- Updated `ROADMAP.md`, `TODO.md`, `docs/PROJECT_STATUS.md`, and `docs/TEST_EVIDENCE.md` (`S7-P7.1-01` → `IMPLEMENTED`, awaiting sign-off to close Phase `P7.1`).
+#### Verification
+- `cargo fmt --all -- --check` (`0`), `cargo clippy -p nexus-storage -p nexus-api --all-targets -- -D warnings` (`0`, `5.77s`), `cargo test -p nexus-storage -p nexus-api` (`14/14` passed, `0`).
+- `flutter analyze` (`No issues found!`, `3.2s`), `flutter test` (`33/33` passed, `15s`), `flutter build web --release` (`Built build\web`, `41.8s`, Wasm dry run OK).
+#### Validated
+- **`S7-P7.1-01`** marked `VALIDATED` and **Phase `P7.1` (`1/1`) closed** with explicit user approval (`cargo fmt --check`, `clippy -D warnings`, `cargo test -p nexus-storage -p nexus-api` `14/14`, `flutter analyze` 0, `flutter test` `33/33`, `flutter build web --release` exit `0`).

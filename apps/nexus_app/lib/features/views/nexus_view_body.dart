@@ -7,6 +7,7 @@ import '../../core/theme/nexus_theme.dart';
 import '../../core/theme/theme_controller.dart';
 import '../../shared/widgets/nexus_empty_state.dart';
 import '../../shared/widgets/nexus_status_pill.dart';
+import 'collections_view.dart';
 import 'connected_views.dart';
 
 /// Honest view renderer for all 16 required NEXUS views.
@@ -65,6 +66,8 @@ class _NexusViewBodyState extends State<NexusViewBody> {
           onOpenInEditor: _openInEditor,
         ),
       NexusDestination.search => NexusSearchView(repository: repository),
+      NexusDestination.collections =>
+        NexusCollectionsView(repository: repository),
       NexusDestination.aiWorkspace =>
         NexusAiWorkspaceView(repository: repository),
       NexusDestination.knowledgeGraph =>

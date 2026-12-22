@@ -250,6 +250,48 @@ impl NexusStore {
             .map_err(map_sqlite_err)
     }
 
+    /// List all stored collections ordered newest-first (`S7-P7.1-01`).
+    pub fn list_collections(&self) -> NexusResult<Vec<CollectionRecord>> {
+        let mut stmt = self
+            .conn
+            .prepare(
+                "SELECT id, name, kind, rule_json, created_at_ms
+                 FROM collections
+                 ORDER BY created_at_ms DESC, id ASC",
+            )
+            .map_err(map_sqlite_err)?;
+        let rows = stmt
+            .query_map([], |r| {
+                let k: String = r.get(2)?;
+                Ok(CollectionRecord {
+                    id: r.get(0)?,
+                    name: r.get(1)?,
+                    kind: if k == "smart" {
+                        CollectionKind::Smart
+                    } else {
+                        CollectionKind::Manual
+                    },
+                    rule_json: r.get(3)?,
+                    created_at_ms: r.get(4)?,
+                })
+            })
+            .map_err(map_sqlite_err)?;
+        let mut out = Vec::new();
+        for row in rows {
+            out.push(row.map_err(map_sqlite_err)?);
+        }
+        Ok(out)
+    }
+
+    /// Delete a collection definition by ID without touching any user files (`S7-P7.1-01`).
+    pub fn delete_collection(&mut self, id: &str) -> NexusResult<bool> {
+        let deleted = self
+            .conn
+            .execute("DELETE FROM collections WHERE id = ?1", params![id])
+            .map_err(map_sqlite_err)?;
+        Ok(deleted > 0)
+    }
+
     /// Evaluate a deterministic smart collection rule using strictly parameterized SQL.
     pub fn eval_smart_collection(
         &self,

@@ -91,6 +91,9 @@ fn engine_slice2_search_tags_collections_duplicates_and_previews() {
         })
         .expect("create col");
     assert!(engine.get_collection("c-md").expect("get col").is_some());
+    let cols = engine.list_collections().expect("list cols");
+    assert_eq!(cols.len(), 1);
+    assert_eq!(cols[0].id, "c-md");
     let matched = engine
         .eval_smart_collection(
             &SmartCollectionRule {
@@ -101,6 +104,8 @@ fn engine_slice2_search_tags_collections_duplicates_and_previews() {
         )
         .expect("eval smart");
     assert_eq!(matched.len(), 1);
+    assert!(engine.delete_collection("c-md").expect("del col"));
+    assert!(engine.list_collections().expect("empty cols").is_empty());
 
     // Exact SHA-256 duplicates
     let dupes = engine.find_duplicates().expect("dupes");

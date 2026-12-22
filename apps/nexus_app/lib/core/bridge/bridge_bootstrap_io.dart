@@ -312,6 +312,77 @@ class RustBridgeEngineRepository implements NexusEngineRepository {
             'Crash recovery bridge endpoint pending FRB codegen refresh (DEBT-007).',
         retryable: false,
       );
+
+  @override
+  Future<List<CollectionDto>> listCollections() async =>
+      throw const NexusError(
+        code: NexusErrorCode.modelUnavailable,
+        message:
+            'Collections bridge endpoint pending FRB codegen refresh (DEBT-007).',
+        retryable: false,
+      );
+
+  @override
+  Future<void> createCollection(CollectionDto collection) async =>
+      throw const NexusError(
+        code: NexusErrorCode.modelUnavailable,
+        message:
+            'Collections bridge endpoint pending FRB codegen refresh (DEBT-007).',
+        retryable: false,
+      );
+
+  @override
+  Future<bool> deleteCollection(String id) async => throw const NexusError(
+        code: NexusErrorCode.modelUnavailable,
+        message:
+            'Collections bridge endpoint pending FRB codegen refresh (DEBT-007).',
+        retryable: false,
+      );
+
+  @override
+  Future<List<String>> listTagsForFile(int fileId) async =>
+      throw const NexusError(
+        code: NexusErrorCode.modelUnavailable,
+        message:
+            'Tags bridge endpoint pending FRB codegen refresh (DEBT-007).',
+        retryable: false,
+      );
+
+  @override
+  Future<void> attachTag(int fileId, String tagName) async =>
+      throw const NexusError(
+        code: NexusErrorCode.modelUnavailable,
+        message:
+            'Tags bridge endpoint pending FRB codegen refresh (DEBT-007).',
+        retryable: false,
+      );
+
+  @override
+  Future<bool> detachTag(int fileId, String tagName) async =>
+      throw const NexusError(
+        code: NexusErrorCode.modelUnavailable,
+        message:
+            'Tags bridge endpoint pending FRB codegen refresh (DEBT-007).',
+        retryable: false,
+      );
+
+  @override
+  Future<List<DuplicateGroupDto>> findDuplicates() async =>
+      throw const NexusError(
+        code: NexusErrorCode.modelUnavailable,
+        message:
+            'Duplicates bridge endpoint pending FRB codegen refresh (DEBT-007).',
+        retryable: false,
+      );
+
+  @override
+  Future<List<AuditDto>> listAuditLog({int limit = 50}) async =>
+      throw const NexusError(
+        code: NexusErrorCode.modelUnavailable,
+        message:
+            'Audit log bridge endpoint pending FRB codegen refresh (DEBT-007).',
+        retryable: false,
+      );
 }
 
 /// Initializes the native Rust bridge library if bundled; otherwise falls back honestly

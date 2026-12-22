@@ -429,6 +429,30 @@ class _FakeLinkedRepository implements NexusEngineRepository {
         .toList(growable: false);
     return true;
   }
+
+  @override
+  Future<List<CollectionDto>> listCollections() async => const [];
+
+  @override
+  Future<void> createCollection(CollectionDto collection) async {}
+
+  @override
+  Future<bool> deleteCollection(String id) async => false;
+
+  @override
+  Future<List<String>> listTagsForFile(int fileId) async => const [];
+
+  @override
+  Future<void> attachTag(int fileId, String tagName) async {}
+
+  @override
+  Future<bool> detachTag(int fileId, String tagName) async => false;
+
+  @override
+  Future<List<DuplicateGroupDto>> findDuplicates() async => const [];
+
+  @override
+  Future<List<AuditDto>> listAuditLog({int limit = 50}) async => const [];
 }
 
 Future<void> _navigateTo(WidgetTester tester, NexusDestination dest) async {

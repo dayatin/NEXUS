@@ -446,6 +446,26 @@ impl EngineSession {
         Ok(self.store.get_collection(id)?.map(CollectionDto::from))
     }
 
+    /// List all stored manual and smart collections (`S7-P7.1-01`).
+    pub fn list_collections(&self) -> NexusResult<Vec<CollectionDto>> {
+        Ok(self
+            .store
+            .list_collections()?
+            .into_iter()
+            .map(CollectionDto::from)
+            .collect())
+    }
+
+    /// Delete a collection definition by ID without touching user files (`S7-P7.1-01`).
+    pub fn delete_collection(&mut self, id: &str) -> NexusResult<bool> {
+        let removed = self.store.delete_collection(id)?;
+        if removed {
+            self.store
+                .append_audit("user", "delete_collection", Some(id), "ok", None, now_ms())?;
+        }
+        Ok(removed)
+    }
+
     /// Evaluate a deterministic smart-collection rule against canonical SQLite.
     pub fn eval_smart_collection(
         &self,
