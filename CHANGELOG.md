@@ -795,3 +795,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 #### Blocked
 - `flutter_rust_bridge_codegen generate` parsed all 27 endpoints but stopped at `ffigen` requiring `libclang.dll` (LLVM-MinGW ships `libclang-cpp.dll` only) → install `LLVM.LLVM` or run codegen on CI.
 - Re-confirmed debug MinGW `cdylib` linker cap (`got 86742, max 65535` symbols); kept `crate-type = ["rlib"]` until `frb_generated.rs` + MSVC/`.def` export list are enabled.
+
+### Recovery Roadmap v2 — Stage 2 / `S2-P2.1-02` Bindings Generated & Verified (2026-12-22)
+#### Added / Verified
+- Installed `LLVM 23.1.7` (`winget install LLVM.LLVM`) providing `C:\Program Files\LLVM\bin\libclang.dll`.
+- Generated real `flutter_rust_bridge` `2.13.0` bindings via `flutter_rust_bridge_codegen generate --llvm-path "C:\Program Files\LLVM" "--llvm-compiler-opts=-IC:/PROGRA~1/LLVM/lib/clang/23/include"`:
+  - `crates/nexus-frb-glue/src/frb_generated.rs`
+  - `apps/nexus_app/lib/core/bridge/frb_generated/{api.dart,frb_generated.dart,frb_generated.io.dart}`
+- Repositioned `mod frb_generated;` below `//!` inner doc comments in `crates/nexus-frb-glue/src/lib.rs` with `#[allow(missing_docs, clippy::all)]`.
+- Verified: `cargo test -p nexus-frb-glue --lib` (`1/1`), `cargo clippy -p nexus-frb-glue --lib -- -D warnings` (`0`), `cargo fmt --all -- --check` (`0`), `flutter analyze` (`0` issues), `flutter test` (`15/15`).
+- Honest remaining item: native `cdylib` link awaits MSVC (`ENV-02` / `windows-latest` CI) or explicit `.def` export list (`DEBT-007`).
+#### Validated
+- **`S2-P2.1-02`** marked `VALIDATED` and **Phase `P2.1` (`3/3`) closed** with explicit user approval; pushed generated FRB `2.13.0` bindings to `origin/main`.

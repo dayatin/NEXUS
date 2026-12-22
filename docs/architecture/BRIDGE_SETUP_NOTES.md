@@ -10,10 +10,13 @@
 - **Current state**:
   - Dedicated leaf shim crate [`crates/nexus-frb-glue/`](../../crates/nexus-frb-glue/Cargo.toml) now exposes [`src/api.rs`](../../crates/nexus-frb-glue/src/api.rs) (27 panic-contained JSON endpoints wrapping `nexus_api::EngineSession`) and pins `flutter_rust_bridge = "=2.13.0"` (`unsafe_code = "allow"` ONLY in this leaf shim; all 20 core DAG crates remain strictly `unsafe_code = "forbid"`).
   - **`flutter_rust_bridge_codegen v2.13.0` + `cargo-expand` installed** locally; [`apps/nexus_app/flutter_rust_bridge.yaml`](../../apps/nexus_app/flutter_rust_bridge.yaml) fixed against the real v2.13.0 schema (removed invalid `default_external_library_loader`, removed Windows `\\?\` `rust_output` mismatch, set `web: false` for now), and `ffigen: ^13.0.0` added to `pubspec.yaml`.
-  - **Real blockers remaining to emit `frb_generated.rs` & `.dll` (`S2-P2.1-02`):**
-    1. `ffigen` requires **`libclang.dll`** (WinGet LLVM-MinGW ships `libclang-cpp.dll` only) → install `LLVM.LLVM` or run codegen on CI.
-    2. Debug MinGW `cdylib` linking hit `ld.lld: error: too many exported symbols (got 86742, max 65535)` (re-verified with FRB `2.13.0`) → keep `crate-type = ["rlib"]` for dev/tests and enable `cdylib` with MSVC (`ENV-02` / `windows-latest`) or `-Wl,--exclude-all-symbols` + explicit `.def` export list after `frb_generated.rs` exists.
-    3. `cargo deny check` passed (`DENY_EXIT=0`) with one warning: `allo-isolate = 0.1.27` has `no-license-field` in its manifest (verify upstream license during audit).
+  - **Real `flutter_rust_bridge` 2.13.0 bindings GENERATED & VERIFIED (`S2-P2.1-02`)**:
+    - `LLVM 23.1.7` installed via `winget` (`C:\Program Files\LLVM\bin\libclang.dll`).
+    - Regenerated cleanly with `flutter_rust_bridge_codegen generate --llvm-path "C:\Program Files\LLVM" "--llvm-compiler-opts=-IC:/PROGRA~1/LLVM/lib/clang/23/include"`.
+    - Generated files: `crates/nexus-frb-glue/src/frb_generated.rs` + `apps/nexus_app/lib/core/bridge/frb_generated/{api.dart,frb_generated.dart,frb_generated.io.dart}`.
+    - All checks green: `cargo test -p nexus-frb-glue --lib` (`1/1`), `cargo clippy -p nexus-frb-glue --lib -- -D warnings` (`0`), `cargo fmt --all -- --check` (`0`), `flutter analyze` (`0` issues), `flutter test` (`15/15`).
+    - **Honest remaining link note (`DEBT-007`):** Debug MinGW `cdylib` linking still hits PE 65,535-symbol cap (`got 86742, max 65535`); keep `crate-type = ["rlib"]` for dev/tests and build `cdylib` on MSVC (`ENV-02` / `windows-latest` CI) or with `-Wl,--exclude-all-symbols` + `.def` export list. One non-fatal `stdlib.h` warning in `ffigen` C pass did not affect generated Rust/Dart types.
+    - `cargo deny check` passed (`DENY_EXIT=0`; transitive `allo-isolate = 0.1.27` has `no-license-field` manifest warning).
   - `apps/nexus_app` continues using `NexusEngineRepository` + `UnlinkedEngineRepository` until codegen runs (zero fake data).
 
 ## 2. Preserving `unsafe_code = "forbid"` (`Cargo.toml`)

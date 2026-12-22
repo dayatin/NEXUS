@@ -1,11 +1,12 @@
 //! Isolated bridge leaf shim forwarding `flutter_rust_bridge` 2.13.0 calls to `nexus_api`.
 //!
 //! All 20 core workspace crates remain strictly free of bridge/FFI dependencies and
-//! preserve `unsafe_code = "forbid"`. When `flutter_rust_bridge_codegen` (2.13.0) and
-//! native SDKs (`ENV-02`/`ENV-03`) are installed, generated `frb_generated.rs` lands
-//! exclusively inside this leaf crate.
+//! preserve `unsafe_code = "forbid"`. Generated `frb_generated.rs` lives exclusively
+//! inside this leaf crate.
 
 pub mod api;
+#[allow(missing_docs, clippy::all)]
+mod frb_generated;
 
 use nexus_api::{get_contract_info, registered_modules};
 use nexus_kernel::{NexusError, NexusErrorCode};
