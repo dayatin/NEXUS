@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import '../../core/contracts/nexus_contracts.dart';
+import '../../core/contracts/nexus_repository.dart';
 import '../../core/navigation/nexus_destinations.dart';
 import '../../core/platform/platform_profile.dart';
 import '../../core/theme/nexus_theme.dart';
 import '../../core/theme/theme_controller.dart';
 import '../../shared/widgets/nexus_empty_state.dart';
 import '../../shared/widgets/nexus_status_pill.dart';
+import 'connected_views.dart';
 
 /// Honest view renderer for all 16 required NEXUS views.
 ///
@@ -14,6 +16,7 @@ class NexusViewBody extends StatelessWidget {
   const NexusViewBody({
     super.key,
     required this.destination,
+    required this.repository,
     required this.contractInfo,
     required this.contractError,
     required this.isEngineLinked,
@@ -22,6 +25,7 @@ class NexusViewBody extends StatelessWidget {
   });
 
   final NexusDestination destination;
+  final NexusEngineRepository repository;
   final ContractInfo? contractInfo;
   final Object? contractError;
   final bool isEngineLinked;
@@ -32,6 +36,11 @@ class NexusViewBody extends StatelessWidget {
   Widget build(BuildContext context) {
     return switch (destination) {
       NexusDestination.home => _buildHome(context),
+      NexusDestination.browse => NexusBrowseView(repository: repository),
+      NexusDestination.search => NexusSearchView(repository: repository),
+      NexusDestination.storageIntelligence =>
+        NexusStorageView(repository: repository),
+      NexusDestination.sync => NexusSyncView(repository: repository),
       NexusDestination.settings => _buildSettings(context),
       _ => _buildPlannedView(context, destination),
     };
@@ -72,7 +81,7 @@ class NexusViewBody extends StatelessWidget {
                     ),
                     NexusStatusPill(
                       icon: isEngineLinked ? Icons.verified_outlined : Icons.info_outline,
-                      label: isEngineLinked ? 'Engine Active' : 'Stage 2 P2.1 Shell',
+                      label: isEngineLinked ? 'Engine Active' : 'Engine Unlinked',
                       color: isEngineLinked ? semantic.success : semantic.unlinked,
                     ),
                     if (contractInfo != null)

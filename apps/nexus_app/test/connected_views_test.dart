@@ -1,0 +1,393 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:nexus_app/core/contracts/nexus_contracts.dart';
+import 'package:nexus_app/core/contracts/nexus_repository.dart';
+import 'package:nexus_app/core/contracts/nexus_service_dtos.dart';
+import 'package:nexus_app/core/navigation/nexus_destinations.dart';
+import 'package:nexus_app/core/theme/theme_controller.dart';
+import 'package:nexus_app/features/views/connected_views.dart';
+import 'package:nexus_app/main.dart';
+
+/// Test-only in-memory implementation of [NexusEngineRepository].
+/// Never shipped in `lib/`.
+class _FakeLinkedRepository implements NexusEngineRepository {
+  _FakeLinkedRepository({
+    this.roots = const [],
+    this.pagesByKey = const {},
+    this.searchHits = const [],
+    this.storageSummary = const StorageSummaryDto(
+      totalActiveFiles: 0,
+      totalBytes: 0,
+      offlineOrMissingFiles: 0,
+      reclaimableDuplicateBytes: 0,
+    ),
+    this.cleanupRecs = const [],
+    this.syncStatus = const SyncStatusDto(
+      configured: false,
+      connected: false,
+      statusMessage: 'Relay not configured.',
+    ),
+    this.failOnceWith,
+  });
+
+  List<RootDto> roots;
+  Map<String, DirPageDto> pagesByKey;
+  List<SearchHitDto> searchHits;
+  StorageSummaryDto storageSummary;
+  List<CleanupRecDto> cleanupRecs;
+  SyncStatusDto syncStatus;
+  NexusError? failOnceWith;
+  int listRootsCalls = 0;
+  int searchCalls = 0;
+  int indexCalls = 0;
+  SearchRequestDto? lastSearch;
+
+  @override
+  bool get isEngineLinked => true;
+
+  void _maybeFailOnce() {
+    if (failOnceWith != null) {
+      final err = failOnceWith!;
+      failOnceWith = null;
+      throw err;
+    }
+  }
+
+  @override
+  Future<ContractInfo> getContractInfo() async => const ContractInfo(
+        apiVersion: 1,
+        minUiVersion: 1,
+        engineVersion: '0.1.0-test',
+        moduleCount: 20,
+        capabilities: [
+          PlatformCap.contractHandshake,
+          PlatformCap.nativeFilesystem,
+        ],
+      );
+
+  @override
+  Future<List<RootDto>> listRoots() async {
+    listRootsCalls++;
+    _maybeFailOnce();
+    return roots;
+  }
+
+  @override
+  Future<DirPageDto> listDirectory(
+    String rootId,
+    String relDir,
+    PageRequest page,
+  ) async {
+    _maybeFailOnce();
+    return pagesByKey['$rootId|$relDir|${page.offset}'] ??
+        const DirPageDto(entries: [], total: 0, skipped: 0);
+  }
+
+  @override
+  Future<IndexSummaryDto> indexRoot(
+    String rootId, {
+    bool computeHashes = true,
+    String? opId,
+  }) async {
+    indexCalls++;
+    return IndexSummaryDto(
+      rootId: rootId,
+      indexed: 3,
+      unchanged: 1,
+      removed: 0,
+      skipped: 1,
+      cancelled: false,
+      truncated: false,
+    );
+  }
+
+  @override
+  Future<List<SearchHitDto>> searchFiles(SearchRequestDto request) async {
+    searchCalls++;
+    lastSearch = request;
+    _maybeFailOnce();
+    return searchHits;
+  }
+
+  @override
+  Future<StorageSummaryDto> getStorageSummary() async {
+    _maybeFailOnce();
+    return storageSummary;
+  }
+
+  @override
+  Future<List<CleanupRecDto>> getCleanupRecommendations({
+    int minLargeBytes = 1048576,
+    int staleBeforeMs = 0,
+    int limit = 50,
+  }) async =>
+      cleanupRecs;
+
+  @override
+  Future<SyncStatusDto> getSyncStatus() async {
+    _maybeFailOnce();
+    return syncStatus;
+  }
+}
+
+Future<void> _navigateTo(WidgetTester tester, NexusDestination dest) async {
+  final scrollable = find.byType(Scrollable).first;
+  final tile = find.widgetWithText(ListTile, dest.label);
+  await tester.scrollUntilVisible(tile, 140, scrollable: scrollable);
+  await tester.tap(tile.first);
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  test('formatBytes formats binary units cleanly', () {
+    expect(formatBytes(0), '0 B');
+    expect(formatBytes(512), '512 B');
+    expect(formatBytes(2048), '2.0 KiB');
+    expect(formatBytes(5 * 1024 * 1024), '5.0 MiB');
+  });
+
+  testWidgets('Unlinked repository shows honest offline states on Browse/Search/Storage/Sync',
+      (tester) async {
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      NexusApp(
+        repository: const UnlinkedEngineRepository(),
+        themeController: ThemeController(ThemeMode.light),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await _navigateTo(tester, NexusDestination.browse);
+    expect(find.text('Engine unlinked'), findsOneWidget);
+    expect(find.text('No mock data shown'), findsOneWidget);
+
+    await _navigateTo(tester, NexusDestination.search);
+    expect(find.text('Engine unlinked'), findsOneWidget);
+
+    await _navigateTo(tester, NexusDestination.storageIntelligence);
+    expect(find.text('Engine unlinked'), findsOneWidget);
+
+    await _navigateTo(tester, NexusDestination.sync);
+    expect(find.text('Not configured'), findsOneWidget);
+    expect(find.text('Disconnected'), findsOneWidget);
+  });
+
+  testWidgets('Browse handles error retry, roots, descend, pagination, and index summary',
+      (tester) async {
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    const root = RootDto(
+      id: 'r1',
+      label: 'Docs',
+      canonicalUri: 'C:/Docs',
+      availability: Availability.online,
+      syncEnabled: false,
+      createdAtMs: 1000,
+    );
+    final firstPageEntries = List.generate(
+      50,
+      (i) => DirEntryDto(
+        relPath: i == 0 ? 'notes' : 'file_$i.txt',
+        name: i == 0 ? 'notes' : 'file_$i.txt',
+        isDir: i == 0,
+        sizeBytes: i * 1024,
+        mtimeMs: 2000,
+      ),
+    );
+    final repo = _FakeLinkedRepository(
+      roots: const [root],
+      pagesByKey: {
+        'r1||0': DirPageDto(entries: firstPageEntries, total: 51, skipped: 1),
+        'r1||50': const DirPageDto(
+          entries: [
+            DirEntryDto(
+              relPath: 'last.md',
+              name: 'last.md',
+              isDir: false,
+              sizeBytes: 4096,
+              mtimeMs: 2000,
+            ),
+          ],
+          total: 51,
+          skipped: 0,
+        ),
+        'r1|notes|0': const DirPageDto(
+          entries: [
+            DirEntryDto(
+              relPath: 'notes/todo.md',
+              name: 'todo.md',
+              isDir: false,
+              sizeBytes: 256,
+              mtimeMs: 2000,
+            ),
+          ],
+          total: 1,
+          skipped: 0,
+        ),
+      },
+      failOnceWith: const NexusError(
+        code: NexusErrorCode.permissionDenied,
+        message: 'Folder access denied by OS.',
+        retryable: false,
+      ),
+    );
+
+    await tester.pumpWidget(
+      NexusApp(
+        repository: repo,
+        themeController: ThemeController(ThemeMode.light),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await _navigateTo(tester, NexusDestination.browse);
+    expect(find.text('Could not load storage roots'), findsOneWidget);
+    expect(find.text('permission_denied'), findsOneWidget);
+
+    await tester.tap(find.text('Retry'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Docs (online)'), findsOneWidget);
+    expect(find.text('1 skipped'), findsOneWidget);
+    expect(find.text('Showing 1–50 of 51'), findsOneWidget);
+
+    // Index root updates summary pill honestly.
+    await tester.tap(find.text('Index root'));
+    await tester.pumpAndSettle();
+    expect(repo.indexCalls, 1);
+    expect(find.textContaining('Indexed: 3'), findsOneWidget);
+
+    // Paginate to page 2.
+    await tester.tap(find.text('Next'));
+    await tester.pumpAndSettle();
+    expect(find.text('last.md'), findsOneWidget);
+    expect(find.text('Showing 51–51 of 51'), findsOneWidget);
+
+    // Go back to page 1 and descend into notes folder.
+    await tester.tap(find.text('Previous'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('notes'));
+    await tester.pumpAndSettle();
+    expect(find.text('Docs/notes'), findsOneWidget);
+    expect(find.text('todo.md'), findsOneWidget);
+
+    // Go back up.
+    await tester.tap(find.byTooltip('Parent directory'));
+    await tester.pumpAndSettle();
+    expect(find.text('Showing 1–50 of 51'), findsOneWidget);
+  });
+
+  testWidgets('Search handles empty results, hits with fuzzy/ext filters, and error retry',
+      (tester) async {
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final repo = _FakeLinkedRepository(
+      searchHits: const [
+        SearchHitDto(fileId: 42, score: 1.75),
+      ],
+    );
+
+    await tester.pumpWidget(
+      NexusApp(
+        repository: repo,
+        themeController: ThemeController(ThemeMode.dark),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await _navigateTo(tester, NexusDestination.search);
+    expect(find.text('Search your indexed files'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField).first, 'roadmap');
+    await tester.tap(find.text('Fuzzy matching'));
+    await tester.enterText(find.byType(TextField).last, 'md');
+    final searchButton = find.widgetWithText(FilledButton, 'Search');
+    await tester.tap(searchButton);
+    await tester.pumpAndSettle();
+
+    expect(repo.lastSearch?.fuzzy, isTrue);
+    expect(repo.lastSearch?.ext, 'md');
+    expect(find.text('File ID #42'), findsOneWidget);
+    expect(find.textContaining('1.750'), findsOneWidget);
+
+    // Empty hits state.
+    repo.searchHits = const [];
+    await tester.tap(searchButton);
+    await tester.pumpAndSettle();
+    expect(find.text('No matches found'), findsOneWidget);
+    expect(find.text('0 hits'), findsOneWidget);
+
+    // Error + Retry.
+    repo.failOnceWith = const NexusError(
+      code: NexusErrorCode.internal,
+      message: 'Index locked',
+      retryable: true,
+    );
+    await tester.tap(searchButton);
+    await tester.pumpAndSettle();
+    expect(find.text('Search failed'), findsOneWidget);
+    expect(find.text('Index locked'), findsOneWidget);
+
+    repo.searchHits = const [SearchHitDto(fileId: 7, score: 2.0)];
+    await tester.tap(find.text('Retry'));
+    await tester.pumpAndSettle();
+    expect(find.text('File ID #7'), findsOneWidget);
+  });
+
+  testWidgets('Storage Intelligence and Sync show dry-run recommendations and honest status',
+      (tester) async {
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final repo = _FakeLinkedRepository(
+      storageSummary: const StorageSummaryDto(
+        totalActiveFiles: 120,
+        totalBytes: 10 * 1024 * 1024,
+        offlineOrMissingFiles: 2,
+        reclaimableDuplicateBytes: 2 * 1024 * 1024,
+      ),
+      cleanupRecs: const [
+        CleanupRecDto(
+          kind: 'exact_duplicate',
+          fileIds: [1, 2, 3],
+          estimatedReclaimBytes: 2 * 1024 * 1024,
+          reason: 'Identical SHA-256 content across 3 files.',
+          requiresApproval: true,
+          dryRun: true,
+        ),
+      ],
+      syncStatus: const SyncStatusDto(
+        configured: true,
+        connected: false,
+        statusMessage: 'Relay unreachable — working offline.',
+      ),
+    );
+
+    await tester.pumpWidget(
+      NexusApp(
+        repository: repo,
+        themeController: ThemeController(ThemeMode.light),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await _navigateTo(tester, NexusDestination.storageIntelligence);
+    expect(find.text('120'), findsOneWidget);
+    expect(find.text('10.0 MiB'), findsOneWidget);
+    expect(find.text('Dry-run only'), findsOneWidget);
+    expect(find.text('Requires approval'), findsOneWidget);
+
+    await _navigateTo(tester, NexusDestination.sync);
+    expect(find.text('Configured'), findsOneWidget);
+    expect(find.text('Disconnected'), findsOneWidget);
+    expect(find.text('Relay unreachable — working offline.'), findsOneWidget);
+  });
+}

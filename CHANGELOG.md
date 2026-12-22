@@ -818,3 +818,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Updated `ROADMAP.md`, `TODO.md`, and `docs/PROJECT_STATUS.md`.
 #### Validated
 - **`S2-P2.3-01`** marked `VALIDATED` with explicit user approval (`flutter analyze` 0, `flutter test` `18/18`, `flutter build web --release` exit `0`).
+
+### Recovery Roadmap v2 — Stage 2 / `S2-P2.3-02` (2026-12-22)
+#### Added
+- `apps/nexus_app/lib/features/views/connected_views.dart`: Connected `NexusBrowseView` (roots, pagination, directory descend/up, index root progress/summary, skipped-entry indicator, permission/error retry), `NexusSearchView` (fuzzy/ext filters, empty/error retry, honest file-ID/score display awaiting `BUG-009` snippet hydration), `NexusStorageView` (metrics + dry-run/requires-approval cleanup recommendations), and `NexusSyncView` (honest unconfigured/disconnected/connected status + refresh).
+- `apps/nexus_app/test/connected_views_test.dart`: Widget tests using a test-only `_FakeLinkedRepository` strictly inside `test/` covering unlinked, empty, populated, pagination, indexing, and error/retry paths.
+#### Changed
+- `apps/nexus_app/lib/features/shell/adaptive_shell.dart` & `apps/nexus_app/lib/features/views/nexus_view_body.dart`: Passed `NexusEngineRepository` to views and wired `Browse`, `Search`, `Storage Intelligence`, and `Sync` to the new live-state widgets; updated `Home` badge text from stale `Stage 2 P2.1 Shell` to `Engine Unlinked`.
+- Updated `ROADMAP.md`, `TODO.md`, `docs/PROJECT_STATUS.md`, and `docs/TEST_EVIDENCE.md`.
+#### Validated
+- **`S2-P2.3-02`** marked `VALIDATED`; **Phase `P2.3` (`2/2`)** and **Stage 2 (`Rust–Flutter Integration`) closed** with explicit user approval (`flutter analyze` 0, `flutter test` `23/23`, `flutter build web --release` exit `0`).

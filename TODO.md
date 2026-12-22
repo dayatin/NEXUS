@@ -147,5 +147,6 @@ Status labels: `planned` · `in progress` · `blocked` · `implemented` · `test
 - [x] **S2-P2.2-02**: Pure-Rust `nexus-api` Slice 2 — search, collections, tags, duplicates & text previews (`VALIDATED` — user approved; `slice2.rs` + `engine_slice2.rs`)
 - [x] **S2-P2.2-03**: Pure-Rust `nexus-api` Slice 3 — AI classify/honest RAG, KG, storage analytics, UTF-8 editor sessions, format registry & honest sync status (`VALIDATED` — **Phase `P2.2` closed** with user approval; `slice3.rs` + `engine_slice3.rs`)
 - [x] **S2-P2.3-01**: Wire `RustBridgeEngineRepository` & safe conditional bootstrapper in `main.dart` (`VALIDATED` — user approved; Web/fallback safe, `18/18` Flutter tests & Web build green; native DLL runtime execution awaits `DEBT-007` `cdylib`)
-- [ ] **S2-P2.3-02**: Live Browse/Search/Storage/Sync honest states in UI (`IN_PROGRESS` — approved)
+- [x] **S2-P2.3-02**: Live Browse/Search/Storage/Sync honest states in UI (`VALIDATED` — **Phase `P2.3` & Stage 2 closed** with user approval; `23/23` Flutter tests & Web build green)
+- [ ] **S3-P3.1-01**: Platform volume/drive detection, root registration & OS permission flows (`IN_PROGRESS` — Stage 3 opened with user approval)
 - [x] **BUG-008 fix (`nexus-search` + `nexus-indexer`)**: Preserve SQLite `chunks.text_excerpt` (1 MiB UTF-8-safe cap) during Tantivy `sync_outbox_batch` and `rebuild_from_store`, use real `now_ms`, and preserve `volume_uuid`/`sync_enabled`/`created_at_ms` during `index_storage_root` (`VALIDATED` — user approved; regression tests green)

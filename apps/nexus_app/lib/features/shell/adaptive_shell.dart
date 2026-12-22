@@ -155,6 +155,7 @@ class _AdaptiveShellState extends State<AdaptiveShell> {
           builder: (context, snapshot) {
             return NexusViewBody(
               destination: _selected,
+              repository: widget.repository,
               contractInfo: snapshot.data,
               contractError: snapshot.error,
               isEngineLinked: widget.repository.isEngineLinked,

@@ -32,3 +32,6 @@
 | `TEST-FL-ANALYZE-S2P2301` | `S2-P2.3-01` | `flutter analyze` | **`No issues found!`** | `0` | `4.4s` | 2026-12-22 | Includes `rust_bridge_json_codec.dart`, `bridge_bootstrap*.dart`, `main.dart`, `bridge_codec_test.dart` |
 | `TEST-FL-TEST-S2P2301` | `S2-P2.3-01` | `flutter test` | **`18/18` passed** | `0` | `12s` | 2026-12-22 | New `bridge_codec_test.dart` verifies JSON decode, `NexusError` unwrap, and honest unlinked fallback (`error code: 126` when `nexus_frb_glue.dll` absent) |
 | `TEST-FL-WEB-S2P2301` | `S2-P2.3-01` | `flutter build web --release` | **Built `build\web`** (Wasm dry run OK) | `0` | `57.8s` | 2026-12-22 | Confirms conditional import keeps Web build free of `dart:ffi`; Web stays honestly unlinked (`web: false`) |
+| `TEST-FL-ANALYZE-S2P2302` | `S2-P2.3-02` | `flutter analyze` | **`No issues found!`** | `0` | `2.8s` | 2026-12-22 | Includes `connected_views.dart` and `connected_views_test.dart` |
+| `TEST-FL-TEST-S2P2302` | `S2-P2.3-02` | `flutter test` | **`23/23` passed** | `0` | `~7s` | 2026-12-22 | Test-only `_FakeLinkedRepository` in `test/`; covers unlinked/empty/populated/pagination/index/error-retry |
+| `TEST-FL-WEB-S2P2302` | `S2-P2.3-02` | `flutter build web --release` | **Built `build\web`** (Wasm dry run OK) | `0` | `37.3s` | 2026-12-22 | Zero `dart:ffi` contamination |

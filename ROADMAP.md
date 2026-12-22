@@ -55,12 +55,12 @@ Master recovery & production roadmap (**Stages 0–11**) plus preserved historic
 | P2.2 | `S2-P2.2-02` | Connect search, collections, tags, duplicates, previews & media APIs | `S2-P2.2-01` | Rust Core + Search + Media | `VALIDATED` *(user approved; pure-Rust `EngineSession` Slice 2)* |
 | P2.2 | `S2-P2.2-03` | Connect AI, semantic, knowledge, editing, workflows, sync & settings APIs | `S2-P2.2-02` | Rust Core + AI + Security | `VALIDATED` *(Phase `P2.2` closed — pure-Rust `nexus-api` complete)* |
 | P2.3 | `S2-P2.3-01` | Replace `UnlinkedEngineRepository` (`BUG-001`) with live `NexusEngineRepository` wiring | `S2-P2.2-03` | Flutter UI | `VALIDATED` *(user approved; `RustBridgeEngineRepository` + safe Web/native fallback wired; live native DLL execution awaits `DEBT-007` `cdylib`)* |
-| P2.3 | `S2-P2.3-02` | Implement real loading/success/empty/error/permission/offline/unsupported states, progress, cancellation & navigation | `S2-P2.3-01` | Flutter UI + QA | `IN_PROGRESS` *(approved)* |
+| P2.3 | `S2-P2.3-02` | Implement real loading/success/empty/error/permission/offline/unsupported states, progress, cancellation & navigation | `S2-P2.3-01` | Flutter UI + QA | `VALIDATED` *(Phase `P2.3` & **Stage 2 closed** with user approval; `Browse`/`Search`/`Storage`/`Sync` wired; `23/23` Flutter tests & Web build green)* |
 
 ### STAGE 3 — Filesystem and Storage
 | Phase | Subphase | Scope / Deliverable | Depends On | Owner | Status |
 |---|---|---|---|---|---|
-| P3.1 | `S3-P3.1-01` | Platform volume/drive detection, root registration & OS permission flows | Stage 2 | Filesystem + Platform | `NOT_STARTED` |
+| P3.1 | `S3-P3.1-01` | Platform volume/drive detection, root registration & OS permission flows | Stage 2 | Filesystem + Platform | `IN_PROGRESS` *(Stage 3 opened with user approval)* |
 | P3.1 | `S3-P3.1-02` | Recursive scanning, removable drives, symlink/loop & inaccessible-path safety | `S3-P3.1-01` | Filesystem | `NOT_STARTED` |
 | P3.2 | `S3-P3.2-01` | Stable file identity, incremental indexing & live OS watcher reconciliation (`notify`) | `S3-P3.1-02` | Filesystem + Search | `NOT_STARTED` |
 | P3.2 | `S3-P3.2-02` | Rename/move/delete/external-change handling & interrupted-scan recovery | `S3-P3.2-01` | Filesystem | `NOT_STARTED` |
