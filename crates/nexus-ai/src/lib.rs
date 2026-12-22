@@ -1,10 +1,13 @@
 //! NEXUS Layer 4 module `ai` — model registry, provider-neutral traits, consent gate & router.
 
+pub mod classify;
 pub mod consent;
 pub mod providers;
 pub mod rag;
 pub mod registry;
 pub mod router;
+
+pub use classify::{ClassificationCandidate, TagSuggestion, classify_file};
 
 pub use consent::{
     ConsentChecker, ConsentGatedLlmRunner, ConsentGrant, ConsentScope, InMemoryConsentGate,

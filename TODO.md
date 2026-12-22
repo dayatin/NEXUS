@@ -66,6 +66,9 @@ Status labels: `planned` · `in progress` · `blocked` · `implemented` · `test
 ## Stage 5 — P5.2
 - [x] **P5.2/S1**: Prompt-injection firewall & verifiable RAG citation grounding (`nexus-ai`) + SQLite `chunks`/`kg_*` repo (`nexus-storage`) & relational-projection graph (`nexus-knowledge`) (`validated` — commit `49170fc`, **Phase P5.2 closed**)
 
+## Stage 5 — P5.3
+- [x] **P5.3/S1**: Deterministic classification (`nexus-ai`), explainable cross-doc recommendations (`nexus-knowledge`) & `ai_evals` suite (`FR-AI-03`, `EC-15/16/19`) (`implemented` — awaiting sign-off to close P5.3 & Stage 5)
+
 ## Environment Prerequisites (Flagged from S1 Inspection)
 - [ ] **ENV-01** (`blocked` for P0.2+): `I:` drive has **15.9 GB free** — decide alternate path or free space for Rust target cache, AI models, and 10 GB/100 GB benchmark fixtures (`C:` has 61.6 GB free).
 - [ ] **ENV-02** (`planned` before P0.2/P2.2): Install Visual Studio Build Tools ("Desktop development with C++" workload) for Flutter Windows desktop & Rust MSVC linking.

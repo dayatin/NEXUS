@@ -278,3 +278,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 #### Validated
 - **P5.2 / S1** marked `validated` and **Phase P5.2** closed (commit `49170fc`, 20/20 crates + 9 integration suites green, zero warnings, zero `Cargo.lock` changes, 20 clean commits on `main`) with explicit user approval.
+
+### Stage 5 — P5.3 / S1 (2026-12-22)
+#### Added
+- `crates/nexus-ai/src/classify.rs`: Deterministic, explainable `classify_file` tag suggestions across MIME/extension families and topical keywords (`source = "rule"`, Unicode-safe, never auto-applied).
+- `crates/nexus-knowledge/src/recommend.rs`: Explainable `recommend_related_files` fusing KG entity overlap, shared tags, and format affinity with provenance `RecommendationReason`s; extended `tests/knowledge_integration.rs` (2/2).
+- `crates/nexus-ai/tests/ai_evals.rs`: Reproducible eval suite covering zero unauthorized outbound egress (`FR-AI-03`), 11-payload prompt-injection escaping/detection (`EC-16`), citation grounding/rejection (`EC-15`), `EC-19` unavailable fallback honesty, and classification precision (4/4). Zero changes to `Cargo.toml` or `Cargo.lock`.
+#### Changed
+- Updated `crates/nexus-ai/src/lib.rs`, `crates/nexus-knowledge/src/lib.rs`, `ROADMAP.md`, and `TODO.md` to record P5.3/S1 as `implemented` (awaiting sign-off to close P5.3 & Stage 5).

@@ -2,7 +2,10 @@
 
 use nexus_domain::Availability;
 use nexus_kernel::{FileId, NexusErrorCode, RootId};
-use nexus_knowledge::{KnowledgeGraph, NewKgEdge, NewKgEntity, normalize_entity_key};
+use nexus_knowledge::{
+    KnowledgeGraph, NewKgEdge, NewKgEntity, RecommendationReason, normalize_entity_key,
+    recommend_related_files,
+};
 use nexus_storage::NexusStore;
 use nexus_storage::repo::{StorageRootRecord, UpsertFileInput};
 
@@ -212,4 +215,103 @@ fn chunks_kg_nfc_dedup_neighbors_related_files_and_atomic_rebuild() {
             .expect("empty f1")
             .is_empty()
     );
+}
+
+#[test]
+fn recommendations_fuse_kg_entities_tags_and_format() {
+    let mut store = NexusStore::open_in_memory(1000).expect("store");
+    let root = RootId("root-rec".into());
+    store
+        .upsert_root(&StorageRootRecord {
+            id: root.clone(),
+            label: "Rec".into(),
+            canonical_uri: "file:///rec".into(),
+            volume_uuid: None,
+            availability: Availability::Online,
+            sync_enabled: false,
+            created_at_ms: 1000,
+        })
+        .expect("root");
+
+    let f1 = seed_file(&mut store, &root, "src.md", "src.md");
+    let f2 = seed_file(&mut store, &root, "both.md", "both.md");
+    let f3 = seed_file(&mut store, &root, "tag_only.md", "tag_only.md");
+
+    // Tag overlap between f1, f2, and f3.
+    store.attach_tag(f1, "arch", "manual", 1.0).expect("t1");
+    store.attach_tag(f2, "arch", "manual", 1.0).expect("t2");
+    store.attach_tag(f3, "arch", "manual", 1.0).expect("t3");
+
+    // KG overlap between f1 and f2 only.
+    KnowledgeGraph::rebuild_file_projection(
+        &mut store,
+        f1,
+        &[
+            NewKgEntity {
+                entity_type: "project",
+                canonical_name: "NEXUS",
+                confidence: 0.9,
+                source_chunk_id: None,
+            },
+            NewKgEntity {
+                entity_type: "topic",
+                canonical_name: "SQLite",
+                confidence: 0.9,
+                source_chunk_id: None,
+            },
+        ],
+        &[NewKgEdge {
+            src_idx: 0,
+            dst_idx: 1,
+            relation: "uses",
+            confidence: 0.9,
+            provenance_chunk_id: None,
+        }],
+        2000,
+    )
+    .expect("kg1");
+    KnowledgeGraph::rebuild_file_projection(
+        &mut store,
+        f2,
+        &[
+            NewKgEntity {
+                entity_type: "project",
+                canonical_name: "NEXUS",
+                confidence: 0.9,
+                source_chunk_id: None,
+            },
+            NewKgEntity {
+                entity_type: "topic",
+                canonical_name: "SQLite",
+                confidence: 0.9,
+                source_chunk_id: None,
+            },
+        ],
+        &[NewKgEdge {
+            src_idx: 0,
+            dst_idx: 1,
+            relation: "uses",
+            confidence: 0.9,
+            provenance_chunk_id: None,
+        }],
+        2001,
+    )
+    .expect("kg2");
+
+    let recs = recommend_related_files(&store, f1, 0.8, 10).expect("recs");
+    assert_eq!(recs.len(), 2);
+    assert_eq!(recs[0].file_id, f2);
+    assert!(recs[0].score > recs[1].score);
+    assert!(
+        recs[0]
+            .reasons
+            .contains(&RecommendationReason::SharedEntities { count: 2 })
+    );
+    assert!(
+        recs[0]
+            .reasons
+            .contains(&RecommendationReason::SharedTag { tag: "arch".into() })
+    );
+    assert_eq!(recs[1].file_id, f3);
+    assert!(recs.iter().all(|r| r.file_id != f1));
 }
