@@ -329,3 +329,6 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 #### Changed
 - `crates/nexus-editor/src/formats.rs` & `tests/document_editors_integration.rs`: Promoted **only** verified UTF-8 `txt`/`md`/`csv`/`tsv` to `EditingTier::FullRoundTrip`; `pdf`/`docx`/`odt`/`xlsx` remain honestly `ReadOnly`.
 - Updated `docs/requirements/FORMAT_MATRIX.md`, `ROADMAP.md`, and `TODO.md` to record P6.4/S1 as `implemented` (awaiting sign-off to close P6.4 & Stage 6). Zero changes to `Cargo.toml` or `Cargo.lock`.
+
+#### Validated
+- **P6.4 / S1** marked `validated`, closing **Phase P6.4 and Stage 6** (commit `005f4d8`, 20/20 crates + 14 integration suites green, zero warnings, zero `Cargo.lock` changes, 25 clean commits on `main`) with explicit user approval.
