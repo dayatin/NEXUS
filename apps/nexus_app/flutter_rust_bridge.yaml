@@ -1,11 +1,7 @@
-# flutter_rust_bridge stable 2.13.0 configuration (run once ENV-02/ENV-03 & codegen are installed)
-#   cargo install flutter_rust_bridge_codegen --version "=2.13.0"
-#   flutter_rust_bridge_codegen generate
+# flutter_rust_bridge stable 2.13.0 configuration (verified against codegen v2.13.0)
 rust_input: crate::api
 rust_root: ../../crates/nexus-frb-glue
 dart_output: lib/core/bridge/frb_generated
 full_dep: true
-default_external_library_loader:
-  stem: nexus_frb_glue
-  io_directory: ../../crates/nexus-frb-glue/target/release/
-  web_prefix: pkg/
+web: false
+default_external_library_loader_web_prefix: pkg/

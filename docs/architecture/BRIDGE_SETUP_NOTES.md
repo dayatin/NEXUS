@@ -8,9 +8,12 @@
 - **`pub.dev` latest stable**: `flutter_rust_bridge` **`2.13.0`** (pin **stable `2.x`**, NOT prerelease)
 - **`crates.io` newest prerelease**: `2.14.0-beta.2` (MIT license, MSRV `1.70.0`) — avoid `beta` in production builds.
 - **Current state**:
-  - Dedicated leaf shim crate [`crates/nexus-frb-glue/`](../../crates/nexus-frb-glue/Cargo.toml) wraps `nexus_api::get_contract_info()` and `registered_modules()` with `catch_unwind` panic containment (keeping all 20 core DAG crates strictly `unsafe_code = "forbid"`).
-  - [`apps/nexus_app/flutter_rust_bridge.yaml`](../../apps/nexus_app/flutter_rust_bridge.yaml) pins `flutter_rust_bridge` stable `2.13.0`.
-  - **Real Windows MinGW linker finding**: building `nexus-frb-glue` as a debug `cdylib` hit `ld.lld: error: too many exported symbols (got 76399, max 65535)` across `tantivy`/`rusqlite`/`zstd`/`curve25519-dalek`. Keep `rlib` for dev/tests and pass an explicit symbol `.def` / version script when enabling `cdylib` via `flutter_rust_bridge_codegen` `2.13.0` (once `ENV-02`/`ENV-03`/`flutter_rust_bridge_codegen` are installed).
+  - Dedicated leaf shim crate [`crates/nexus-frb-glue/`](../../crates/nexus-frb-glue/Cargo.toml) now exposes [`src/api.rs`](../../crates/nexus-frb-glue/src/api.rs) (27 panic-contained JSON endpoints wrapping `nexus_api::EngineSession`) and pins `flutter_rust_bridge = "=2.13.0"` (`unsafe_code = "allow"` ONLY in this leaf shim; all 20 core DAG crates remain strictly `unsafe_code = "forbid"`).
+  - **`flutter_rust_bridge_codegen v2.13.0` + `cargo-expand` installed** locally; [`apps/nexus_app/flutter_rust_bridge.yaml`](../../apps/nexus_app/flutter_rust_bridge.yaml) fixed against the real v2.13.0 schema (removed invalid `default_external_library_loader`, removed Windows `\\?\` `rust_output` mismatch, set `web: false` for now), and `ffigen: ^13.0.0` added to `pubspec.yaml`.
+  - **Real blockers remaining to emit `frb_generated.rs` & `.dll` (`S2-P2.1-02`):**
+    1. `ffigen` requires **`libclang.dll`** (WinGet LLVM-MinGW ships `libclang-cpp.dll` only) → install `LLVM.LLVM` or run codegen on CI.
+    2. Debug MinGW `cdylib` linking hit `ld.lld: error: too many exported symbols (got 86742, max 65535)` (re-verified with FRB `2.13.0`) → keep `crate-type = ["rlib"]` for dev/tests and enable `cdylib` with MSVC (`ENV-02` / `windows-latest`) or `-Wl,--exclude-all-symbols` + explicit `.def` export list after `frb_generated.rs` exists.
+    3. `cargo deny check` passed (`DENY_EXIT=0`) with one warning: `allo-isolate = 0.1.27` has `no-license-field` in its manifest (verify upstream license during audit).
   - `apps/nexus_app` continues using `NexusEngineRepository` + `UnlinkedEngineRepository` until codegen runs (zero fake data).
 
 ## 2. Preserving `unsafe_code = "forbid"` (`Cargo.toml`)

@@ -7,14 +7,23 @@ publish.workspace = true
 description = "Dedicated isolated bridge leaf shim wrapping nexus-api for flutter_rust_bridge 2.13.0 codegen."
 
 [lib]
-# Built as rlib until flutter_rust_bridge_codegen 2.13.0 adds an explicit export list / cdylib profile
-# (debug MinGW cdylib linking hits Windows PE 65,535 exported-symbol cap across tantivy/rusqlite/zstd).
+# Built as rlib for debug/tests (MinGW debug cdylib hits PE 65,535-symbol cap: 86,742 symbols).
+# Switch/enable `cdylib` with MSVC or explicit `.def` / `--exclude-all-symbols` once `libclang.dll` emits `frb_generated.rs`.
 crate-type = ["rlib"]
 
 [dependencies]
+flutter_rust_bridge = "=2.13.0"
 nexus-api.workspace = true
 nexus-kernel.workspace = true
+serde.workspace = true
 serde_json.workspace = true
 
-[lints]
-workspace = true
+[lints.rust]
+# Isolated leaf shim allows FRB-generated C-ABI `frb_generated.rs` glue.
+# All 20 core workspace crates retain `unsafe_code = "forbid"`.
+unsafe_code = "allow"
+missing_docs = "warn"
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(frb_expand)'] }
+
+[lints.clippy]
+all = "warn"

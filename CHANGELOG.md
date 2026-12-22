@@ -785,3 +785,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Updated `ROADMAP.md` and `TODO.md`.
 #### Validated
 - **`S2-P2.1-03`** marked `VALIDATED` with explicit user approval; pushed Stage 2 checkpoint (`7d2487d..HEAD`) to `origin/main`.
+
+### Recovery Roadmap v2 — Stage 2 / `S2-P2.1-02` Partial Progress (`BLOCKED` on `libclang.dll`) (2026-12-22)
+#### Added / Verified
+- Installed `flutter_rust_bridge_codegen v2.13.0` and `cargo-expand` locally.
+- Created `crates/nexus-frb-glue/src/api.rs` (27 panic-contained JSON bridge endpoints wrapping `EngineSession`), exposed `pub mod api;` in `lib.rs`, pinned `flutter_rust_bridge = "=2.13.0"` in `nexus-frb-glue/Cargo.toml` (all 20 core crates remain strictly `unsafe_code = "forbid"`), and pinned `flutter_rust_bridge: 2.13.0` + `ffigen: ^13.0.0` in `apps/nexus_app/pubspec.yaml`.
+- Fixed `apps/nexus_app/flutter_rust_bridge.yaml` against the real `v2.13.0` schema (`BUG-004` config fixed).
+- Verified `cargo clippy -p nexus-frb-glue --lib -- -D warnings` (`0`), `cargo test -p nexus-frb-glue --lib` (`1/1`), `cargo deny check` (`0`; `allo-isolate 0.1.27` manifest `no-license-field` warning logged).
+#### Blocked
+- `flutter_rust_bridge_codegen generate` parsed all 27 endpoints but stopped at `ffigen` requiring `libclang.dll` (LLVM-MinGW ships `libclang-cpp.dll` only) → install `LLVM.LLVM` or run codegen on CI.
+- Re-confirmed debug MinGW `cdylib` linker cap (`got 86742, max 65535` symbols); kept `crate-type = ["rlib"]` until `frb_generated.rs` + MSVC/`.def` export list are enabled.

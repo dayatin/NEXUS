@@ -5,6 +5,8 @@
 //! native SDKs (`ENV-02`/`ENV-03`) are installed, generated `frb_generated.rs` lands
 //! exclusively inside this leaf crate.
 
+pub mod api;
+
 use nexus_api::{get_contract_info, registered_modules};
 use nexus_kernel::{NexusError, NexusErrorCode};
 use std::panic::{AssertUnwindSafe, catch_unwind};
