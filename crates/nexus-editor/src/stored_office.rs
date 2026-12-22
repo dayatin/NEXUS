@@ -1,18 +1,21 @@
-//! Pure-safe uncompressed (Stored / method-0) OOXML/ODF text-replacement editor (`S6-P6.2-02`).
+//! Pure-safe OOXML/ODF text-replacement editor supporting Stored (0) and DEFLATE (8) (`GA-05`).
 //!
 //! Security & licensing invariants:
-//! - Zero external crates, zero `unsafe`, zero AGPL/GPL (`NFR-LIC-01`).
-//! - Full `EC-09` ZIP central-directory validation before reading any entry payload.
+//! - Pure-Rust `flate2` (`rust_backend` / `miniz_oxide`, MIT/Apache-2.0); zero C deps, zero `unsafe`, zero AGPL/GPL (`NFR-LIC-01`).
+//! - Full `EC-09` ZIP central-directory validation + bounded inflate (`max_entry_bytes + 1`) zip-bomb guard.
 //! - Rejects macro/script parts (`vbaProject.bin`, `.js`, etc.) and XML DTD/ENTITY (XXE-safe).
 //! - XML-escapes replacement text so structure cannot be corrupted or injected.
-//! - Honestly returns `ModelUnavailable` for DEFLATE-compressed archives until SPDX-clean
-//!   `flate2` + `quick-xml` crates are explicitly approved.
+//! - Preserves untouched sibling entries verbatim (including original method/CRC/sizes).
+//! - Honestly returns `ModelUnavailable` for unsupported compression methods (`!= 0 && != 8`).
 
 use crate::formats::{DocumentFormatEditor, EditingTier};
+use flate2::Compression;
+use flate2::read::DeflateDecoder;
+use flate2::write::DeflateEncoder;
 use nexus_documents::ArchiveLimits;
 use nexus_documents::zip_preview::inspect_zip_central_directory;
 use nexus_kernel::{CancelToken, NexusError, NexusErrorCode, NexusResult};
-use std::io::Read;
+use std::io::{Read, Write};
 
 /// Parsed raw ZIP entry preserved intact during rebuild.
 struct ZipEntryData {
@@ -20,7 +23,9 @@ struct ZipEntryData {
     method: u16,
     mod_time: u16,
     mod_date: u16,
-    data: Vec<u8>,
+    crc: u32,
+    uncompressed_size: u32,
+    raw_data: Vec<u8>,
 }
 
 /// Pure-safe editor for **uncompressed (Stored / method-0)** `.docx` / `.odt` / `.xlsx` XML parts.
@@ -130,17 +135,46 @@ impl DocumentFormatEditor for StoredOfficeEditor {
         for entry in &mut entries {
             if entry.name == target_part {
                 found_part = true;
-                if entry.method != 0 {
-                    return Err(NexusError::new(
-                        NexusErrorCode::ModelUnavailable,
-                        format!(
-                            "Office entry '{}' uses compression method {} (DEFLATE requires approving SPDX-clean flate2 + quick-xml crates)",
-                            entry.name, entry.method
-                        ),
-                        false,
-                    ));
-                }
-                let xml = std::str::from_utf8(&entry.data).map_err(|_| {
+                let plain_bytes = match entry.method {
+                    0 => entry.raw_data.clone(),
+                    8 => {
+                        let mut inflated = Vec::new();
+                        let mut decoder = DeflateDecoder::new(&entry.raw_data[..])
+                            .take(self.archive_limits.max_entry_bytes.saturating_add(1));
+                        decoder.read_to_end(&mut inflated).map_err(|e| {
+                            NexusError::new(
+                                NexusErrorCode::CorruptData,
+                                format!(
+                                    "corrupt DEFLATE stream in Office entry '{}': {e}",
+                                    entry.name
+                                ),
+                                false,
+                            )
+                        })?;
+                        if (inflated.len() as u64) > self.archive_limits.max_entry_bytes {
+                            return Err(NexusError::new(
+                                NexusErrorCode::ResourceLimit,
+                                format!(
+                                    "inflated Office entry '{}' exceeds {} byte cap (zip-bomb guard)",
+                                    entry.name, self.archive_limits.max_entry_bytes
+                                ),
+                                false,
+                            ));
+                        }
+                        inflated
+                    }
+                    other => {
+                        return Err(NexusError::new(
+                            NexusErrorCode::ModelUnavailable,
+                            format!(
+                                "Office entry '{}' uses unsupported compression method {other} (only Stored/0 and DEFLATE/8 are supported)",
+                                entry.name
+                            ),
+                            false,
+                        ));
+                    }
+                };
+                let xml = std::str::from_utf8(&plain_bytes).map_err(|_| {
                     NexusError::new(
                         NexusErrorCode::CorruptData,
                         format!("Office XML part '{}' is not valid UTF-8", entry.name),
@@ -162,7 +196,20 @@ impl DocumentFormatEditor for StoredOfficeEditor {
                         false,
                     ));
                 }
-                entry.data = xml.replace(&escaped_find, &escaped_replace).into_bytes();
+                let updated = xml.replace(&escaped_find, &escaped_replace).into_bytes();
+                entry.crc = crc32_ieee(&updated);
+                entry.uncompressed_size = updated.len() as u32;
+                entry.raw_data = if entry.method == 8 {
+                    let mut encoder = DeflateEncoder::new(Vec::new(), Compression::default());
+                    encoder.write_all(&updated).map_err(|e| {
+                        NexusError::new(NexusErrorCode::Internal, e.to_string(), false)
+                    })?;
+                    encoder.finish().map_err(|e| {
+                        NexusError::new(NexusErrorCode::Internal, e.to_string(), false)
+                    })?
+                } else {
+                    updated
+                };
             }
         }
 
@@ -325,8 +372,11 @@ fn parse_stored_zip(bytes: &[u8], limits: &ArchiveLimits) -> NexusResult<Vec<Zip
         let method = u16::from_le_bytes([cd[i + 10], cd[i + 11]]);
         let mod_time = u16::from_le_bytes([cd[i + 12], cd[i + 13]]);
         let mod_date = u16::from_le_bytes([cd[i + 14], cd[i + 15]]);
+        let crc = u32::from_le_bytes([cd[i + 16], cd[i + 17], cd[i + 18], cd[i + 19]]);
         let compressed =
             u32::from_le_bytes([cd[i + 20], cd[i + 21], cd[i + 22], cd[i + 23]]) as usize;
+        let uncompressed_size =
+            u32::from_le_bytes([cd[i + 24], cd[i + 25], cd[i + 26], cd[i + 27]]);
         let name_len = usize::from(u16::from_le_bytes([cd[i + 28], cd[i + 29]]));
         let extra_len = usize::from(u16::from_le_bytes([cd[i + 30], cd[i + 31]]));
         let comment_len = usize::from(u16::from_le_bytes([cd[i + 32], cd[i + 33]]));
@@ -365,23 +415,25 @@ fn parse_stored_zip(bytes: &[u8], limits: &ArchiveLimits) -> NexusResult<Vec<Zip
                 false,
             ));
         }
-        let mut data = Vec::with_capacity(compressed);
+        let mut raw_data = Vec::with_capacity(compressed);
         let _ = (&bytes[data_start..data_end])
             .take(compressed as u64)
-            .read_to_end(&mut data);
+            .read_to_end(&mut raw_data);
         out.push(ZipEntryData {
             name,
             method,
             mod_time,
             mod_date,
-            data,
+            crc,
+            uncompressed_size,
+            raw_data,
         });
         i = next;
     }
     Ok(out)
 }
 
-/// Build a valid uncompressed (Stored) ZIP archive buffer from entries.
+/// Build a valid uncompressed (Stored / method-0) ZIP archive buffer from entries.
 pub fn build_stored_zip_from_parts(parts: &[(&str, &[u8])]) -> Vec<u8> {
     let entries: Vec<ZipEntryData> = parts
         .iter()
@@ -390,10 +442,36 @@ pub fn build_stored_zip_from_parts(parts: &[(&str, &[u8])]) -> Vec<u8> {
             method: 0,
             mod_time: 0,
             mod_date: 0,
-            data: data.to_vec(),
+            crc: crc32_ieee(data),
+            uncompressed_size: data.len() as u32,
+            raw_data: data.to_vec(),
         })
         .collect();
     build_stored_zip(&entries)
+}
+
+/// Build a valid DEFLATE-compressed (method-8) ZIP archive buffer from entries (`GA-05`).
+pub fn build_deflated_zip_from_parts(parts: &[(&str, &[u8])]) -> NexusResult<Vec<u8>> {
+    let mut entries = Vec::with_capacity(parts.len());
+    for &(name, data) in parts {
+        let mut encoder = DeflateEncoder::new(Vec::new(), Compression::default());
+        encoder
+            .write_all(data)
+            .map_err(|e| NexusError::new(NexusErrorCode::Internal, e.to_string(), false))?;
+        let compressed = encoder
+            .finish()
+            .map_err(|e| NexusError::new(NexusErrorCode::Internal, e.to_string(), false))?;
+        entries.push(ZipEntryData {
+            name: name.to_owned(),
+            method: 8,
+            mod_time: 0,
+            mod_date: 0,
+            crc: crc32_ieee(data),
+            uncompressed_size: data.len() as u32,
+            raw_data: compressed,
+        });
+    }
+    Ok(build_stored_zip(&entries))
 }
 
 fn build_stored_zip(entries: &[ZipEntryData]) -> Vec<u8> {
@@ -404,8 +482,9 @@ fn build_stored_zip(entries: &[ZipEntryData]) -> Vec<u8> {
         let local_offset = out.len() as u32;
         let name_bytes = entry.name.as_bytes();
         let name_len = name_bytes.len() as u16;
-        let crc = crc32_ieee(&entry.data);
-        let size = entry.data.len() as u32;
+        let crc = entry.crc;
+        let comp_size = entry.raw_data.len() as u32;
+        let uncomp_size = entry.uncompressed_size;
 
         // Local file header
         out.extend_from_slice(b"PK\x03\x04");
@@ -415,12 +494,12 @@ fn build_stored_zip(entries: &[ZipEntryData]) -> Vec<u8> {
         out.extend_from_slice(&entry.mod_time.to_le_bytes());
         out.extend_from_slice(&entry.mod_date.to_le_bytes());
         out.extend_from_slice(&crc.to_le_bytes());
-        out.extend_from_slice(&size.to_le_bytes());
-        out.extend_from_slice(&size.to_le_bytes());
+        out.extend_from_slice(&comp_size.to_le_bytes());
+        out.extend_from_slice(&uncomp_size.to_le_bytes());
         out.extend_from_slice(&name_len.to_le_bytes());
         out.extend_from_slice(&0u16.to_le_bytes()); // extra len
         out.extend_from_slice(name_bytes);
-        out.extend_from_slice(&entry.data);
+        out.extend_from_slice(&entry.raw_data);
 
         // Central directory header
         cd.extend_from_slice(b"PK\x01\x02");
@@ -431,8 +510,8 @@ fn build_stored_zip(entries: &[ZipEntryData]) -> Vec<u8> {
         cd.extend_from_slice(&entry.mod_time.to_le_bytes());
         cd.extend_from_slice(&entry.mod_date.to_le_bytes());
         cd.extend_from_slice(&crc.to_le_bytes());
-        cd.extend_from_slice(&size.to_le_bytes());
-        cd.extend_from_slice(&size.to_le_bytes());
+        cd.extend_from_slice(&comp_size.to_le_bytes());
+        cd.extend_from_slice(&uncomp_size.to_le_bytes());
         cd.extend_from_slice(&name_len.to_le_bytes());
         cd.extend_from_slice(&0u16.to_le_bytes()); // extra len
         cd.extend_from_slice(&0u16.to_le_bytes()); // comment len

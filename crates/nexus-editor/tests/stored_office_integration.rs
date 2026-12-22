@@ -5,7 +5,9 @@ use nexus_documents::providers::OfficeExtractor;
 use nexus_editor::formats::{
     DocumentFormatEditor, EditingTier, UnavailableFormatEditor, format_support_registry,
 };
-use nexus_editor::stored_office::{StoredOfficeEditor, build_stored_zip_from_parts, crc32_ieee};
+use nexus_editor::stored_office::{
+    StoredOfficeEditor, build_deflated_zip_from_parts, build_stored_zip_from_parts, crc32_ieee,
+};
 use nexus_kernel::{CancelToken, NexusErrorCode};
 use std::fs;
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -194,18 +196,54 @@ fn stored_office_security_blocks_macros_xxe_zipslip_deflate_and_keeps_registry_h
             .is_err()
     );
 
-    // 4. DEFLATE entry honestly returns ModelUnavailable
-    let deflate = make_deflate_zip("word/document.xml");
+    // 4. Corrupt DEFLATE entry returns CorruptData (zero panics)
+    let corrupt_deflate = make_deflate_zip("word/document.xml");
     assert_eq!(
         StoredOfficeEditor::docx()
             .apply_patch(
-                &deflate,
+                &corrupt_deflate,
                 r#"{"part":"word/document.xml","find":"Hi","replace":"Bye"}"#,
                 &cancel,
             )
-            .expect_err("must refuse DEFLATE honestly")
+            .expect_err("must reject corrupt DEFLATE")
             .code,
-        NexusErrorCode::ModelUnavailable
+        NexusErrorCode::CorruptData
+    );
+
+    // 4b. Real DEFLATE-compressed .docx round-trip editing preserves sibling entries & CRC (GA-05)
+    let deflated_docx = build_deflated_zip_from_parts(&[
+        ("[Content_Types].xml", b"<Types/>"),
+        (
+            "word/document.xml",
+            b"<w:document><w:body><w:p><w:r><w:t>Compressed Draft</w:t></w:r></w:p></w:body></w:document>",
+        ),
+    ])
+    .expect("build deflated docx");
+    let patched_deflated = StoredOfficeEditor::docx()
+        .apply_patch(
+            &deflated_docx,
+            r#"{"part":"word/document.xml","find":"Compressed Draft","replace":"Verified DEFLATE <OK> & Safe"}"#,
+            &cancel,
+        )
+        .expect("patch deflated docx");
+    let nanos = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap()
+        .as_nanos();
+    let tmp_def = std::env::temp_dir().join(format!("nexus-deflated-docx-{nanos}.docx"));
+    fs::write(&tmp_def, &patched_deflated).expect("write patched deflated docx");
+    let extracted_def = StoredOfficeExtractor::default()
+        .extract_office(
+            &tmp_def,
+            "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            &cancel,
+        )
+        .expect("extract patched deflated docx");
+    let _ = fs::remove_file(&tmp_def);
+    assert!(
+        extracted_def.chunks[0]
+            .text
+            .contains("Verified DEFLATE <OK> & Safe")
     );
 
     // 5. PDF stays honestly ReadOnly

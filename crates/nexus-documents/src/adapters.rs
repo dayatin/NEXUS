@@ -523,16 +523,19 @@ fn read_stored_zip_entries(
         }
         let name = String::from_utf8_lossy(&cd[name_start..name_end]);
         if wanted.iter().any(|w| *w == name.as_ref()) {
-            if method != 0 {
+            if method != 0 && method != 8 {
                 return Err(NexusError::new(
                     NexusErrorCode::ModelUnavailable,
                     format!(
-                        "Office entry '{name}' uses compression method {method} (DEFLATE requires approving SPDX-clean flate2 + quick-xml crates)"
+                        "Office entry '{name}' uses unsupported compression method {method} (only Stored/0 and DEFLATE/8 are supported)"
                     ),
                     false,
                 ));
             }
-            if uncompressed > limits.max_entry_bytes || local_offset.saturating_add(30) > file_len {
+            if uncompressed > limits.max_entry_bytes
+                || compressed > limits.max_entry_bytes
+                || local_offset.saturating_add(30) > file_len
+            {
                 return Err(NexusError::new(
                     NexusErrorCode::ResourceLimit,
                     format!("Office entry '{name}' exceeds safe read bounds"),
@@ -566,7 +569,32 @@ fn read_stored_zip_entries(
             let mut raw = vec![0u8; compressed as usize];
             file.read_exact(&mut raw)
                 .map_err(|e| NexusError::new(NexusErrorCode::Internal, e.to_string(), false))?;
-            out.push(String::from_utf8_lossy(&raw).into_owned());
+            let decoded = if method == 8 {
+                let mut inflated = Vec::new();
+                let mut decoder = flate2::read::DeflateDecoder::new(&raw[..])
+                    .take(limits.max_entry_bytes.saturating_add(1));
+                decoder.read_to_end(&mut inflated).map_err(|e| {
+                    NexusError::new(
+                        NexusErrorCode::CorruptData,
+                        format!("corrupt DEFLATE stream in Office entry '{name}': {e}"),
+                        false,
+                    )
+                })?;
+                if (inflated.len() as u64) > limits.max_entry_bytes {
+                    return Err(NexusError::new(
+                        NexusErrorCode::ResourceLimit,
+                        format!(
+                            "inflated Office entry '{name}' exceeds {} byte cap (zip-bomb guard)",
+                            limits.max_entry_bytes
+                        ),
+                        false,
+                    ));
+                }
+                inflated
+            } else {
+                raw
+            };
+            out.push(String::from_utf8_lossy(&decoded).into_owned());
         }
         i = next;
     }

@@ -137,16 +137,31 @@ fn stored_office_extractor_reads_docx_xml_and_rejects_deflate_or_zip_slip() {
     assert!(stripped.contains("safe <ok>"));
     assert!(!stripped.contains("root:"));
 
-    // DEFLATE method=8 honestly reports ModelUnavailable
-    let deflate_path = dir.join("compressed.docx");
+    // Corrupt DEFLATE method=8 stream safely reports CorruptData (no panic)
+    let corrupt_deflate_path = dir.join("corrupt_deflate.docx");
     fs::write(
-        &deflate_path,
-        build_single_entry_zip("word/document.xml", xml, 8),
+        &corrupt_deflate_path,
+        build_single_entry_zip("word/document.xml", b"not-valid-deflate", 8),
     )
-    .expect("write deflate docx");
+    .expect("write corrupt deflate docx");
     assert_eq!(
         extractor
-            .extract_office(&deflate_path, DOCX_MIME, &CancelToken::new())
+            .extract_office(&corrupt_deflate_path, DOCX_MIME, &CancelToken::new())
+            .unwrap_err()
+            .code,
+        NexusErrorCode::CorruptData
+    );
+
+    // Unsupported compression method=12 (BZIP2) honestly reports ModelUnavailable
+    let bzip_path = dir.join("bzip.docx");
+    fs::write(
+        &bzip_path,
+        build_single_entry_zip("word/document.xml", xml, 12),
+    )
+    .expect("write bzip docx");
+    assert_eq!(
+        extractor
+            .extract_office(&bzip_path, DOCX_MIME, &CancelToken::new())
             .unwrap_err()
             .code,
         NexusErrorCode::ModelUnavailable

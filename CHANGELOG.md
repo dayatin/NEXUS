@@ -1312,3 +1312,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Updated `docs/TEST_EVIDENCE.md` (`TEST-RS-SNAP-GA04`). Live SQLite page encryption (`DEBT-017`) remains honestly open per `ADR-006`.
 #### Verification
 - `cargo fmt --all -- --check` (`0`), `cargo clippy -p nexus-api --all-targets -- -D warnings` (`0`), `cargo test -p nexus-api --test encrypted_snapshot_api` (`1/1` passed, `0.66s`).
+
+
+### Pre-GA Hardening Wave — `GA-05` (Pure-Rust DEFLATE Office Support via `flate2`) (2026-12-22)
+#### Added / Fixed
+- Added approved pure-Rust `flate2 = { version = "1", default-features = false, features = ["rust_backend"] }` (`flate2 v1.1.11` + `simd-adler32 v0.3.10`, reusing existing `miniz_oxide v0.9.1`, MIT/Apache-2.0, zero C deps, zero `unsafe` in core crates) to workspace `Cargo.toml`, `crates/nexus-documents/Cargo.toml`, and `crates/nexus-editor/Cargo.toml`.
+- `crates/nexus-documents/src/adapters.rs`: Added bounded DEFLATE (method-8) inflation (`take(limits.max_entry_bytes + 1)`) returning `ResourceLimit` on zip-bomb overflow, `CorruptData` on malformed streams, and honest `ModelUnavailable` only on unsupported compression methods (`!= 0 && != 8`).
+- `crates/nexus-editor/src/stored_office.rs`: Added DEFLATE (method-8) inflate/re-deflate round-trip editing preserving untouched sibling entries (original method, CRC-32, compressed/uncompressed sizes) and computing IEEE CRC-32 over uncompressed edited XML; added `build_deflated_zip_from_parts` test helper.
+- Updated `crates/nexus-documents/tests/adapters_integration.rs` and `crates/nexus-editor/tests/stored_office_integration.rs` to test real DEFLATE extraction/editing, corrupt DEFLATE handling, and unsupported method-12 refusal.
+- Updated `docs/TEST_EVIDENCE.md` (`TEST-RS-DEFLATE-GA05`).
+#### Verification
+- `cargo fmt --all -- --check` (`0`), `cargo clippy -p nexus-documents -p nexus-editor --all-targets -- -D warnings` (`0`), `cargo test -p nexus-documents -p nexus-editor` (`30/30` passed across `11` harnesses), `cargo deny check` (`advisories ok, bans ok, licenses ok, sources ok`, exit `0`).
