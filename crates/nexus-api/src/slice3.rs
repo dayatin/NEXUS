@@ -10,6 +10,7 @@ use nexus_editor::recovery::{discard_recovery, load_recovery, recover_session, w
 use nexus_editor::session::{
     DEFAULT_MAX_SESSION_BYTES, DEFAULT_MAX_UNDO_HISTORY, EditSession, EditSessionState,
 };
+use nexus_editor::{CsvDocument, LineEnding, TextDocument};
 use nexus_kernel::{FileId, NexusError, NexusErrorCode, NexusResult};
 use nexus_knowledge::{KnowledgeGraph, RecommendationReason};
 use nexus_storage::analytics::CleanupKind;
@@ -177,6 +178,36 @@ pub struct RecoveryResultDto {
     pub session: EditSessionDto,
     /// True when the original file on disk changed or vanished since autosave open.
     pub external_changed_since_open: bool,
+}
+
+/// Detected formatting metadata for an active UTF-8 text/Markdown edit session (`S6-P6.2-01`).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TextMetaDto {
+    /// True when the buffer starts with a UTF-8 BOM (`\xEF\xBB\xBF`).
+    pub has_utf8_bom: bool,
+    /// Detected line-ending convention (`lf`, `crlf`, or `mixed`).
+    pub line_ending: String,
+    /// True when the buffer ends with a trailing newline sequence.
+    pub trailing_newline: bool,
+    /// Parsed line count.
+    pub line_count: usize,
+}
+
+/// Bounded tabular inspection snapshot for CSV/TSV edit sessions (`S6-P6.2-01`).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TabularPreviewDto {
+    /// Active field delimiter (`","`, `"\t"`, etc.).
+    pub delimiter: String,
+    /// True when the buffer starts with a UTF-8 BOM.
+    pub has_utf8_bom: bool,
+    /// Detected line-ending convention (`lf`, `crlf`, or `mixed`).
+    pub line_ending: String,
+    /// Total parsed row count (may exceed `rows.len()` when capped by `max_rows`).
+    pub row_count: usize,
+    /// Parsed rows up to `max_rows` (leading zeros preserved as exact strings).
+    pub rows: Vec<Vec<String>>,
+    /// `(row, col)` coordinates of cells starting with formula-injection triggers.
+    pub formula_risk_cells: Vec<(usize, usize)>,
 }
 
 /// Honest sync configuration & relay status (never claims connected when unconfigured!).
@@ -695,6 +726,94 @@ impl EngineSession {
         discard_recovery(recovery_dir, session_id)
     }
 
+    /// Inspect BOM, line-ending, and line-count metadata of an active text/Markdown session (`S6-P6.2-01`).
+    pub fn inspect_text_session(&self, session_id: &str) -> NexusResult<TextMetaDto> {
+        let session = self.edit_sessions.get(session_id).ok_or_else(|| {
+            NexusError::new(
+                NexusErrorCode::NotFound,
+                format!("edit session not found: '{session_id}'"),
+                false,
+            )
+        })?;
+        let doc = TextDocument::parse(session.buffer())?;
+        let meta = doc.meta();
+        Ok(TextMetaDto {
+            has_utf8_bom: meta.has_utf8_bom,
+            line_ending: line_ending_wire(meta.line_ending).to_owned(),
+            trailing_newline: meta.trailing_newline,
+            line_count: doc.lines().len(),
+        })
+    }
+
+    /// Replace or prepend YAML frontmatter in an active Markdown session preserving BOM/CRLF (`S6-P6.2-01`).
+    pub fn set_markdown_frontmatter(
+        &mut self,
+        session_id: &str,
+        yaml_body: &str,
+    ) -> NexusResult<EditSessionDto> {
+        let session = self.edit_sessions.get_mut(session_id).ok_or_else(|| {
+            NexusError::new(
+                NexusErrorCode::NotFound,
+                format!("edit session not found: '{session_id}'"),
+                false,
+            )
+        })?;
+        let mut doc = TextDocument::parse(session.buffer())?;
+        doc.set_markdown_frontmatter(yaml_body);
+        doc.apply_to_session(session);
+        session_to_dto(session)
+    }
+
+    /// Parse and inspect an active CSV/TSV session with bounded row output and formula-risk detection (`S6-P6.2-01`).
+    pub fn inspect_tabular_session(
+        &self,
+        session_id: &str,
+        delimiter: char,
+        max_rows: usize,
+    ) -> NexusResult<TabularPreviewDto> {
+        let session = self.edit_sessions.get(session_id).ok_or_else(|| {
+            NexusError::new(
+                NexusErrorCode::NotFound,
+                format!("edit session not found: '{session_id}'"),
+                false,
+            )
+        })?;
+        let doc = CsvDocument::parse(session.buffer(), delimiter)?;
+        let row_cap = max_rows.clamp(1, 500);
+        let formula_risk_cells = doc.formula_injection_cells();
+        Ok(TabularPreviewDto {
+            delimiter: delimiter.to_string(),
+            has_utf8_bom: doc.has_utf8_bom(),
+            line_ending: line_ending_wire(doc.line_ending()).to_owned(),
+            row_count: doc.rows().len(),
+            rows: doc.rows().iter().take(row_cap).cloned().collect(),
+            formula_risk_cells,
+        })
+    }
+
+    /// Update a single CSV/TSV cell inside an active edit session without numeric coercion (`S6-P6.2-01`).
+    pub fn update_tabular_cell(
+        &mut self,
+        session_id: &str,
+        delimiter: char,
+        row: usize,
+        col: usize,
+        value: &str,
+        neutralize_formulas: bool,
+    ) -> NexusResult<EditSessionDto> {
+        let session = self.edit_sessions.get_mut(session_id).ok_or_else(|| {
+            NexusError::new(
+                NexusErrorCode::NotFound,
+                format!("edit session not found: '{session_id}'"),
+                false,
+            )
+        })?;
+        let mut doc = CsvDocument::parse(session.buffer(), delimiter)?;
+        doc.set_cell(row, col, value)?;
+        doc.apply_to_session(session, neutralize_formulas);
+        session_to_dto(session)
+    }
+
     /// Return honest sync status (no fake relay connection!).
     pub fn sync_status(&self) -> SyncStatusDto {
         SyncStatusDto {
@@ -770,6 +889,14 @@ fn truncate_utf8_bytes(s: &str, max_bytes: usize) -> &str {
         end = next;
     }
     &s[..end]
+}
+
+fn line_ending_wire(le: LineEnding) -> &'static str {
+    match le {
+        LineEnding::Lf => "lf",
+        LineEnding::CrLf => "crlf",
+        LineEnding::Mixed => "mixed",
+    }
 }
 
 fn format_reason(reason: RecommendationReason) -> String {

@@ -91,8 +91,8 @@ Master recovery & production roadmap (**Stages 0–11**) plus preserved historic
 | Phase | Subphase | Scope / Deliverable | Depends On | Owner | Status |
 |---|---|---|---|---|---|
 | P6.1 | `S6-P6.1-01` | Edit sessions, autosave, undo/redo, crash recovery & external-change conflict detection wired to UI | Stage 5 | Document Editing + Flutter UI | `VALIDATED` *(Phase `P6.1` closed with user approval; `nexus-api` autosave/recovery/conflict copy + `NexusEditorsView`; `21/21` Rust + `29/29` Flutter + Web OK)* |
-| P6.2 | `S6-P6.2-01` | TXT, Markdown, CSV & TSV editing with golden round-trip verification | `S6-P6.1-01` | Document Editing | `IN_PROGRESS` *(approved — `nexus-api` format-aware MD/CSV/TSV helpers + `EngineSession` golden round-trips)* |
-| P6.2 | `S6-P6.2-02` | PDF, DOCX, ODT & XLSX editing backends with honest fidelity tiers & round-trip tests | `S6-P6.2-01` | Document Editing | `NOT_STARTED` |
+| P6.2 | `S6-P6.2-01` | TXT, Markdown, CSV & TSV editing with golden round-trip verification | `S6-P6.1-01` | Document Editing | `VALIDATED` *(user approved; `inspect_text_session`, `set_markdown_frontmatter`, `inspect_tabular_session`, `update_tabular_cell` + `engine_editors_roundtrip.rs`; `22/22` Rust OK)* |
+| P6.2 | `S6-P6.2-02` | PDF, DOCX, ODT & XLSX editing backends with honest fidelity tiers & round-trip tests | `S6-P6.2-01` | Document Editing | `IN_PROGRESS` *(approved — `StoredOfficeEditor`, honest fidelity report, security tests)* |
 | P6.3 | `S6-P6.3-01` | Non-destructive image, audio & video editing, export & conversion (codec/licensing `NFR-LIC-01` gate) | `S6-P6.1-01` | Media + Security | `NOT_STARTED` |
 | P6.4 | `S6-P6.4-01` | Connect editors to browsing/previews, save/recovery UI, responsive split panes, format tests & limitations | `S6-P6.2-02`, `S6-P6.3-01` | Flutter UI + QA | `NOT_STARTED` |
 

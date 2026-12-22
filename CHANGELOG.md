@@ -1030,3 +1030,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `flutter analyze` (`No issues found!`, `3.6s`), `flutter test` (`29/29` passed, `12s`), `flutter build web --release` (`Built build\web`, `40.7s`, Wasm dry run OK).
 #### Validated
 - **`S6-P6.1-01`** marked `VALIDATED` and **Phase `P6.1` (`1/1`) closed** with explicit user approval (`cargo fmt --check`, `clippy -D warnings`, `cargo test -p nexus-editor -p nexus-api` `21/21`, `flutter analyze` 0, `flutter test` `29/29`, `flutter build web --release` exit `0`).
+
+
+### Recovery Roadmap v2 — Stage 6 / `S6-P6.2-01` (2026-12-22)
+#### Added
+- `crates/nexus-api/src/slice3.rs` & `lib.rs` (zero new deps, `unsafe_code = "forbid"`):
+  - Added `TextMetaDto`, `TabularPreviewDto`, `EngineSession::inspect_text_session()`, `set_markdown_frontmatter()`, `inspect_tabular_session()` (row cap `1..=500` + formula-injection risk cell coordinates), and `update_tabular_cell()` (zero numeric coercion, undo/redo/recovery compatible).
+- `crates/nexus-api/tests/engine_editors_roundtrip.rs`: End-to-end `EngineSession` golden round-trip suite verifying UTF-8 BOM, CRLF/LF, trailing newline, NFC/NFD preservation, Markdown frontmatter undo/redo, quoted multiline CSV with embedded quotes/leading zeros/formula neutralization, TSV tab delimiter preservation, and `EC-08` binary-spoof rejection at `open_edit_session`.
+- Updated `ROADMAP.md`, `TODO.md`, `docs/PROJECT_STATUS.md`, and `docs/TEST_EVIDENCE.md` (`S6-P6.2-01` → `IMPLEMENTED`, awaiting sign-off).
+#### Verification
+- `cargo fmt --all -- --check` (`0`), `cargo clippy -p nexus-editor -p nexus-api --all-targets -- -D warnings` (`0`, `0.93s`), `cargo test -p nexus-editor -p nexus-api` (`22/22` passed, `0`).
+#### Validated
+- **`S6-P6.2-01`** marked `VALIDATED` with explicit user approval (`cargo fmt --check`, `clippy -D warnings`, `cargo test -p nexus-editor -p nexus-api` `22/22`).

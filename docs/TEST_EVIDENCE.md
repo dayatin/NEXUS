@@ -109,3 +109,6 @@
 | `TEST-FL-ANALYZE-S6P6101` | `S6-P6.1-01` | `flutter analyze` | **`No issues found!`** | `0` | `3.6s` | 2026-12-22 | Clean after deduplicating `FormatSupportDto`/`EditSessionDto` |
 | `TEST-FL-TEST-S6P6101` | `S6-P6.1-01` | `flutter test` | **`29/29` passed** | `0` | `12s` | 2026-12-22 | Added `Editors` open/edit/undo/redo/conflict/conflict-copy/PDF-refusal test |
 | `TEST-FL-WEB-S6P6101` | `S6-P6.1-01` | `flutter build web --release` | **Built `build\web`** (Wasm dry run OK) | `0` | `40.7s` | 2026-12-22 | Zero `dart:ffi` contamination |
+| `TEST-RS-FMT-S6P6201` | `S6-P6.2-01` | `cargo fmt --all -- --check` | Pass | `0` | — | 2026-12-22 | Clean formatting |
+| `TEST-RS-CLIPPY-S6P6201` | `S6-P6.2-01` | `cargo clippy -p nexus-editor -p nexus-api --all-targets -- -D warnings` | Pass | `0` | `0.93s` | 2026-12-22 | Zero warnings; `unsafe_code = "forbid"` preserved |
+| `TEST-RS-TEST-S6P6201` | `S6-P6.2-01` | `cargo test -p nexus-editor -p nexus-api` | **`22/22` passed** (`15` editor + `7` api) | `0` | `3.53s` build + `1.34s` run | 2026-12-22 | End-to-end BOM/CRLF/NFC+NFD/MD frontmatter/quoted multiline CSV/leading zeros/formula neutralization/TSV/EC-08 |
