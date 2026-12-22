@@ -1,0 +1,115 @@
+//! Integration tests for `nexus-api` `EngineSession` Slice 2 (`S2-P2.2-02`).
+
+use nexus_api::{CollectionDto, EngineSession, SearchRequestDto};
+use nexus_domain::CollectionKind;
+use nexus_kernel::NexusErrorCode;
+use nexus_storage::collections::SmartCollectionRule;
+use std::fs;
+use std::path::PathBuf;
+use std::time::{SystemTime, UNIX_EPOCH};
+
+fn temp_dir(tag: &str) -> PathBuf {
+    let nanos = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .expect("clock")
+        .as_nanos();
+    let dir = std::env::temp_dir().join(format!("nexus-api-{tag}-{nanos}"));
+    fs::create_dir_all(&dir).expect("mkdir");
+    dir
+}
+
+#[test]
+fn engine_slice2_search_tags_collections_duplicates_and_previews() {
+    let base = temp_dir("slice2");
+    let root = base.join("library");
+    fs::create_dir_all(&root).expect("mkdir");
+    fs::write(root.join("alpha_report.md"), "# Quarterly\nNexus summary").expect("write md");
+    fs::write(root.join("dup_a.txt"), "identical-bytes-payload").expect("write dup_a");
+    fs::write(root.join("dup_b.txt"), "identical-bytes-payload").expect("write dup_b");
+    fs::write(root.join("scan.pdf"), b"%PDF-1.4 mock").expect("write pdf");
+
+    let mut engine = EngineSession::open_in_memory().expect("open engine");
+    engine.open_search_in_ram().expect("open search");
+    engine.add_root("r1", "Library", &root).expect("add root");
+    let rep = engine.index_root("r1", true, None).expect("index");
+    assert_eq!(rep.indexed, 4);
+
+    // Sync outbox -> Tantivy search + exact path lookup
+    let synced = engine.sync_search_outbox(50).expect("sync outbox");
+    assert_eq!(synced.upserted, 4);
+    assert_eq!(engine.search_doc_count().expect("doc count"), 4);
+
+    let exact = engine
+        .exact_path_lookup("alpha_report.md")
+        .expect("exact")
+        .expect("found");
+    let hits = engine
+        .search_files(&SearchRequestDto {
+            text: "alpha".to_owned(),
+            ext: Some("md".to_owned()),
+            limit: 10,
+            ..SearchRequestDto::default()
+        })
+        .expect("search");
+    assert_eq!(hits.len(), 1);
+    assert_eq!(hits[0].file_id, exact);
+
+    // Tags + collections + smart collection
+    engine.add_tag("finance", Some("teal")).expect("add tag");
+    engine.attach_tag(exact, "finance").expect("attach");
+    assert_eq!(
+        engine.list_tags_for_file(exact).expect("tags"),
+        vec!["finance".to_owned()]
+    );
+    assert!(engine.detach_tag(exact, "finance").expect("detach"));
+    assert!(engine.list_tags_for_file(exact).expect("tags").is_empty());
+
+    engine
+        .create_collection(&CollectionDto {
+            id: "c-md".to_owned(),
+            name: "Markdown".to_owned(),
+            kind: CollectionKind::Smart,
+            rule_json: Some(r#"{"ext":"md"}"#.to_owned()),
+            created_at_ms: 0,
+        })
+        .expect("create col");
+    assert!(engine.get_collection("c-md").expect("get col").is_some());
+    let matched = engine
+        .eval_smart_collection(
+            &SmartCollectionRule {
+                ext: Some("md".to_owned()),
+                ..SmartCollectionRule::default()
+            },
+            20,
+        )
+        .expect("eval smart");
+    assert_eq!(matched.len(), 1);
+
+    // Exact SHA-256 duplicates
+    let dupes = engine.find_duplicates().expect("dupes");
+    assert_eq!(dupes.len(), 1);
+    assert_eq!(dupes[0].files.len(), 2);
+    assert_eq!(dupes[0].reclaimable_bytes, 23);
+
+    // Rebuild parity
+    assert_eq!(engine.rebuild_search_index().expect("rebuild"), 4);
+
+    // Text preview succeeds with untrusted=true; binary PDF fails honestly!
+    let preview = engine
+        .extract_text_preview(exact, 64 * 1024)
+        .expect("preview");
+    assert!(preview.untrusted);
+    assert_eq!(preview.headings, vec!["Quarterly".to_owned()]);
+    assert!(!preview.chunks.is_empty());
+
+    let pdf_id = engine
+        .exact_path_lookup("scan.pdf")
+        .expect("pdf lookup")
+        .expect("pdf id");
+    let err = engine
+        .extract_text_preview(pdf_id, 64 * 1024)
+        .expect_err("pdf unavailable honestly");
+    assert_eq!(err.code, NexusErrorCode::ModelUnavailable);
+
+    let _ = fs::remove_dir_all(&base);
+}
