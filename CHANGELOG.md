@@ -1323,3 +1323,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Updated `docs/TEST_EVIDENCE.md` (`TEST-RS-DEFLATE-GA05`).
 #### Verification
 - `cargo fmt --all -- --check` (`0`), `cargo clippy -p nexus-documents -p nexus-editor --all-targets -- -D warnings` (`0`), `cargo test -p nexus-documents -p nexus-editor` (`30/30` passed across `11` harnesses), `cargo deny check` (`advisories ok, bans ok, licenses ok, sources ok`, exit `0`).
+
+
+### Pre-GA Hardening Wave — `GA-06` (Native MSVC `nexus_frb_glue.dll` & First Local Windows Release Build) (2026-12-22)
+#### Added / Fixed
+- Installed local Windows toolchains via `winget` (`ENV-02` resolved): Visual Studio Build Tools 2022 (`17.14.47`, C++ workload), GitHub CLI (`2.108.0`), Inno Setup 6 (`6.7.3`), Tesseract OCR (`5.4.0.20240606`), and Poppler (`26.09.0-0` / `pdftotext`).
+- Built native MSVC `--release` **`nexus_frb_glue.dll`** (`9,924,096` bytes / `9.46 MB`, `3m50s`, `0` errors) via `cargo +stable-x86_64-pc-windows-msvc rustc --release -p nexus-frb-glue --lib --crate-type cdylib`; `dumpbin /EXPORTS` verified exported FRB `2.13.0` wire symbols (`frb_get_rust_content_hash`, `frb_init_frb_dart_api_dl`, `frb_pde_ffi_dispatcher_*`, `frbgen_nexus_app_wire__crate__api__*`).
+- Ran first local `flutter build windows --release` (`82.2s`, `nexus_app.exe` `90,624` B, `data\app.so` `6,063,024` B, `flutter_windows.dll` `18,511,360` B, full Release VC++ CRT DLLs, zero `*D.dll` debug libs).
+- Bundled `nexus_frb_glue.dll` beside `nexus_app.exe` and verified live process launch (`ALIVE=True`, `RAM_MB=94.4`, `LOADED_GLUE=nexus_frb_glue.dll`).
+- Updated `.github/workflows/build-matrix.yml` to compile, bundle, and fail-fast verify `nexus_frb_glue.dll` on Windows Release builds.
+- Note: `crates/nexus-frb-glue/Cargo.toml` intentionally retains `crate-type = ["rlib"]` for MinGW `cargo test` compatibility; MSVC `--crate-type cdylib` emits the DLL cleanly.
+- Updated `docs/TEST_EVIDENCE.md` (`TEST-WIN-CDYLIB-GA06`). **`DEBT-007` and `ENV-02` resolved on Windows x64 Release.**
+- **Cross-OS CI Fix (`nexus-filesystem/src/path_guard.rs`):** Removed `#[cfg(windows)]` gate on `raw.contains(':')` so Windows Alternate Data Stream / colon segments (`safe.txt:hidden_stream`) are rejected consistently on Linux/macOS CI too (`nexus-filesystem` `10/10`, `security_attack_suite` `4/4`, `clippy -D warnings` exit `0`).

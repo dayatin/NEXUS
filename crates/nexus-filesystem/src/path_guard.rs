@@ -76,7 +76,7 @@ pub fn validate_relative_path(rel: &str) -> NexusResult<Vec<String>> {
                 false,
             ));
         }
-        #[cfg(windows)]
+        // Reject colons / Windows alternate data streams on every platform for safe cross-OS sync.
         if raw.contains(':') {
             return Err(NexusError::new(
                 NexusErrorCode::InvalidArgument,

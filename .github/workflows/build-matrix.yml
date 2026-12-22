@@ -164,6 +164,10 @@ jobs:
           flutter pub get
           flutter analyze 2>&1 | tee ../../out/meta/logs/flutter-analyze.log
           flutter test 2>&1 | tee ../../out/meta/logs/flutter-test.log
+          if [ "${{ matrix.platform }}" = "windows" ] && [ "${{ inputs.build_type }}" = "release" ]; then
+            echo "=== Building native MSVC nexus_frb_glue.dll (cdylib) ==="
+            cargo rustc --manifest-path ../../Cargo.toml --release -p nexus-frb-glue --lib --crate-type cdylib 2>&1 | tee ../../out/meta/logs/rust-cdylib.log
+          fi
           BT="--${{ inputs.build_type }}"
           case "${{ matrix.platform }}" in
             windows)
@@ -312,6 +316,13 @@ jobs:
           Get-ChildItem -Path $winDir | Where-Object { $_.Extension -ne ".pdb" } | ForEach-Object {
             Copy-Item -LiteralPath $_.FullName -Destination (Join-Path "out/app" $_.Name) -Recurse -Force
           }
+          if ("${{ inputs.build_type }}" -eq "release") {
+            $glueDll = "target/release/nexus_frb_glue.dll"
+            if (-not (Test-Path -LiteralPath $glueDll)) {
+              throw "Missing built native bridge library: $glueDll"
+            }
+            Copy-Item -LiteralPath $glueDll -Destination "out/app/nexus_frb_glue.dll" -Force
+          }
 
           # Fail-fast layout verification so neither the portable zip nor installer can ship broken.
           $requiredPaths = @(
@@ -323,6 +334,7 @@ jobs:
           if ("${{ inputs.build_type }}" -eq "release") {
             $requiredPaths += @(
               "out/app/data/app.so",
+              "out/app/nexus_frb_glue.dll",
               "out/app/vcruntime140.dll",
               "out/app/vcruntime140_1.dll",
               "out/app/msvcp140.dll"
