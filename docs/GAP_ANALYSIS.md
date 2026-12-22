@@ -45,3 +45,19 @@ The **core recovery gap is NOT rewriting the architecture** — it is **connecti
 4. **Stage 4–5:** Search (`BUG-008/009`), previews, SPDX-clean native PDF/Office/OCR/media/STT/embedding/LLM backends (`BUG-003`, `OQ-08`), persistent consent (`DEBT-018`), AI Workspace & KG UI.
 5. **Stage 6–8:** Unified editors UI, org/storage/workflows UI, SQLite encryption (`DEBT-017`), OS keystores, self-hosted E2E relay (`DEBT-020`).
 6. **Stage 9–11:** Cross-platform runtime validation, UX/a11y/l10n, real benchmarks/fuzzing/E2E, signing & production release.
+
+
+---
+
+## 4. Stage 11 Recovery Resolution Update (`S11-P11.2-01`, 2026-12-22 — Historical Stage 0 Snapshot Above Preserved)
+
+- **Resolved across Stages 1–10:**
+  - `BUG-001` / `BUG-002` / `BUG-005` / `BUG-006`: `nexus-api` expanded to full `EngineSession` (`engine.rs`, `slice2.rs`, `slice3.rs`), `RustBridgeEngineRepository` wired with honest fallbacks, `FileRef.contentHash` fixed, and **`16/16` Flutter views** exhaustively wired (`_buildPlannedView` removed).
+  - `BUG-007` / `BUG-008` / `BUG-009` / `BUG-010`: OS volume detection, pagination, safe ops/undo, Tantivy `text_excerpt` preservation, snippets/facets/offset/cancel, `notify` `WatchHealth` propagation, and 1-to-1 SHA-256 rename reconciliation.
+  - `DEBT-001` / `002` / `003` / `006` / `011` / `013` / `018`: Version parity (`0.1.0` / `0.1.0+1`), `.gitattributes`, `*.nxrs`, pinned Rust `1.99.1`, cached `cargo-deny`/`audit`, SQLite-persisted `consent_grants`, and clean `README`/`PROJECT_STATUS` sync.
+  - Local `DiskRelay` (zero-knowledge opaque `NXE1`/`NXM1` blobs), `VaultEnvelope` rotation/revocation, `StoredOfficeEditor` (method-0 `.docx`/`.odt`/`.xlsx`), pure-safe `wav_pcm.rs`, and `EC-16` workflow dry-run firewall implemented and tested.
+- **Still Open Pre-GA (see [S11_RELEASE_READINESS.md](release/S11_RELEASE_READINESS.md)):**
+  - `DEBT-007` (FRB `2.13.0` codegen refresh & MSVC `cdylib` symbol export linking for newer Stage 3–9 endpoints)
+  - `BUG-003` / `ENV-05` (native PDF, DEFLATE Office, OCR, STT, local LLM/embedder, video transcode backends)
+  - `DEBT-017` (SQLite encryption at rest), `DEBT-020` (WAN TLS/QUIC sync relay server + WASM plugin sandbox)
+  - `ENV-02`/`ENV-03`/`ENV-04` (local MSVC/Android SDKs, unverified live GH Actions runs), `SEC-003` (tag-pinned Actions), code signing/notarization, and `release.yml` double-archiving ([S11_DISTRIBUTION_AUDIT.md](release/S11_DISTRIBUTION_AUDIT.md)).

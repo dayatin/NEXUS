@@ -69,3 +69,17 @@
 | `NFR-A11Y-01` | Shell RTL & 200% text-scale tests pass; full WCAG AA audit pending | `IMPLEMENTED` | `S9-P9.2-02` |
 | `NFR-I18N-01` | Unicode paths/search tested in Rust/Dart; no ARB `l10n` | `IMPLEMENTED` | `S9-P9.2-02` |
 | `NFR-LIC-01` | Apache-2.0, `cargo deny check` exit `0`, 210 3rd-party SPDX clean | `PASSED` *(baseline)* | `S11-P11.1-01` |
+
+
+---
+
+## 3. Stage 11 Recovery Traceability Delta (`S11-P11.2-01`, 2026-12-22 — Historical Stage 0 Table Above Preserved)
+
+- **Upgraded to `VALIDATED` (pure-Rust engine + connected UI/widget/Web tests; see [STAGE10_ACCEPTANCE_REPORT.md](STAGE10_ACCEPTANCE_REPORT.md) & [TEST_EVIDENCE.md](TEST_EVIDENCE.md)):**
+  - `FR-UI-01`, `FR-UI-02`, `FR-UI-03` (`16/16` live-wired views; Light/Dark/RTL/200% scale matrix in `S9-P9.2-02`)
+  - `FR-ARCH-03`, `FR-ARCH-04`, `FR-FM-01`..`06`, `FR-SRCH-01`, `FR-SRCH-02` (`e2e_acceptance.rs` + `search_bench`)
+  - `FR-AI-03`, `FR-AI-05`, `FR-AI-06`, `FR-AI-07` (`DEBT-018` SQLite `consent_grants`, `security_attack_suite.rs`, `KG` ingestion + approval-gated tag plan)
+  - `FR-ED-01`, `FR-ED-03` (UTF-8 text/MD/CSV/TSV, stored method-0 Office, PCM16 WAV non-destructive export, `NXRS` recovery & `EC-11` conflict copies)
+  - `FR-STOR-01`, `FR-STOR-02`, `FR-WF-01` (dry-run storage breakdowns, cleanup filters, `EC-16` workflow firewall)
+- **Remains `BLOCKED` / `PARTIAL` pending native/infra blockers:**
+  - `FR-ARCH-02` (native `cdylib` refresh `DEBT-007`), `FR-CI-01`..`06` & `FR-AI-02` (`BUG-003`/`ENV-05`), `FR-PRIV-01` (`DEBT-017`), `FR-SYNC-02` (`DEBT-020` WAN relay), `FR-OPS-03` (`ENV-04`), `FR-OPS-04` (unsigned CI, `S11_DISTRIBUTION_AUDIT.md`).

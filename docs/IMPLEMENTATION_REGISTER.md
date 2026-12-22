@@ -44,3 +44,13 @@
 - `S0-P0.3-01`..`02`: `VALIDATED`
 - `S0-P0.3-03`: `IMPLEMENTED` *(awaiting approval)*
 - `S0-P0.3-04`..`S11-P11.2-01`: `NOT_STARTED` / `READY` *(see [ROADMAP.md](../ROADMAP.md))*
+
+
+---
+
+## 4. Stage 11 Live Codebase Snapshot (`S11-P11.2-01`, 2026-12-22 — Historical Stage 0 Table Above Preserved)
+
+- **Git:** `110` commits on `main` (`HEAD = c2b2bfa` prior to `S11-P11.2-01`).
+- **Rust workspace (`21` crates, `Apache-2.0`, `0.1.0`):** `130` `.rs` files, **`29,805` LOC** (`20` core crates `unsafe_code = "forbid"`, **`CORE_UNSAFE_HITS=0`**; `126/126` workspace tests in `S10-P10.1-01` + Stage 10 `malformed_inputs_stress` `1/1`, `security_attack_suite` `4/4`, `e2e_acceptance` `1/1`).
+- **Flutter client (`apps/nexus_app`, `0.1.0+1`):** `24` `lib/` `.dart` files (**`10,368` LOC**), `11` `test/` `.dart` files (**`2,475` LOC**), **`16/16` views exhaustively wired** (`42/42` tests + `build web --release` green in `S9-P9.2-02`).
+- **Subphases `S0-P0.1-01` through `S11-P11.2-01`:** **`VALIDATED`** (Master Recovery Roadmap Stages 0–11 closed; see [ROADMAP.md](../ROADMAP.md); **NO tag/release published**).

@@ -1,7 +1,7 @@
 # NEXUS — Project Status Snapshot
 
-**Updated:** 2026-12-22 (`S0-P0.3-05`) · **HEAD:** `6073bae` (`origin/main`) · **License:** Apache-2.0 (`OQ-07` resolved)  
-**Overall Honest Product Status:** `IN_PROGRESS` *(**Stage 0 `VALIDATED` (21/21)**; entering Stage 1 `S1-P1.1-01`; **NOT production-ready**, **NOT released**)*
+**Updated:** 2026-12-22 (`S11-P11.2-01`) · **HEAD:** `c2b2bfa` (`110` commits on `main`) · **License:** Apache-2.0 (`OQ-07` resolved)  
+**Overall Honest Product Status:** **`NO-GO` for GA Production Release** *(Master Recovery Roadmap Stages 0–11 **`VALIDATED` & CLOSED**; **unsigned CI only, NO tag/release published** — see [S11_RELEASE_READINESS.md](release/S11_RELEASE_READINESS.md))*
 
 ---
 
@@ -20,15 +20,15 @@
 | **8** | Security, Privacy and Sync | `VALIDATED` | `P8.1` **`1/1`** · `P8.2` **`2/2`** — **CLOSED** *(SQLite crypto `DEBT-017`, WAN TLS `DEBT-020` tracked)* |
 | **9** | Cross-Platform and UX | `VALIDATED` | `P9.1` **`2/2`** · `P9.2` **`2/2`** — **CLOSED** *(16/16 live views; ARB & drag/drop deferred)* |
 | **10** | Quality and Acceptance | `VALIDATED` | `P10.1` **`1/1`** · `P10.2` **`2/2`** · `P10.3` **`1/1`** — **CLOSED** *(open native/security debt carried to Stage 11)* |
-| **11** | Production Release | `IN_PROGRESS` | `P11.1` **`1/1`** · `S11-P11.2-01` `IN_PROGRESS` *(no tagging/publishing)* |
+| **11** | Production Release | `VALIDATED` | `P11.1` **`1/1`** · `P11.2` **`1/1`** — **CLOSED** *(NO-GO for GA; NO tag/publish)* |
 
 ---
 
-## 2. Live Quality & Health Snapshot
-- **Rust Workspace (`21` crates, `15,791` LOC):** `fmt` OK · `clippy -D warnings` OK · **`81/81` tests** (`62` harnesses) · Layer 0 `wasm32` OK · `cargo deny` exit `0` · **`cargo audit` `0` CVEs** (`231` deps vs `1,673` advisories) · `0` `unsafe` blocks · `0` `TODO`/`FIXME`/`dead_code`.
-- **Flutter Client (`12` `lib/` files, `1,738` LOC):** `analyze` `0` issues · **`13/13` tests** · `build web --release` OK (Wasm dry run OK) · `0` fake/mock data.
-- **Open Defects:** `33` unique (`2` Critical, `7` High, `14` Medium, `8` Low, `2` Info) — see [GAP_ANALYSIS.md](GAP_ANALYSIS.md).
+## 2. Live Quality & Health Snapshot (`S11-P11.2-01`)
+- **Rust Workspace (`21` crates, `130` `.rs` files, `29,805` LOC):** `fmt` OK · `clippy -D warnings` OK · **`126/126` workspace tests** (`78` harnesses, `S10-P10.1-01`) + Stage 10 `malformed_inputs_stress` (`1/1`), `security_attack_suite` (`4/4`), `e2e_acceptance` (`1/1`) · `cargo deny` exit `0` · **`cargo audit` `0` CVEs** (`278` deps vs `1,683` advisories) · **`CORE_UNSAFE_HITS=0`** across 20 core crates.
+- **Flutter Client (`24` `lib/` files, `10,368` LOC; `11` `test/` files, `2,475` LOC):** `16/16` views live-wired · `analyze` `0` issues · **`42/42` tests** · `build web --release` OK (`S9-P9.2-02`, not re-run in Stage 11).
+- **Open Pre-GA Blockers:** `DEBT-007` (FRB native `cdylib` refresh), `DEBT-017` (SQLite at-rest encryption), `DEBT-020` (WAN TLS sync relay & WASM sandbox), `BUG-003`/`ENV-05` (native PDF/DEFLATE-Office/OCR/STT/LLM/video backends), `ENV-02`/`ENV-03`/`ENV-04`, `SEC-003`, code signing/notarization, and `release.yml` double-archiving (`S11_DISTRIBUTION_AUDIT.md`).
 - **Master Registers (`6/6` present):** [PROJECT_STATUS.md](PROJECT_STATUS.md) · [GAP_ANALYSIS.md](GAP_ANALYSIS.md) · [REQUIREMENT_TRACEABILITY.md](REQUIREMENT_TRACEABILITY.md) · [IMPLEMENTATION_REGISTER.md](IMPLEMENTATION_REGISTER.md) · [TEST_EVIDENCE.md](TEST_EVIDENCE.md) · [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md).
 
 ## 3. Immediate Next Step
-- Close `S0-P0.3-05` and execute **`S0-P0.3-06`** (final subphase of **Stage 0**): recovery roadmap, effort estimates, token ceilings, and Stage 0 exit gate criteria.
+- **Master Recovery Roadmap v2 (Stages 0–11) is closed.** Next work requires explicit prioritization from the pre-GA checklist in [S11_RELEASE_READINESS.md](release/S11_RELEASE_READINESS.md) (recommended #1: `DEBT-007` FRB `cdylib` refresh, then `release.yml` double-archiving fix + `SEC-003` SHA pinning, then `DEBT-017`/`DEBT-020`/`BUG-003`).

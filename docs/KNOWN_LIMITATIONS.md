@@ -52,3 +52,20 @@
 - `release.yml` has no signing secrets, no CI/security gate, and no `concurrency` guard (`DEBT-014`).
 - `cargo-llvm-cov` coverage and history-wide secret scanning (`gitleaks`/`trufflehog`) have not been run yet.
 - `apps/nexus_app/pubspec.yaml` (`1.0.0+1`) drifts from `Cargo.toml`/`nexus.iss` (`0.1.0`) (`DEBT-001`).
+
+
+---
+
+## 6. Stage 11 Current Status Delta (`S11-P11.2-01`, 2026-12-22 — Historical Stage 0 Snapshot Above Preserved)
+
+The following items from §§1–5 above were **resolved** during Stages 1–10:
+- `nexus-api` expanded across `engine.rs`, `slice2.rs`, and `slice3.rs`; `16/16` Flutter views exhaustively wired (`_buildPlannedView` removed; `42/42` Flutter tests + `build web --release` green in `S9-P9.2-02`).
+- `BUG-008`, `BUG-009`, `BUG-010`, `BUG-006`, `DEBT-001`, `DEBT-002`, `DEBT-006`, `DEBT-013`, and `DEBT-018` resolved (SQLite-persisted `consent_grants`, Tantivy snippets/facets/offset/cancel, `WatchHealth`, safe volume discovery & pagination).
+- Pure-safe ZIP central-directory previews, stored (method-0) Office XML editing, PCM16 WAV non-destructive export, `DiskRelay` local E2E relay, and `VaultEnvelope` / `OsKeystore` trait added.
+- macOS `user-selected.read-write` entitlement, Android `allowBackup="false"`/`fullBackupContent="false"`, and Web `no-referrer`/`theme-color` applied (`S9-P9.1-01/02`).
+
+Items **still honestly open** before GA production release:
+- `DEBT-007` (FRB `2.13.0` codegen refresh & MSVC `cdylib` native linking)
+- `BUG-003` / `ENV-05` (native PDF, DEFLATE Office, OCR, STT, LLM/embedding, video transcode runtimes)
+- `DEBT-017` (SQLite at-rest encryption), `DEBT-020` (WAN TLS/QUIC relay server, WASM plugin sandbox, background daemon)
+- `ENV-02`/`ENV-03`/`ENV-04`, `SEC-003`, code signing/notarization/Play keystore, `release.yml` double-archiving (`S11_DISTRIBUTION_AUDIT.md`), nightly `cargo-fuzz`, full ARB localization, OS drag-and-drop plugin, and manual screen-reader testing.

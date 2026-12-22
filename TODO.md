@@ -186,4 +186,5 @@ Status labels: `planned` · `in progress` · `blocked` · `implemented` · `test
 - [x] **S10-P10.2-02**: Cross-module security attack verification suite (`VALIDATED` — **Phase `P10.2` closed** with user approval; `security_attack_suite.rs` `4/4` passed, `0` warnings)
 - [x] **S10-P10.3-01**: Consolidated E2E acceptance suite & `STAGE10_ACCEPTANCE_REPORT.md` (`VALIDATED` — **Phase `P10.3` & Stage 10 closed** with user approval; `e2e_acceptance.rs` `1/1` passed, `0` warnings)
 - [x] **S11-P11.1-01**: Distribution, packaging, checksums & SBOM audit (`VALIDATED` — **Phase `P11.1` closed** with user approval; `S11_DISTRIBUTION_AUDIT.md`)
+- [x] **S11-P11.2-01**: Final release readiness report & master register sync (`VALIDATED` — **Phase `P11.2` & Stage 11 closed** with user approval; **NO-GO for GA**, NO tag/publish)
 - [x] **BUG-008 fix (`nexus-search` + `nexus-indexer`)**: Preserve SQLite `chunks.text_excerpt` (1 MiB UTF-8-safe cap) during Tantivy `sync_outbox_batch` and `rebuild_from_store`, use real `now_ms`, and preserve `volume_uuid`/`sync_enabled`/`created_at_ms` during `index_storage_root` (`VALIDATED` — user approved; regression tests green)
