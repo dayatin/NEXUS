@@ -1390,3 +1390,25 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `cargo fmt --all -- --check` (`0`), `cargo clippy -p nexus-api -p nexus-frb-glue --all-targets -- -D warnings` (`0`), `cargo test -p nexus-api --test engine_slice2` (`1/1`), `cargo test --release -p nexus-frb-glue` (`2/2`).
 - `flutter analyze` (`No issues found!`, `5.7s`), `flutter test` (`44/44` passed), `flutter build windows --release` (`55.0s`), live launch `ALIVE=True LOADED_GLUE=nexus_frb_glue.dll`.
 - Rebuilt local unsigned Inno Setup installer: `C:\nexus-bench\out\nexus-windows-x64-0.1.0-local-setup.exe` (`12.97 MB`, SHA-256 `FE832E762175C88BE42A2183CB9FCAEB97BE50624DC11F29FC8E3036919E8670`).
+
+
+### Pre-GA Hardening Wave — `GA-09` (Full Visual PDFium Reader & Native Media Player) (2026-12-22)
+#### Added
+- Added approved license-clean (`NFR-LIC-01`, zero GPL/AGPL) Flutter plugins to `apps/nexus_app/pubspec.yaml`: `pdfrx: ^2.2.24` (MIT + PDFium BSD/Apache-2.0), `video_player: ^2.11.1` (BSD-3-Clause), and `video_player_win: ^3.3.2` (MIT, native Windows Media Foundation).
+- `apps/nexus_app/lib/shared/widgets/pdf_reader_view{,_io,_web}.dart`: Full visual PDFium reader with page navigation (`Page X / N`), zoom in/out, and text selection.
+- `apps/nexus_app/lib/shared/widgets/media_player_view{,_io,_web}.dart`: In-app audio/video player with play/pause, seekable slider, elapsed/total duration, mute/unmute, and honest external-open fallback for un-decodable codecs.
+- `apps/nexus_app/lib/shared/widgets/nexus_preview_sheet.dart`: Defaulted PDFs to visual PDFium reader with a **PDF / Text** `SegmentedButton` toggle (when `pdftotext` text is available) and wired native playback for video/audio extensions.
+- Updated `docs/TEST_EVIDENCE.md` (`TEST-WIN-PDF-MEDIA-GA09`).
+#### Verification
+- `flutter analyze` (`No issues found!`, `9.0s`), `flutter test` (`44/44` passed), `flutter build web --release` (`52.2s`, Wasm dry run OK), `flutter build windows --release` (`82.2s`).
+- Verified Release DLLs (`pdfium.dll` `5.52 MB`, `video_player_win_plugin.dll` `0.17 MB`, `url_launcher_windows_plugin.dll` `0.09 MB`, `nexus_frb_glue.dll` `9.66 MB`, zero `*D.dll`), live launch `ALIVE=True LOADED_GLUE=nexus_frb_glue.dll`.
+- Rebuilt local unsigned Inno Setup installer: `C:\nexus-bench\out\nexus-windows-x64-0.1.0-local-setup.exe` (`15.95 MB`, SHA-256 `B728F7538C483E25B5409CB372F5F1B93AB3C086E177B4586D493358F6FDB96C`).
+- **Pro Viewer Polish (`GA-09b`):**
+  - `apps/nexus_app/lib/shared/widgets/nexus_preview_sheet.dart`: Defaulted to full-window edge-to-edge layout with **Windowed / Expand full view** toggle and **Focus mode** (hide/show header).
+  - `apps/nexus_app/lib/shared/widgets/pdf_reader_view_io.dart`: Added draggable vertical scrollbar thumb (`PdfViewerScrollThumb`), jump-to-page input, First/Prev/Next/Last buttons, zoom `%` + fit reset, live in-PDF text search (`PdfTextSearcher`), collapsible Outline sidebar, and keyboard navigation.
+  - `apps/nexus_app/lib/shared/widgets/media_player_view_io.dart`: Added click-to-play/pause, right-click controls toggle, auto-restart at end, `-10s`/`+10s`/Restart, loop/repeat, playback speed (`0.5×`–`2.0×`), volume slider + mute, remaining-time toggle, and keyboard shortcuts (`Space`/`←`/`→`/`M`).
+  - Verified: `flutter analyze` (`0` issues), `flutter test` (`44/44`), `flutter build windows --release` (`43.7s`), updated local installer `15.99 MB` (`SHA-256: 1B3FB36FA53AD52EC2340137DBC7CF177F5446FDD5A3BE46F5E315E7B01CEC9E`).
+- **Grey-Screen Regression Fix (`GA-09c`):**
+  - Reproduced Release grey error box via debug widget test: `PdfTextSearcher(_controller)` in `pdfrx 2.2.24` throws `Null check operator used on a null value` when called inside `initState()` before `_controller` attaches to `PdfViewer`.
+  - Fixed in `apps/nexus_app/lib/shared/widgets/pdf_reader_view_io.dart` by initializing `_searcher` lazily inside `onViewerReady`, and added permanent regression test `apps/nexus_app/test/pdf_reader_widget_test.dart`.
+  - Verified: `flutter analyze` (`0` issues), `flutter test` (`45/45` passed), `flutter build windows --release` (`48.0s`), updated local installer `15.99 MB` (`SHA-256: 91FDBDEA15F2C7C8C99EE037E9A5B0D5BF5853FB29B62EE64E7C21B26A1571F9`).

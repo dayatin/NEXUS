@@ -6,17 +6,27 @@ import '../../core/contracts/nexus_repository.dart';
 import '../../core/theme/nexus_theme.dart';
 import '../../features/views/connected_views.dart' show formatBytes;
 import 'local_image_view.dart';
+import 'media_player_view.dart';
 import 'nexus_status_pill.dart';
+import 'pdf_reader_view.dart';
 
 const Set<String> _imagePreviewExtensions = {
   'png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp',
+};
+
+const Set<String> _videoPreviewExtensions = {
+  'mp4', 'mov', 'm4v', 'mkv', 'webm', 'avi', 'wmv',
+};
+
+const Set<String> _audioPreviewExtensions = {
+  'mp3', 'wav', 'm4a', 'aac', 'flac', 'ogg', 'wma',
 };
 
 const Set<String> _editableTextExtensions = {
   'txt', 'md', 'markdown', 'csv', 'tsv',
 };
 
-/// Show the universal NEXUS Preview / Reader dialog for any indexed file (`GA-08`).
+/// Show the full-window / expandable NEXUS Preview & Reader viewer (`GA-09b`).
 Future<void> showNexusFilePreview(
   BuildContext context, {
   required NexusEngineRepository repository,
@@ -29,27 +39,22 @@ Future<void> showNexusFilePreview(
 }) {
   return showDialog<void>(
     context: context,
-    builder: (ctx) => Dialog(
-      insetPadding: const EdgeInsets.all(24),
-      clipBehavior: Clip.antiAlias,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 920, maxHeight: 700),
-        child: _NexusPreviewBody(
-          repository: repository,
-          fileId: fileId,
-          displayName: displayName,
-          relPath: relPath,
-          rootId: rootId,
-          ext: ext.toLowerCase(),
-          onOpenInEditor: onOpenInEditor,
-        ),
-      ),
+    useSafeArea: false,
+    barrierColor: Colors.black87,
+    builder: (ctx) => _NexusPreviewDialog(
+      repository: repository,
+      fileId: fileId,
+      displayName: displayName,
+      relPath: relPath,
+      rootId: rootId,
+      ext: ext.toLowerCase(),
+      onOpenInEditor: onOpenInEditor,
     ),
   );
 }
 
-class _NexusPreviewBody extends StatefulWidget {
-  const _NexusPreviewBody({
+class _NexusPreviewDialog extends StatefulWidget {
+  const _NexusPreviewDialog({
     required this.repository,
     required this.fileId,
     required this.displayName,
@@ -68,6 +73,73 @@ class _NexusPreviewBody extends StatefulWidget {
   final void Function(String rootId, String relPath)? onOpenInEditor;
 
   @override
+  State<_NexusPreviewDialog> createState() => _NexusPreviewDialogState();
+}
+
+class _NexusPreviewDialogState extends State<_NexusPreviewDialog> {
+  bool _maximized = true;
+  bool _hideHeader = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final size = MediaQuery.sizeOf(context);
+    return Dialog(
+      insetPadding: _maximized
+          ? EdgeInsets.zero
+          : const EdgeInsets.symmetric(horizontal: 28, vertical: 20),
+      shape: _maximized
+          ? const RoundedRectangleBorder()
+          : RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      clipBehavior: Clip.antiAlias,
+      child: SizedBox(
+        width: _maximized ? size.width : size.width * 0.92,
+        height: _maximized ? size.height : size.height * 0.90,
+        child: _NexusPreviewBody(
+          repository: widget.repository,
+          fileId: widget.fileId,
+          displayName: widget.displayName,
+          relPath: widget.relPath,
+          rootId: widget.rootId,
+          ext: widget.ext,
+          onOpenInEditor: widget.onOpenInEditor,
+          maximized: _maximized,
+          hideHeader: _hideHeader,
+          onToggleMaximize: () => setState(() => _maximized = !_maximized),
+          onToggleHeader: () => setState(() => _hideHeader = !_hideHeader),
+        ),
+      ),
+    );
+  }
+}
+
+class _NexusPreviewBody extends StatefulWidget {
+  const _NexusPreviewBody({
+    required this.repository,
+    required this.fileId,
+    required this.displayName,
+    required this.relPath,
+    required this.rootId,
+    required this.ext,
+    required this.maximized,
+    required this.hideHeader,
+    required this.onToggleMaximize,
+    required this.onToggleHeader,
+    this.onOpenInEditor,
+  });
+
+  final NexusEngineRepository repository;
+  final int fileId;
+  final String displayName;
+  final String relPath;
+  final String rootId;
+  final String ext;
+  final bool maximized;
+  final bool hideHeader;
+  final VoidCallback onToggleMaximize;
+  final VoidCallback onToggleHeader;
+  final void Function(String rootId, String relPath)? onOpenInEditor;
+
+  @override
   State<_NexusPreviewBody> createState() => _NexusPreviewBodyState();
 }
 
@@ -79,6 +151,7 @@ class _NexusPreviewBodyState extends State<_NexusPreviewBody> {
   FilePreviewDto? _preview;
   String? _absPath;
   String? _actionMessage;
+  bool _pdfTextMode = false;
 
   @override
   void initState() {
@@ -138,83 +211,153 @@ class _NexusPreviewBodyState extends State<_NexusPreviewBody> {
     final canEdit = widget.onOpenInEditor != null &&
         _editableTextExtensions.contains(widget.ext);
     final isImage = _imagePreviewExtensions.contains(widget.ext);
+    final isPdf = widget.ext == 'pdf';
+    final isVideo = _videoPreviewExtensions.contains(widget.ext);
+    final isAudio = _audioPreviewExtensions.contains(widget.ext);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 14, 12, 10),
-          child: Row(
-            children: [
-              Icon(
-                isImage
-                    ? Icons.image_outlined
-                    : Icons.preview_outlined,
-                color: scheme.primary,
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      widget.displayName,
-                      style: Theme.of(context).textTheme.titleMedium,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    Text(
-                      widget.relPath,
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            color: scheme.onSurfaceVariant,
-                          ),
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ],
+        if (!widget.hideHeader) ...[
+          Padding(
+            padding: const EdgeInsets.fromLTRB(18, 10, 10, 8),
+            child: Row(
+              children: [
+                Icon(
+                  isImage
+                      ? Icons.image_outlined
+                      : isPdf
+                          ? Icons.picture_as_pdf_outlined
+                          : isVideo
+                              ? Icons.movie_outlined
+                              : isAudio
+                                  ? Icons.audiotrack_outlined
+                                  : Icons.preview_outlined,
+                  color: scheme.primary,
                 ),
-              ),
-              if (canEdit)
-                Padding(
-                  padding: const EdgeInsets.only(right: 6),
-                  child: FilledButton.tonalIcon(
-                    onPressed: () {
-                      Navigator.of(context).pop();
-                      widget.onOpenInEditor!(widget.rootId, widget.relPath);
-                    },
-                    icon: const Icon(Icons.edit_outlined, size: 18),
-                    label: const Text('Edit'),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        widget.displayName,
+                        style: Theme.of(context).textTheme.titleMedium,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      Text(
+                        widget.relPath,
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                              color: scheme.onSurfaceVariant,
+                            ),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
                   ),
                 ),
-              if (_absPath != null)
-                Padding(
-                  padding: const EdgeInsets.only(right: 6),
-                  child: OutlinedButton.icon(
-                    onPressed: _openExternally,
-                    icon: const Icon(Icons.open_in_new, size: 18),
-                    label: const Text('Open externally'),
+                if (isPdf && _absPath != null && _preview is TextFilePreviewDto)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 6),
+                    child: SegmentedButton<bool>(
+                      segments: const [
+                        ButtonSegment(value: false, label: Text('PDF')),
+                        ButtonSegment(value: true, label: Text('Text')),
+                      ],
+                      selected: {_pdfTextMode},
+                      onSelectionChanged: (s) =>
+                          setState(() => _pdfTextMode = s.first),
+                    ),
                   ),
+                if (canEdit)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 6),
+                    child: FilledButton.tonalIcon(
+                      onPressed: () {
+                        Navigator.of(context).pop();
+                        widget.onOpenInEditor!(widget.rootId, widget.relPath);
+                      },
+                      icon: const Icon(Icons.edit_outlined, size: 18),
+                      label: const Text('Edit'),
+                    ),
+                  ),
+                if (_absPath != null)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 6),
+                    child: OutlinedButton.icon(
+                      onPressed: _openExternally,
+                      icon: const Icon(Icons.open_in_new, size: 18),
+                      label: const Text('Open externally'),
+                    ),
+                  ),
+                IconButton(
+                  tooltip: 'Focus mode (hide header)',
+                  icon: const Icon(Icons.unfold_less),
+                  onPressed: widget.onToggleHeader,
                 ),
-              IconButton(
-                tooltip: 'Close preview',
-                icon: const Icon(Icons.close),
-                onPressed: () => Navigator.of(context).pop(),
-              ),
-            ],
-          ),
-        ),
-        if (_actionMessage != null)
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
-            color: scheme.secondaryContainer,
-            child: Text(
-              _actionMessage!,
-              style: TextStyle(color: scheme.onSecondaryContainer),
+                IconButton(
+                  tooltip: widget.maximized ? 'Windowed view' : 'Expand full view',
+                  icon: Icon(
+                    widget.maximized
+                        ? Icons.close_fullscreen
+                        : Icons.open_in_full,
+                  ),
+                  onPressed: widget.onToggleMaximize,
+                ),
+                IconButton(
+                  tooltip: 'Close preview (Esc)',
+                  icon: const Icon(Icons.close),
+                  onPressed: () => Navigator.of(context).pop(),
+                ),
+              ],
             ),
           ),
-        const Divider(height: 1),
+          if (_actionMessage != null)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
+              color: scheme.secondaryContainer,
+              child: Text(
+                _actionMessage!,
+                style: TextStyle(color: scheme.onSecondaryContainer),
+              ),
+            ),
+          const Divider(height: 1),
+        ],
         Expanded(
-          child: _loading
-              ? const Center(child: CircularProgressIndicator())
-              : _buildBody(context, isImage),
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: _loading
+                    ? const Center(child: CircularProgressIndicator())
+                    : _buildBody(context, isImage),
+              ),
+              if (widget.hideHeader)
+                Positioned(
+                  top: 8,
+                  right: 12,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: scheme.surface.withValues(alpha: 0.85),
+                      borderRadius: BorderRadius.circular(24),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconButton(
+                          tooltip: 'Show header',
+                          icon: const Icon(Icons.unfold_more),
+                          onPressed: widget.onToggleHeader,
+                        ),
+                        IconButton(
+                          tooltip: 'Close preview',
+                          icon: const Icon(Icons.close),
+                          onPressed: () => Navigator.of(context).pop(),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
+          ),
         ),
       ],
     );
@@ -223,6 +366,22 @@ class _NexusPreviewBodyState extends State<_NexusPreviewBody> {
   Widget _buildBody(BuildContext context, bool isImage) {
     final scheme = Theme.of(context).colorScheme;
     final preview = _preview;
+
+    // Full visual PDFium reader (default for PDFs; user can switch to extracted Text mode).
+    if (widget.ext == 'pdf' && _absPath != null && !_pdfTextMode) {
+      return PdfReaderView(absPath: _absPath!);
+    }
+
+    // Native OS media playback (Windows Media Foundation / AVPlayer / ExoPlayer; zero GPL).
+    final isVideo = _videoPreviewExtensions.contains(widget.ext);
+    final isAudio = _audioPreviewExtensions.contains(widget.ext);
+    if ((isVideo || isAudio) && _absPath != null) {
+      return MediaPlayerView(
+        absPath: _absPath!,
+        isVideo: isVideo,
+        displayName: widget.displayName,
+      );
+    }
 
     // Even if header preview failed for an image, try rendering Image.file directly when path exists.
     if (isImage && _absPath != null) {
