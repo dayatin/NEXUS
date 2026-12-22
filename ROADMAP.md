@@ -83,5 +83,5 @@ One subphase is executed at a time with explicit user approval before starting a
 ## Stage 9 — Production Readiness
 | Phase | Scope | Depends On | Status |
 |---|---|---|---|
-| P9.1 | S1 | Full Rust/Flutter regression, release build, `cargo-audit`, `cargo-deny`, secrets/unsafe/SPDX audit & gap report | P6.4, P7.3, P8.2 | `implemented` |
+| P9.1 | S1 | Full Rust/Flutter regression, release build, `cargo-audit`, `cargo-deny`, secrets/unsafe/SPDX audit & gap report | P6.4, P7.3, P8.2 | `validated` |
 | P9.2 | Installers/packages, signed releases, GitHub Releases, docs/onboarding, final acceptance | P9.1 | `planned` |

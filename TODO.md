@@ -97,7 +97,7 @@ Status labels: `planned` · `in progress` · `blocked` · `implemented` · `test
 - [x] **P8.2/S1**: Signed plugin manifests, API/SPDX gates & deny-by-default capability broker (`nexus-plugins` — 20/20 DAG modules implemented) (`validated` — commit `8535de5`, **Phase P8.2 & Stage 8 closed**)
 
 ## Stage 9 — P9.1
-- [x] **P9.1/S1**: Full Rust (79/79 + `--release` + `wasm32`) & Flutter (13/13 + web release) regression, `cargo-audit` (0 CVEs), `cargo-deny` (0 3rd-party failures; 20 `nexus-*` await `OQ-07`), secrets/unsafe/SPDX audit & `P9_1_VERIFICATION_AND_AUDIT_REPORT.md` (`implemented` — awaiting sign-off to close P9.1)
+- [x] **P9.1/S1**: Full Rust (79/79 + `--release` + `wasm32`) & Flutter (13/13 + web release) regression, `cargo-audit` (0 CVEs), `cargo-deny` (0 3rd-party failures; 20 `nexus-*` await `OQ-07`), secrets/unsafe/SPDX audit & `P9_1_VERIFICATION_AND_AUDIT_REPORT.md` (`validated` — commit `ecce5c1`, **Phase P9.1 closed**)
 
 ## Environment Prerequisites (Flagged from S1 Inspection)
 - [ ] **ENV-01** (`blocked` for P0.2+): `I:` drive has **15.9 GB free** — decide alternate path or free space for Rust target cache, AI models, and 10 GB/100 GB benchmark fixtures (`C:` has 61.6 GB free).

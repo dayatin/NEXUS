@@ -400,3 +400,6 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Security/License: 0 tracked secrets/DBs/artifacts, 0 `unsafe` code blocks, `cargo audit` (**0 vulnerabilities** across 216 deps / 1,673 advisories), `cargo deny check` (`advisories ok, bans ok, sources ok`; 0 third-party license errors, 20 `nexus-*` crates await `OQ-07`), external SPDX scan (`188` ok, `8` unfetched non-Windows, `0` flagged).
 #### Changed
 - Updated `ROADMAP.md` and `TODO.md` to record P9.1/S1 as `implemented` (awaiting sign-off to close P9.1).
+
+#### Validated
+- **P9.1 / S1** marked `validated` and **Phase P9.1** closed (commit `ecce5c1`, 79/79 Rust + 13/13 Flutter + release build + `cargo-audit` 0 CVEs + web release green, 32 clean commits on `main`) with explicit user approval.
