@@ -1,0 +1,18 @@
+[package]
+name = "nexus-indexer"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+description = "NEXUS Layer 2 foundation scaffold: Incremental scan, drive remount reconciliation, and search outbox producer."
+
+[dependencies]
+nexus-kernel.workspace = true
+nexus-domain.workspace = true
+nexus-events.workspace = true
+nexus-jobs.workspace = true
+nexus-filesystem.workspace = true
+nexus-metadata.workspace = true
+nexus-storage.workspace = true
+
+[lints]
+workspace = true

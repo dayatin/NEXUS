@@ -1,0 +1,14 @@
+[package]
+name = "nexus-storage"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+description = "NEXUS Layer 1 foundation scaffold: Canonical SQLite repository, migrations, outbox, and storage analytics boundaries."
+
+[dependencies]
+nexus-kernel.workspace = true
+nexus-domain.workspace = true
+nexus-crypto.workspace = true
+
+[lints]
+workspace = true

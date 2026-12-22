@@ -1,0 +1,15 @@
+[package]
+name = "nexus-semantic"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+description = "NEXUS Layer 3 foundation scaffold: Chunking, i8 quantized vector store, permission pre-filtering, and hybrid fusion."
+
+[dependencies]
+nexus-kernel.workspace = true
+nexus-domain.workspace = true
+nexus-storage.workspace = true
+nexus-search.workspace = true
+
+[lints]
+workspace = true

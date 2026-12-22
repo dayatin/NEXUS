@@ -1,0 +1,20 @@
+[package]
+name = "nexus-workflows"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+description = "NEXUS Layer 4 foundation scaffold: Event triggers, conditions, dry-run previews, approval gates, and audit log."
+
+[dependencies]
+nexus-kernel.workspace = true
+nexus-domain.workspace = true
+nexus-events.workspace = true
+nexus-jobs.workspace = true
+nexus-storage.workspace = true
+nexus-filesystem.workspace = true
+nexus-search.workspace = true
+nexus-ai.workspace = true
+nexus-sync.workspace = true
+
+[lints]
+workspace = true

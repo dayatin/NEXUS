@@ -1,0 +1,59 @@
+[workspace]
+resolver = "3"
+members = [
+    "crates/nexus-kernel",
+    "crates/nexus-domain",
+    "crates/nexus-events",
+    "crates/nexus-crypto",
+    "crates/nexus-storage",
+    "crates/nexus-jobs",
+    "crates/nexus-filesystem",
+    "crates/nexus-metadata",
+    "crates/nexus-indexer",
+    "crates/nexus-search",
+    "crates/nexus-documents",
+    "crates/nexus-media",
+    "crates/nexus-semantic",
+    "crates/nexus-ai",
+    "crates/nexus-knowledge",
+    "crates/nexus-editor",
+    "crates/nexus-sync",
+    "crates/nexus-workflows",
+    "crates/nexus-plugins",
+    "crates/nexus-api",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+nexus-kernel = { path = "crates/nexus-kernel" }
+nexus-domain = { path = "crates/nexus-domain" }
+nexus-events = { path = "crates/nexus-events" }
+nexus-crypto = { path = "crates/nexus-crypto" }
+nexus-storage = { path = "crates/nexus-storage" }
+nexus-jobs = { path = "crates/nexus-jobs" }
+nexus-filesystem = { path = "crates/nexus-filesystem" }
+nexus-metadata = { path = "crates/nexus-metadata" }
+nexus-indexer = { path = "crates/nexus-indexer" }
+nexus-search = { path = "crates/nexus-search" }
+nexus-documents = { path = "crates/nexus-documents" }
+nexus-media = { path = "crates/nexus-media" }
+nexus-semantic = { path = "crates/nexus-semantic" }
+nexus-ai = { path = "crates/nexus-ai" }
+nexus-knowledge = { path = "crates/nexus-knowledge" }
+nexus-editor = { path = "crates/nexus-editor" }
+nexus-sync = { path = "crates/nexus-sync" }
+nexus-workflows = { path = "crates/nexus-workflows" }
+nexus-plugins = { path = "crates/nexus-plugins" }
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"
+
+[workspace.lints.clippy]
+all = "warn"

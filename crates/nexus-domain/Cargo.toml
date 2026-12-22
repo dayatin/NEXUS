@@ -1,0 +1,16 @@
+[package]
+name = "nexus-domain"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+description = "NEXUS Layer 0 pure domain entities and value objects (wasm32-clean)."
+
+[dependencies]
+nexus-kernel.workspace = true
+serde.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
+
+[lints]
+workspace = true

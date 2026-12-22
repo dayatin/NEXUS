@@ -1,0 +1,17 @@
+[package]
+name = "nexus-events"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+description = "NEXUS Layer 0 typed domain events and event-bus trait (wasm32-clean)."
+
+[dependencies]
+nexus-kernel.workspace = true
+nexus-domain.workspace = true
+serde.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
+
+[lints]
+workspace = true

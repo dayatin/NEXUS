@@ -1,0 +1,39 @@
+# Build & tool caches
+/target/
+**/target/
+**/.dart_tool/
+**/build/
+**/.pub-cache/
+*.dll
+*.so
+*.dylib
+*.exe
+*.pdb
+
+# Local databases, indexes, vector shards & models
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.db
+*.nxv
+*.gguf
+*.onnx
+*.bin
+
+# Secrets, keys & local env
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.jks
+*.keystore
+secrets/
+
+# OS / IDE clutter
+.DS_Store
+Thumbs.db
+*.swp
+*.tmp
+.vscode/
+.idea/

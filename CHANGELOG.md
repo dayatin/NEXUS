@@ -1,0 +1,89 @@
+# Changelog
+
+All notable changes to NEXUS are recorded here in append-only order. Never overwrite historical entries.
+Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+
+## [Unreleased]
+
+### Stage 0 — P0.1 / S1 (2026-12-22)
+#### Added
+- `docs/requirements/NEXUS_REQUIREMENTS.md`: Master product invariants, functional requirements (`FR-*`), provisional non-functional budgets (`NFR-*`), non-goals, and open questions log (`OQ-01`–`OQ-09`).
+- `docs/requirements/ACCEPTANCE_MATRIX.md`: 1:1 traceability matrix mapping all `FR-*` and `NFR-*` IDs to target phases, verification methods, pass criteria, and honest status (`planned`), plus 20 adversarial/edge-case test records (`EC-01`–`EC-20`).
+- `ROADMAP.md`: Stages 0–9 roadmap with dependencies and status tracking.
+- `TODO.md`: Initial action ledger and environment prerequisite tracking (disk space on `I:`, missing SDKs/CLI tools).
+- `CHANGELOG.md`: Append-only project changelog initialized.
+
+#### Validated
+- **P0.1 / S1** marked `validated` after traceability verification (56/56 requirement parity, 20 edge cases, 0 broken links) and explicit user approval.
+
+### Stage 0 — P0.1 / S2 (2026-12-22)
+#### Added
+- `docs/requirements/PLATFORM_MATRIX.md`: Cross-platform capability/sandboxing matrix (Windows, Linux, macOS, Android, iOS, Web/PWA), packaging/signing honesty rules, CI runner mapping, and platform edge cases.
+- `docs/requirements/FORMAT_MATRIX.md`: Format-by-format support and editing fidelity matrix covering PDF, DOCX, ODT, Markdown, TXT, CSV, XLSX, raster/HEIC/RAW/SVG images, audio, video, and read-safe archives, with security risks and license flags.
+- `docs/stage0/P0_2_RESEARCH_BRIEF.md`: Reproducible P0.2 prototype, benchmark (FTS5 vs Tantivy, vector, 10k–500k/1M files, 10/100 GB media), dependency/AI/license audit brief, and `OQ-01`–`OQ-09` mapping.
+#### Changed
+- Updated `ROADMAP.md` and `TODO.md` to record P0.1/S2 as `implemented` (awaiting sign-off).
+
+#### Validated
+- **P0.1 / S2** marked `validated` and **Phase P0.1** closed (all 8 files verified: 6/6 platforms, 13/13 format families, 9/9 `OQ-*` traced, 0 broken links) with explicit user approval.
+
+### Stage 0 — P0.2 / S1 (2026-12-22)
+#### Added
+- `prototypes/p02_search_bench/`: Standalone Rust benchmark harness comparing SQLite FTS5 vs Tantivy + exact `f32`, quantized `i8`, and `instant-distance` HNSW across 10k/100k/500k synthetic records with Unicode/EC-01 filenames and planted-needle parity tests.
+- `docs/stage0/P0_2_SEARCH_BENCHMARK_REPORT.md`: Real measured latency/throughput/RAM/size/recall tables, tokenizer pitfall finding, and draft ADR recommendations for `OQ-01` (SQLite canonical + rebuildable Tantivy) and `OQ-02` (permission-aware `i8` scan over `instant-distance` HNSW).
+#### Changed
+- Updated `ROADMAP.md` and `TODO.md` to record P0.2/S1 as `implemented` (awaiting sign-off). Isolated Cargo target/JSON scratch to `C:\nexus-bench` (794.5 MB), keeping `I:\nexus` at 0.14 MB.
+
+#### Validated
+- **P0.2 / S1** marked `validated` (3/3 unit tests passing, full 10k/100k/500k JSON & report verified, `OQ-01`/`OQ-02` draft recommendations recorded) with explicit user approval.
+
+### Stage 0 — P0.2 / S2 (2026-12-22)
+#### Added
+- `prototypes/p02_bridge_spike/`: Versioned Rust C-ABI `cdylib` (`rust_core`) and pure Dart `dart:ffi` client (`dart_client`) with unit tests, integration tests, panic containment, cancellation, streaming callbacks, and 10k-call stress benchmark.
+- `docs/stage0/P0_2_BRIDGE_REPORT.md`: Measured FFI latencies (`67 µs` p95 batch & 64 KB binary transfer), `+1.69 MB` RSS delta, `wasm32-unknown-unknown` pass, uninitialized out-param UB bug caught & fixed, and draft ADR for `OQ-03` (`flutter_rust_bridge` stable `2.x` behind thin `nexus_api` facade).
+#### Changed
+- Updated `ROADMAP.md` and `TODO.md` to record P0.2/S2 as `implemented` (awaiting sign-off).
+
+#### Validated
+- **P0.2 / S2** marked `validated` (3/3 Rust tests, 6/6 Dart FFI tests, `wasm32` check, `67 µs` p95 overhead, out-param UB fix, `OQ-03` draft ADR) with explicit user approval.
+
+### Stage 0 — P0.2 / S3 (2026-12-22)
+#### Added
+- `docs/stage0/P0_2_DEPENDENCY_AI_LICENSE_AUDIT.md`: WS-3/4/5/6 audits covering filesystem adapters, 10/100 GB fixture plan, all 13 format families (flagging AGPL MuPDF, GPL FFmpeg, `libfdk_aac`, HEVC/AAC patents, DOCX/XLSX fidelity limits), local AI runtimes (`ort`, `llama.cpp`, `whisper.cpp`, `candle`), and real SPDX scan of 209 locked Cargo crates (0 GPL/AGPL/LGPL; 192 inspected, 17 host-irrelevant flagged for cross-target `cargo-deny`).
+- `docs/stage0/P0_2_STAGE_SUMMARY.md`: Roll-up of P0.2 S1–S3, updated `OQ-01`–`OQ-09` status table, and P0.3 entry checklist.
+#### Changed
+- Updated `ROADMAP.md` and `TODO.md` to record P0.2/S3 as `implemented` (awaiting sign-off to close P0.2).
+
+#### Validated
+- **P0.2 / S3** marked `validated` and **Phase P0.2** closed (S1–S3 complete, 28 files, 0 broken links, 0 missing `OQ-*`, 209-crate license scan verified) with explicit user approval.
+
+### Stage 0 — P0.3 / S1 (2026-12-22)
+#### Added
+- `docs/adr/ADR-001`–`ADR-005`: Formal accepted ADRs for modular monolith/20 modules, `flutter_rust_bridge` stable `2.x`, canonical SQLite + rebuildable Tantivy, permission-aware `i8` quantized vector search, and provider-neutral AI/safe editing/licensing policy.
+- `docs/architecture/SYSTEM_ARCHITECTURE.md`: Mermaid architecture diagram, all 20 modules with acyclic layered DAG, cross-cutting flows, and platform subsetting rules.
+- `docs/architecture/API_BRIDGE_CONTRACTS.md`: Typed `nexus_api` governance, `NexusErrorCode` taxonomy, service surface, shared DTOs (`FileRef`, `Citation`, `JobStatus`), and P1.1 contract-test checklist.
+#### Changed
+- Updated `ROADMAP.md` and `TODO.md` to record P0.3/S1 as `implemented` (awaiting sign-off).
+
+#### Validated
+- **P0.3 / S1** marked `validated` (5/5 ADRs complete, 20/20 modules verified acyclic via topological sort, 35 files, 0 broken links) with explicit user approval.
+
+### Stage 0 — P0.3 / S2 (2026-12-22)
+#### Added
+- `docs/architecture/DATABASE_AND_INDEXING_SPEC.md`: Canonical SQLite DDL (18 tables + covering fallback indexes + `search_outbox`), Tantivy schema (`STRING` exact path mitigation), and `i8` vector shard format.
+- `docs/architecture/SECURITY_PRIVACY_SYNC_SPEC.md`: Threat model, local key hierarchy, client-side E2E encrypted sync protocol, explicit binary conflict-copy policy, prompt-injection firewall, and audit controls.
+- `docs/architecture/ADAPTIVE_UI_DESIGN_SPEC.md`: Material 3 tokens, WCAG AA/RTL rules, responsive breakpoints, and all 16 required views with honest states & keyboard/touch interactions.
+- `docs/architecture/BENCHMARK_BUDGETS.md`: Evidence-backed vs provisional performance budgets, adaptive CPU/RAM/thermal/battery/network/cache policy, and CI regression gates.
+#### Changed
+- Updated `ROADMAP.md` and `TODO.md` to record P0.3/S2 as `implemented` (awaiting sign-off to close Stage 0).
+
+#### Validated
+- **P0.3 / S2** marked `validated`, closing **Phase P0.3 and Stage 0** (39 files, 18/18 SQLite tables verified in `sqlite3`, 16/16 UI views, 0 broken links) with explicit user approval.
+
+### Stage 1 — P1.1 / S1 (2026-12-22)
+#### Added
+- Local Git repository initialized on `main` with `.gitignore`, `.editorconfig`, `rustfmt.toml`, and `README.md` (no `LICENSE` added yet — awaiting `OQ-07`).
+- Root `Cargo.toml` workspace (edition `2024`, resolver `3`, `unsafe_code = "forbid"`, `missing_docs = "warn"`) containing all 20 crates under `crates/nexus-*` enforcing the exact acyclic DAG from `SYSTEM_ARCHITECTURE.md`.
+- Real Layer 0 pure-Rust implementations & unit tests (`nexus-kernel`: `FileId`, `RootId`, `NexusError`/`NexusErrorCode`, `CancelToken`, `Clock`; `nexus-domain`: `FileRef`, `Citation`, `JobStatus`, `Availability`, `CollectionKind`; `nexus-events`: `DomainEvent`, `EventBus`), 16 typed Layer 1–4 foundation boundary scaffolds, and Layer 5 `nexus-api` (`ContractInfo`, `registered_modules()`, `get_contract_info()`).
+#### Changed
+- Updated `ROADMAP.md` and `TODO.md` to record P1.1/S1 as `implemented` (awaiting sign-off).

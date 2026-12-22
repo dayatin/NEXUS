@@ -1,0 +1,14 @@
+[package]
+name = "nexus-search"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+description = "NEXUS Layer 3 foundation scaffold: Rebuildable Tantivy secondary index and SQLite FTS5 fallback boundaries."
+
+[dependencies]
+nexus-kernel.workspace = true
+nexus-domain.workspace = true
+nexus-storage.workspace = true
+
+[lints]
+workspace = true

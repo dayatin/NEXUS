@@ -1,0 +1,81 @@
+# NEXUS — Roadmap
+
+Honest status labels: `planned` · `in progress` · `blocked` · `implemented` · `tested` · `validated` · `released`.
+
+One subphase is executed at a time with explicit user approval before starting and after completing each subphase.
+
+## Stage 0 — Research and Architecture
+| Phase | Subphase | Scope | Depends On | Status |
+|---|---|---|---|---|
+| P0.1 | S1 | Core requirements, NFRs, invariants, master acceptance matrix, tracking baseline | — | `validated` |
+| P0.1 | S2 | Platform capability/sandboxing matrix, format editing fidelity matrix, P0.2 research brief | P0.1/S1 | `validated` |
+| P0.2 | S1 | Rust benchmark harness: SQLite FTS5 vs Tantivy + vector search (`WS-2`) | P0.1/S2 | `validated` |
+| P0.2 | S2 | Flutter–Rust bridge prototype (`WS-1`) | P0.2/S1 | `validated` |
+| P0.2 | S3 | Dependency, OCR/media/editing, local AI runtime, licensing & security audit (`WS-3/4/5/6`) | P0.2/S1 | `validated` |
+| P0.3 | S1 | Final ADRs (`ADR-001`–`ADR-005`), 20-module dependency architecture & typed API/bridge contracts | P0.2/S3 | `validated` |
+| P0.3 | S2 | Canonical SQLite DDL, Tantivy outbox, security/privacy/E2E sync spec, adaptive UI spec & benchmark budgets | P0.3/S1 | `validated` |
+
+*\*Subphase splits defined in each phase's pre-approval plan.*
+
+## Stage 1 — Repository and Engineering Foundation
+| Phase | Scope | Depends On | Status |
+|---|---|---|---|
+| P1.1 | S1 | Git init, monorepo layout, `.gitignore`, 20-module Rust workspace scaffold + tests | P0.3/S2 | `implemented` |
+| P1.1 | S2 | Flutter app scaffold + typed `nexus_api` / `flutter_rust_bridge` wiring + smoke tests | P1.1/S1 | `planned` |
+| P1.2 | Global/specialist rules, agents, skills, workflows (verified Antigravity schema), docs/templates | P1.1 | `planned` |
+| P1.3 | GitHub repo, branch/security policies, CI, build matrix, selective/all-platform dispatch, SBOM/artifacts | P1.2 | `planned` |
+
+## Stage 2 — Cross-Platform Application
+| Phase | Scope | Depends On | Status |
+|---|---|---|---|
+| P2.1 | Material 3 design system, adaptive navigation (16 views), responsive components, accessibility | P1.3 | `planned` |
+| P2.2 | Windows, Linux, macOS, Android, iOS, Web/PWA feasibility and native shells | P2.1 | `planned` |
+| P2.3 | Lifecycle, event/job infrastructure, SQLite/migrations, adaptive resource mgr, diagnostics | P2.1 | `planned` |
+
+## Stage 3 — Universal File Management
+| Phase | Scope | Depends On | Status |
+|---|---|---|---|
+| P3.1 | Storage roots, discovery, incremental watching, identity/reconciliation | P2.3 | `planned` |
+| P3.2 | Browsing, metadata, safe ops, previews, duplicates, tags, smart collections | P3.1 | `planned` |
+| P3.3 | Metadata/full-text search, filters, ranking, multilingual & performance tuning | P3.1 | `planned` |
+
+## Stage 4 — Content Intelligence
+| Phase | Scope | Depends On | Status |
+|---|---|---|---|
+| P4.1 | Document extraction, OCR, PDF structure/table extraction | P3.3 | `planned` |
+| P4.2 | Image indexing/similarity, audio/transcription, video indexing/scenes | P3.3 | `planned` |
+| P4.3 | Embeddings, semantic/hybrid retrieval, reranking, cross-media search | P4.1, P4.2 | `planned` |
+
+## Stage 5 — AI and Knowledge
+| Phase | Scope | Depends On | Status |
+|---|---|---|---|
+| P5.1 | Model registry, local inference, resource-aware routing, opt-in cloud adapters | P4.3 | `planned` |
+| P5.2 | RAG, citations/provenance, assistant, cross-document reasoning, knowledge graph | P5.1 | `planned` |
+| P5.3 | Classification, relationship discovery, recommendations, privacy/hallucination/injection evals | P5.2 | `planned` |
+
+## Stage 6 — Editing
+| Phase | Scope | Depends On | Status |
+|---|---|---|---|
+| P6.1 | Unified editor, edit sessions, undo/redo, autosave, crash recovery | P3.2 | `planned` |
+| P6.2 | PDF, text/Markdown, DOCX/ODT, CSV/XLSX editors | P6.1 | `planned` |
+| P6.3 | Image, audio, video editing and export/conversion | P6.1 | `planned` |
+| P6.4 | Format compatibility, round-trip fidelity, performance, and recovery validation | P6.2, P6.3 | `planned` |
+
+## Stage 7 — Security, Sync and Storage
+| Phase | Scope | Depends On | Status |
+|---|---|---|---|
+| P7.1 | Local encryption/keys, permissions/privacy, audit/recovery | P2.3 | `planned` |
+| P7.2 | Device identity/auth, E2E encrypted protocol, self-hosted server, selective sync, conflicts | P7.1 | `planned` |
+| P7.3 | Storage analytics, safe cleanup recommendations, archive/recovery intelligence | P3.2 | `planned` |
+
+## Stage 8 — Automation and Advanced Features
+| Phase | Scope | Depends On | Status |
+|---|---|---|---|
+| P8.1 | Workflow engine, event triggers, conditions, approvals, audit | P5.3, P7.1 | `planned` |
+| P8.2 | Advanced collections, cross-device workflows, plugin system, knowledge exploration | P7.2, P8.1 | `planned` |
+
+## Stage 9 — Production Readiness
+| Phase | Scope | Depends On | Status |
+|---|---|---|---|
+| P9.1 | Full regression, cross-platform, security/privacy, 10k–500k/1M & 10–100GB perf, a11y/usability | P6.4, P7.3, P8.2 | `planned` |
+| P9.2 | Installers/packages, signed releases, GitHub Releases, docs/onboarding, final acceptance | P9.1 | `planned` |

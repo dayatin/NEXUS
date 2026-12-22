@@ -1,0 +1,164 @@
+//! NEXUS Layer 5 typed facade (`nexus_api`).
+//!
+//! All Flutter/UI calls route exclusively through this crate via `flutter_rust_bridge` (P1.1/S2).
+
+use nexus_kernel::API_VERSION;
+use serde::{Deserialize, Serialize};
+
+/// Canonical module identity for the bridge facade.
+pub const MODULE_NAME: &str = "api";
+
+/// Architectural DAG layer (Layer 5 = bridge facade).
+pub const MODULE_LAYER: u8 = 5;
+
+/// Capability flags reported honestly to the UI (unsupported features are disabled, never mocked).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum PlatformCap {
+    /// Core typed API handshake & error taxonomy available.
+    ContractHandshake,
+    /// Native filesystem root access available.
+    NativeFilesystem,
+    /// Live OS filesystem watcher available.
+    LiveWatcher,
+    /// Tantivy full-text secondary index available.
+    TantivySearch,
+    /// Local AI inference runtime available.
+    LocalAi,
+}
+
+/// Handshake payload returned on session initialization.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ContractInfo {
+    /// Typed bridge API contract version.
+    pub api_version: u32,
+    /// Minimum compatible UI contract version.
+    pub min_ui_version: u32,
+    /// Rust engine crate version.
+    pub engine_version: String,
+    /// Exact count of registered modular-monolith modules.
+    pub module_count: usize,
+    /// Capabilities actually active in this build.
+    pub capabilities: Vec<PlatformCap>,
+}
+
+/// Descriptor for a registered workspace module.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ModuleDescriptor {
+    /// Module name matching `SYSTEM_ARCHITECTURE.md`.
+    pub name: &'static str,
+    /// DAG layer (`0`..=`5`).
+    pub layer: u8,
+}
+
+/// Return all 20 registered modular-monolith modules.
+pub fn registered_modules() -> [ModuleDescriptor; 20] {
+    [
+        ModuleDescriptor {
+            name: "kernel",
+            layer: 0,
+        },
+        ModuleDescriptor {
+            name: "domain",
+            layer: 0,
+        },
+        ModuleDescriptor {
+            name: "events",
+            layer: 0,
+        },
+        ModuleDescriptor {
+            name: nexus_crypto::MODULE_NAME,
+            layer: nexus_crypto::MODULE_LAYER,
+        },
+        ModuleDescriptor {
+            name: nexus_storage::MODULE_NAME,
+            layer: nexus_storage::MODULE_LAYER,
+        },
+        ModuleDescriptor {
+            name: nexus_jobs::MODULE_NAME,
+            layer: nexus_jobs::MODULE_LAYER,
+        },
+        ModuleDescriptor {
+            name: nexus_filesystem::MODULE_NAME,
+            layer: nexus_filesystem::MODULE_LAYER,
+        },
+        ModuleDescriptor {
+            name: nexus_metadata::MODULE_NAME,
+            layer: nexus_metadata::MODULE_LAYER,
+        },
+        ModuleDescriptor {
+            name: nexus_indexer::MODULE_NAME,
+            layer: nexus_indexer::MODULE_LAYER,
+        },
+        ModuleDescriptor {
+            name: nexus_search::MODULE_NAME,
+            layer: nexus_search::MODULE_LAYER,
+        },
+        ModuleDescriptor {
+            name: nexus_documents::MODULE_NAME,
+            layer: nexus_documents::MODULE_LAYER,
+        },
+        ModuleDescriptor {
+            name: nexus_media::MODULE_NAME,
+            layer: nexus_media::MODULE_LAYER,
+        },
+        ModuleDescriptor {
+            name: nexus_semantic::MODULE_NAME,
+            layer: nexus_semantic::MODULE_LAYER,
+        },
+        ModuleDescriptor {
+            name: nexus_ai::MODULE_NAME,
+            layer: nexus_ai::MODULE_LAYER,
+        },
+        ModuleDescriptor {
+            name: nexus_knowledge::MODULE_NAME,
+            layer: nexus_knowledge::MODULE_LAYER,
+        },
+        ModuleDescriptor {
+            name: nexus_editor::MODULE_NAME,
+            layer: nexus_editor::MODULE_LAYER,
+        },
+        ModuleDescriptor {
+            name: nexus_sync::MODULE_NAME,
+            layer: nexus_sync::MODULE_LAYER,
+        },
+        ModuleDescriptor {
+            name: nexus_workflows::MODULE_NAME,
+            layer: nexus_workflows::MODULE_LAYER,
+        },
+        ModuleDescriptor {
+            name: nexus_plugins::MODULE_NAME,
+            layer: nexus_plugins::MODULE_LAYER,
+        },
+        ModuleDescriptor {
+            name: MODULE_NAME,
+            layer: MODULE_LAYER,
+        },
+    ]
+}
+
+/// Return current contract handshake information.
+///
+/// Honest baseline: only `ContractHandshake` is active in P1.1/S1.
+pub fn get_contract_info() -> ContractInfo {
+    ContractInfo {
+        api_version: API_VERSION,
+        min_ui_version: API_VERSION,
+        engine_version: env!("CARGO_PKG_VERSION").to_string(),
+        module_count: registered_modules().len(),
+        capabilities: vec![PlatformCap::ContractHandshake],
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn contract_info_registers_all_20_modules_honestly() {
+        let info = get_contract_info();
+        assert_eq!(info.api_version, 1);
+        assert_eq!(info.module_count, 20);
+        assert_eq!(info.capabilities, vec![PlatformCap::ContractHandshake]);
+    }
+}

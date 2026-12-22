@@ -1,0 +1,30 @@
+# NEXUS — Action & Prerequisite Ledger
+
+Status labels: `planned` · `in progress` · `blocked` · `implemented` · `tested` · `validated` · `released`.
+
+## Stage 0 — P0.1
+- [x] **P0.1/S1**: Inspect workspace/environment and present plan (`validated` via user approval)
+- [x] **P0.1/S1**: Author `NEXUS_REQUIREMENTS.md`, `ACCEPTANCE_MATRIX.md`, `ROADMAP.md`, `TODO.md`, `CHANGELOG.md` and run traceability check (`validated` — user sign-off received)
+- [x] **P0.1/S2**: Author `PLATFORM_MATRIX.md`, `FORMAT_MATRIX.md`, and `P0_2_RESEARCH_BRIEF.md` (`validated` — Phase P0.1 closed with user approval)
+
+## Stage 0 — P0.2
+- [x] **P0.2/S1**: Rust search & vector benchmark harness (SQLite FTS5 vs Tantivy + exact `f32`/`i8`/HNSW across 10k/100k/500k; unit tests & report complete — `validated` with user sign-off)
+- [x] **P0.2/S2**: Flutter–Rust bridge prototype (`dart:ffi` ↔ Rust `cdylib`, 10k stress bench, `wasm32` check, `OQ-03` draft ADR — `validated` with user sign-off)
+- [x] **P0.2/S3**: Dependency, OCR/media/editing, AI runtime, licensing & security audit (209-crate SPDX scan, `OQ-04`/`OQ-08` draft matrices, `P0_2_STAGE_SUMMARY.md` — `validated`, Phase P0.2 closed with user sign-off)
+
+## Stage 0 — P0.3
+- [x] **P0.3/S1**: Final ADRs (`ADR-001`–`ADR-005`), 20-module architecture & typed API/bridge contracts (`validated` with user sign-off)
+- [x] **P0.3/S2**: Canonical SQLite DDL, Tantivy outbox, security/privacy/E2E sync spec, adaptive UI & benchmark budgets (`validated` — **Phase P0.3 & Stage 0 closed** with user sign-off)
+
+## Stage 1 — P1.1
+- [x] **P1.1/S1**: Git init, monorepo layout, `.gitignore`, 20-module Rust workspace scaffold + tests (`implemented` — awaiting sign-off)
+- [ ] **P1.1/S2**: Flutter app scaffold + typed `nexus_api` / bridge wiring + smoke tests (`planned`)
+
+## Environment Prerequisites (Flagged from S1 Inspection)
+- [ ] **ENV-01** (`blocked` for P0.2+): `I:` drive has **15.9 GB free** — decide alternate path or free space for Rust target cache, AI models, and 10 GB/100 GB benchmark fixtures (`C:` has 61.6 GB free).
+- [ ] **ENV-02** (`planned` before P0.2/P2.2): Install Visual Studio Build Tools ("Desktop development with C++" workload) for Flutter Windows desktop & Rust MSVC linking.
+- [ ] **ENV-03** (`planned` before P0.2/P2.2): Install Android `cmdline-tools` (Flutter doctor currently flags Android toolchain missing; `adb` is present).
+- [ ] **ENV-04** (`planned` before P1.3): Install GitHub CLI (`gh`) or confirm web/git-only GitHub management.
+- [ ] **ENV-05** (`planned` before P4.1/P4.2): Install/provision `ffmpeg`, `tesseract`, `cmake`, `ninja` (or adopt bundled/pure-Rust alternatives decided in P0.2).
+- [ ] **ENV-06** (`planned` for P1.1): Initialize local Git repository (`git init`) and confirm repository license (`OQ-07`).
+- [ ] **ENV-07** (`planned` for P1.2): Verify exact supported Antigravity custom agent/workflow formats (`OQ-09`).

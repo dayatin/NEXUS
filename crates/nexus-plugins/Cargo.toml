@@ -1,0 +1,16 @@
+[package]
+name = "nexus-plugins"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+description = "NEXUS Layer 4 foundation scaffold: Capability-declared sandboxed plugin manifest and permission broker."
+
+[dependencies]
+nexus-kernel.workspace = true
+nexus-domain.workspace = true
+nexus-events.workspace = true
+nexus-jobs.workspace = true
+nexus-crypto.workspace = true
+
+[lints]
+workspace = true
