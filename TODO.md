@@ -70,7 +70,7 @@ Status labels: `planned` · `in progress` · `blocked` · `implemented` · `test
 - [x] **P5.3/S1**: Deterministic classification (`nexus-ai`), explainable cross-doc recommendations (`nexus-knowledge`) & `ai_evals` suite (`FR-AI-03`, `EC-15/16/19`) (`validated` — commit `9c4ec84`, **Phase P5.3 & Stage 5 closed**)
 
 ## Stage 6 — P6.1
-- [x] **P6.1/S1**: Edit sessions, bounded undo/redo, `NXRS` autosave/crash recovery & external-edit conflict copies (`nexus-editor`) (`implemented` — awaiting sign-off to close P6.1)
+- [x] **P6.1/S1**: Edit sessions, bounded undo/redo, `NXRS` autosave/crash recovery & external-edit conflict copies (`nexus-editor`) (`validated` — commit `5eef124`, **Phase P6.1 closed**)
 
 ## Environment Prerequisites (Flagged from S1 Inspection)
 - [ ] **ENV-01** (`blocked` for P0.2+): `I:` drive has **15.9 GB free** — decide alternate path or free space for Rust target cache, AI models, and 10 GB/100 GB benchmark fixtures (`C:` has 61.6 GB free).
