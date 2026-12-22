@@ -93,6 +93,9 @@ Status labels: `planned` · `in progress` · `blocked` · `implemented` · `test
 ## Stage 8 — P8.1
 - [x] **P8.1/S1**: Safe workflow engine with typed allowlisted actions, default `dry_run`, approval gates, `EC-16` untrusted-content firewall & SQLite `audit_log` (`nexus-workflows`) (`validated` — commit `d32d775`, **Phase P8.1 closed**)
 
+## Stage 8 — P8.2
+- [x] **P8.2/S1**: Signed plugin manifests, API/SPDX gates & deny-by-default capability broker (`nexus-plugins` — 20/20 DAG modules implemented) (`implemented` — awaiting sign-off to close P8.2 & Stage 8)
+
 ## Environment Prerequisites (Flagged from S1 Inspection)
 - [ ] **ENV-01** (`blocked` for P0.2+): `I:` drive has **15.9 GB free** — decide alternate path or free space for Rust target cache, AI models, and 10 GB/100 GB benchmark fixtures (`C:` has 61.6 GB free).
 - [ ] **ENV-02** (`planned` before P0.2/P2.2): Install Visual Studio Build Tools ("Desktop development with C++" workload) for Flutter Windows desktop & Rust MSVC linking.

@@ -379,3 +379,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 #### Validated
 - **P8.1 / S1** marked `validated` and **Phase P8.1** closed (commit `d32d775`, 20/20 crates + 18 integration suites green, zero warnings, zero `Cargo.lock` changes, 29 clean commits on `main`) with explicit user approval.
+
+### Stage 8 — P8.2 / S1 (2026-12-22)
+#### Added
+- `crates/nexus-plugins/src/manifest.rs`: Versioned `PluginManifest`, `PluginCapability`, `SignedPluginPackage`, canonical length-prefixed Ed25519 signing payload, `API_VERSION`/SPDX (`NFR-LIC-01`)/SHA-256 validation, and trusted-publisher signature verification.
+- `crates/nexus-plugins/src/broker.rs`: Deny-by-default `CapabilityBroker` (zero grants initially, refuses undeclared grants, instant single/all revocation).
+- `crates/nexus-plugins/tests/plugins_integration.rs`: End-to-end verification of untrusted publisher, tampered manifest, banned AGPL license, API mismatch, default-deny, undeclared grant refusal, and revocation. **All 20/20 modules in NEXUS's acyclic DAG are now implemented and tested!** Zero changes to `Cargo.toml` or `Cargo.lock`.
+#### Changed
+- Updated `crates/nexus-plugins/src/lib.rs`, `ROADMAP.md`, and `TODO.md` to record P8.2/S1 as `implemented` (awaiting sign-off to close P8.2 & Stage 8).
