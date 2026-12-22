@@ -1042,3 +1042,17 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `cargo fmt --all -- --check` (`0`), `cargo clippy -p nexus-editor -p nexus-api --all-targets -- -D warnings` (`0`, `0.93s`), `cargo test -p nexus-editor -p nexus-api` (`22/22` passed, `0`).
 #### Validated
 - **`S6-P6.2-01`** marked `VALIDATED` with explicit user approval (`cargo fmt --check`, `clippy -D warnings`, `cargo test -p nexus-editor -p nexus-api` `22/22`).
+
+
+### Recovery Roadmap v2 — Stage 6 / `S6-P6.2-02` (2026-12-22)
+#### Added
+- `crates/nexus-editor/src/stored_office.rs` & `lib.rs` (zero new deps, `unsafe_code = "forbid"`, zero AGPL/GPL):
+  - `StoredOfficeEditor` (`docx()`, `odt()`, `xlsx()`) for **uncompressed (method-0)** OOXML/ODF XML parts with full `EC-09` central-directory validation, macro/script rejection (`vbaProject.bin`, `.js`, `macros/`), XML DTD/ENTITY rejection (XXE-safe), XML-escaped replacements, IEEE 802.3 CRC-32 checksum rebuilding (`crc32_ieee`), and honest `ModelUnavailable` refusal for `DEFLATE`-compressed entries.
+  - `format_support_registry()` keeps `pdf`, `docx`, `odt`, and `xlsx` honestly at `EditingTier::ReadOnly` until general DEFLATE/PDFium backends are approved.
+- `crates/nexus-editor/tests/stored_office_integration.rs`: Verified stored `.docx`/`.odt`/`.xlsx` round-trips (re-extracted via `StoredOfficeExtractor`), XML escaping, IEEE CRC-32 test vector (`0xCBF4_3926`), VBA macro block, XXE block, zip-slip block, `DEFLATE` honest refusal, and PDF `ReadOnly` honesty.
+- `crates/nexus-api/src/slice3.rs` & `lib.rs`: Added `FormatFidelityDto` and `EngineSession::format_fidelity_report()` surfacing current tier, target tier, licensing, and safety notes.
+- Updated `ROADMAP.md`, `TODO.md`, `docs/PROJECT_STATUS.md`, and `docs/TEST_EVIDENCE.md` (`S6-P6.2-02` → `IMPLEMENTED`, awaiting sign-off to close Phase `P6.2`).
+#### Verification
+- `cargo fmt --all -- --check` (`0`), `cargo clippy -p nexus-editor -p nexus-documents -p nexus-api --all-targets -- -D warnings` (`0`, `4.04s`), `cargo test -p nexus-editor -p nexus-documents -p nexus-api` (`34/34` passed, `0`).
+#### Validated
+- **`S6-P6.2-02`** marked `VALIDATED` and **Phase `P6.2` (`2/2`) closed** with explicit user approval (`cargo fmt --check`, `clippy -D warnings`, `cargo test -p nexus-editor -p nexus-documents -p nexus-api` `34/34`).

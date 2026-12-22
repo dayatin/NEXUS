@@ -112,3 +112,6 @@
 | `TEST-RS-FMT-S6P6201` | `S6-P6.2-01` | `cargo fmt --all -- --check` | Pass | `0` | — | 2026-12-22 | Clean formatting |
 | `TEST-RS-CLIPPY-S6P6201` | `S6-P6.2-01` | `cargo clippy -p nexus-editor -p nexus-api --all-targets -- -D warnings` | Pass | `0` | `0.93s` | 2026-12-22 | Zero warnings; `unsafe_code = "forbid"` preserved |
 | `TEST-RS-TEST-S6P6201` | `S6-P6.2-01` | `cargo test -p nexus-editor -p nexus-api` | **`22/22` passed** (`15` editor + `7` api) | `0` | `3.53s` build + `1.34s` run | 2026-12-22 | End-to-end BOM/CRLF/NFC+NFD/MD frontmatter/quoted multiline CSV/leading zeros/formula neutralization/TSV/EC-08 |
+| `TEST-RS-FMT-S6P6202` | `S6-P6.2-02` | `cargo fmt --all -- --check` | Pass | `0` | — | 2026-12-22 | Clean formatting |
+| `TEST-RS-CLIPPY-S6P6202` | `S6-P6.2-02` | `cargo clippy -p nexus-editor -p nexus-documents -p nexus-api --all-targets -- -D warnings` | Pass | `0` | `4.04s` | 2026-12-22 | Zero warnings; `unsafe_code = "forbid"` preserved |
+| `TEST-RS-TEST-S6P6202` | `S6-P6.2-02` | `cargo test -p nexus-editor -p nexus-documents -p nexus-api` | **`34/34` passed** (`17` editor + `10` docs + `7` api) | `0` | `11.72s` build + `1.13s` run | 2026-12-22 | Stored `.docx`/`.odt`/`.xlsx` round-trip, IEEE CRC-32, macro/XXE/zip-slip/DEFLATE blocks, honest `ReadOnly` registry |

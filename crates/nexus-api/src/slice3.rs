@@ -139,6 +139,19 @@ pub struct FormatSupportDto {
     pub current_tier: String,
 }
 
+/// Detailed honest format-fidelity report entry (`S6-P6.2-02`).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct FormatFidelityDto {
+    /// Lowercase format ID.
+    pub format_id: String,
+    /// Honest current verified tier.
+    pub current_tier: String,
+    /// Planned roadmap target tier.
+    pub target_tier: String,
+    /// Honest limitation, licensing, and safety note.
+    pub note: String,
+}
+
 /// Serializable editor session state returned to Flutter UI.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct EditSessionDto {
@@ -501,6 +514,25 @@ impl EngineSession {
                     _ => "partial",
                 }
                 .to_owned(),
+            })
+            .collect()
+    }
+
+    /// Return detailed honest format fidelity report covering target tiers and limitations (`S6-P6.2-02`).
+    pub fn format_fidelity_report(&self) -> Vec<FormatFidelityDto> {
+        let tier_str = |t: EditingTier| match t {
+            EditingTier::FullRoundTrip => "full_round_trip",
+            EditingTier::StructuredEdit => "structured_edit",
+            EditingTier::Annotate => "annotate",
+            EditingTier::ReadOnly => "read_only",
+        };
+        format_support_registry()
+            .iter()
+            .map(|f| FormatFidelityDto {
+                format_id: f.format_id.to_owned(),
+                current_tier: tier_str(f.current_tier).to_owned(),
+                target_tier: tier_str(f.target_tier).to_owned(),
+                note: f.note.to_owned(),
             })
             .collect()
     }

@@ -5,6 +5,7 @@ pub mod formats;
 pub mod media_editor;
 pub mod recovery;
 pub mod session;
+pub mod stored_office;
 pub mod text_editor;
 
 pub use csv_editor::CsvDocument;
@@ -23,6 +24,7 @@ pub use recovery::{
 pub use session::{
     DEFAULT_MAX_SESSION_BYTES, DEFAULT_MAX_UNDO_HISTORY, EditSession, EditSessionState,
 };
+pub use stored_office::{StoredOfficeEditor, build_stored_zip_from_parts, crc32_ieee};
 pub use text_editor::{LineEnding, TextDocument, TextFormatMeta};
 
 /// Canonical module name matching `SYSTEM_ARCHITECTURE.md`.
