@@ -103,3 +103,9 @@
 | `TEST-FL-ANALYZE-S5P5302` | `S5-P5.3-02` | `flutter analyze` | **`No issues found!`** | `0` | `3.8s` | 2026-12-22 | Clean after `NexusStatusPill` signature fix |
 | `TEST-FL-TEST-S5P5302` | `S5-P5.3-02` | `flutter test` | **`28/28` passed** | `0` | `12s` | 2026-12-22 | Added Recommendations & Approve/Reject Tag Plan widget test |
 | `TEST-FL-WEB-S5P5302` | `S5-P5.3-02` | `flutter build web --release` | **Built `build\web`** (Wasm dry run OK) | `0` | `41.1s` | 2026-12-22 | Zero `dart:ffi` contamination |
+| `TEST-RS-FMT-S6P6101` | `S6-P6.1-01` | `cargo fmt --all -- --check` | Pass | `0` | — | 2026-12-22 | Clean formatting |
+| `TEST-RS-CLIPPY-S6P6101` | `S6-P6.1-01` | `cargo clippy -p nexus-editor -p nexus-api --all-targets -- -D warnings` | Pass | `0` | `4.30s` | 2026-12-22 | Zero warnings; `unsafe_code = "forbid"` preserved |
+| `TEST-RS-TEST-S6P6101` | `S6-P6.1-01` | `cargo test -p nexus-editor -p nexus-api` | **`21/21` passed** (`15` editor + `6` api) | `0` | `11.01s` build + `0.98s` run | 2026-12-22 | Autosave, crash recovery, external drift detection, conflict block, conflict copy + audit |
+| `TEST-FL-ANALYZE-S6P6101` | `S6-P6.1-01` | `flutter analyze` | **`No issues found!`** | `0` | `3.6s` | 2026-12-22 | Clean after deduplicating `FormatSupportDto`/`EditSessionDto` |
+| `TEST-FL-TEST-S6P6101` | `S6-P6.1-01` | `flutter test` | **`29/29` passed** | `0` | `12s` | 2026-12-22 | Added `Editors` open/edit/undo/redo/conflict/conflict-copy/PDF-refusal test |
+| `TEST-FL-WEB-S6P6101` | `S6-P6.1-01` | `flutter build web --release` | **Built `build\web`** (Wasm dry run OK) | `0` | `40.7s` | 2026-12-22 | Zero `dart:ffi` contamination |

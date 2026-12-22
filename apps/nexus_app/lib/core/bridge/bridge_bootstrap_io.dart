@@ -187,6 +187,88 @@ class RustBridgeEngineRepository implements NexusEngineRepository {
             'Tag rejection bridge endpoint pending FRB codegen refresh (DEBT-007).',
         retryable: false,
       );
+
+  @override
+  Future<List<FormatSupportDto>> getSupportedEditFormats() async =>
+      throw const NexusError(
+        code: NexusErrorCode.modelUnavailable,
+        message:
+            'Editor format registry bridge endpoint pending FRB codegen refresh (DEBT-007).',
+        retryable: false,
+      );
+
+  @override
+  Future<EditSessionDto> openEditSession(String sessionId, int fileId) async =>
+      throw const NexusError(
+        code: NexusErrorCode.modelUnavailable,
+        message:
+            'Edit session bridge endpoint pending FRB codegen refresh (DEBT-007).',
+        retryable: false,
+      );
+
+  @override
+  Future<EditSessionDto> applyEditText(
+    String sessionId,
+    String newText,
+  ) async =>
+      throw const NexusError(
+        code: NexusErrorCode.modelUnavailable,
+        message:
+            'Edit session bridge endpoint pending FRB codegen refresh (DEBT-007).',
+        retryable: false,
+      );
+
+  @override
+  Future<EditSessionDto> undoEdit(String sessionId) async =>
+      throw const NexusError(
+        code: NexusErrorCode.modelUnavailable,
+        message:
+            'Edit session bridge endpoint pending FRB codegen refresh (DEBT-007).',
+        retryable: false,
+      );
+
+  @override
+  Future<EditSessionDto> redoEdit(String sessionId) async =>
+      throw const NexusError(
+        code: NexusErrorCode.modelUnavailable,
+        message:
+            'Edit session bridge endpoint pending FRB codegen refresh (DEBT-007).',
+        retryable: false,
+      );
+
+  @override
+  Future<EditSessionDto> saveEditSession(
+    String sessionId,
+    String rootId,
+  ) async =>
+      throw const NexusError(
+        code: NexusErrorCode.modelUnavailable,
+        message:
+            'Edit session bridge endpoint pending FRB codegen refresh (DEBT-007).',
+        retryable: false,
+      );
+
+  @override
+  Future<String> saveEditConflictCopy(
+    String sessionId,
+    String rootId,
+    String stamp,
+  ) async =>
+      throw const NexusError(
+        code: NexusErrorCode.modelUnavailable,
+        message:
+            'Conflict copy bridge endpoint pending FRB codegen refresh (DEBT-007).',
+        retryable: false,
+      );
+
+  @override
+  Future<bool> closeEditSession(String sessionId) async =>
+      throw const NexusError(
+        code: NexusErrorCode.modelUnavailable,
+        message:
+            'Edit session bridge endpoint pending FRB codegen refresh (DEBT-007).',
+        retryable: false,
+      );
 }
 
 /// Initializes the native Rust bridge library if bundled; otherwise falls back honestly

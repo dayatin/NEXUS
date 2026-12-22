@@ -312,5 +312,75 @@ fn engine_slice3_classify_storage_editors_formats_and_honest_ai_sync() {
             .any(|a| a.action == "tag_suggestion_approved")
     );
 
+    // S6-P6.1-01: Autosave, crash recovery, external conflict guard & conflict copy
+    let recovery_dir = base.join("recovery");
+    let rec_s = engine
+        .open_edit_session("rec-1", md_id)
+        .expect("open rec-1");
+    assert_eq!(rec_s.state, "active");
+    let _ = engine
+        .apply_edit_text("rec-1", "# Invoice\nDraft autosaved")
+        .expect("edit rec-1");
+    let nxrs_path = engine
+        .autosave_edit_session("rec-1", &recovery_dir)
+        .expect("autosave");
+    assert!(nxrs_path.exists());
+    assert!(engine.close_edit_session("rec-1"));
+    assert!(!engine.close_edit_session("rec-1"));
+
+    let drafts = engine
+        .list_recovery_drafts(&recovery_dir)
+        .expect("list drafts");
+    assert_eq!(drafts.len(), 1);
+    assert_eq!(drafts[0].session_id, "rec-1");
+    assert_eq!(drafts[0].rel_path, "invoice_2026.md");
+
+    // Simulate external modification before recovery
+    fs::write(&note_path, "# Invoice\nExternal editor saved this").expect("external write");
+    let recovered = engine
+        .recover_edit_session("r1", &recovery_dir, "rec-1")
+        .expect("recover");
+    assert!(recovered.external_changed_since_open);
+    assert_eq!(recovered.session.state, "recovered");
+    assert_eq!(recovered.session.content, "# Invoice\nDraft autosaved");
+
+    // Direct save refuses silent overwrite!
+    let conflict_err = engine
+        .save_edit_session("rec-1", "r1")
+        .expect_err("must conflict");
+    assert_eq!(conflict_err.code, NexusErrorCode::Conflict);
+    assert_eq!(
+        fs::read_to_string(&note_path).expect("read intact"),
+        "# Invoice\nExternal editor saved this"
+    );
+
+    // Conflict copy preserves both versions safely & writes audit
+    let copy_rel = engine
+        .save_edit_session_as_conflict_copy("rec-1", "r1", "20261222T1400Z")
+        .expect("conflict copy");
+    assert!(copy_rel.contains("conflict 20261222T1400Z"));
+    assert_eq!(
+        fs::read_to_string(root.join(&copy_rel)).expect("read copy"),
+        "# Invoice\nDraft autosaved"
+    );
+    assert!(
+        engine
+            .list_audit_log(30)
+            .unwrap()
+            .iter()
+            .any(|a| a.action == "save_edit_conflict_copy")
+    );
+    assert!(
+        engine
+            .discard_recovery_draft(&recovery_dir, "rec-1")
+            .expect("discard")
+    );
+    assert!(
+        engine
+            .list_recovery_drafts(&recovery_dir)
+            .expect("list empty")
+            .is_empty()
+    );
+
     let _ = fs::remove_dir_all(&base);
 }

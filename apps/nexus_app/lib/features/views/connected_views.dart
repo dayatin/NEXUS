@@ -2468,7 +2468,7 @@ class _NexusKnowledgeGraphViewState extends State<NexusKnowledgeGraphView> {
                 item.reason,
                 style: TextStyle(color: scheme.onSurfaceVariant),
               ),
-              trailing: item.alreadyAttached
+                      trailing: item.alreadyAttached
                   ? null
                   : Wrap(
                       spacing: 6,
@@ -2487,5 +2487,419 @@ class _NexusKnowledgeGraphViewState extends State<NexusKnowledgeGraphView> {
           },
         );
     }
+  }
+}
+
+/// Honest, conflict-safe UTF-8 editor session view (`S6-P6.1-01`).
+///
+/// Surfaces undo/redo, dirty state, external-edit conflicts, non-clobbering conflict
+/// copies, and honest read-only refusal for unsupported binary formats.
+class NexusEditorsView extends StatefulWidget {
+  const NexusEditorsView({super.key, required this.repository});
+
+  final NexusEngineRepository repository;
+
+  @override
+  State<NexusEditorsView> createState() => _NexusEditorsViewState();
+}
+
+class _NexusEditorsViewState extends State<NexusEditorsView> {
+  final TextEditingController _rootIdController = TextEditingController();
+  final TextEditingController _fileIdController = TextEditingController();
+  final TextEditingController _editorController = TextEditingController();
+  List<FormatSupportDto> _formats = const [];
+  EditSessionDto? _session;
+  bool _loading = false;
+  bool _hasConflict = false;
+  bool _suppressEdit = false;
+  String? _statusMessage;
+  Object? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.repository.isEngineLinked) {
+      _loadFormats();
+    }
+  }
+
+  @override
+  void dispose() {
+    _rootIdController.dispose();
+    _fileIdController.dispose();
+    _editorController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadFormats() async {
+    try {
+      final fmts = await widget.repository.getSupportedEditFormats();
+      if (!mounted) return;
+      setState(() => _formats = fmts);
+    } catch (_) {
+      // Optional metadata strip; errors surface honestly when opening a file.
+    }
+  }
+
+  void _syncEditorText(String text) {
+    if (_editorController.text == text) return;
+    _suppressEdit = true;
+    _editorController.value = TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: text.length),
+    );
+    _suppressEdit = false;
+  }
+
+  Future<void> _open() async {
+    final fileId = int.tryParse(_fileIdController.text.trim());
+    if (fileId == null || fileId <= 0 || _loading) return;
+    final sid = 'ui-$fileId';
+    setState(() {
+      _loading = true;
+      _error = null;
+      _hasConflict = false;
+      _statusMessage = null;
+    });
+    try {
+      final session = await widget.repository.openEditSession(sid, fileId);
+      if (!mounted) return;
+      _syncEditorText(session.content);
+      setState(() {
+        _session = session;
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _session = null;
+        _error = e;
+        _loading = false;
+      });
+    }
+  }
+
+  Future<void> _onTextChanged(String text) async {
+    final s = _session;
+    if (_suppressEdit || s == null) return;
+    try {
+      final updated = await widget.repository.applyEditText(s.sessionId, text);
+      if (!mounted) return;
+      setState(() {
+        _session = updated;
+        _statusMessage = null;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _error = e);
+    }
+  }
+
+  Future<void> _undo() async {
+    final s = _session;
+    if (s == null || !s.canUndo) return;
+    try {
+      final updated = await widget.repository.undoEdit(s.sessionId);
+      if (!mounted) return;
+      _syncEditorText(updated.content);
+      setState(() => _session = updated);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _error = e);
+    }
+  }
+
+  Future<void> _redo() async {
+    final s = _session;
+    if (s == null || !s.canRedo) return;
+    try {
+      final updated = await widget.repository.redoEdit(s.sessionId);
+      if (!mounted) return;
+      _syncEditorText(updated.content);
+      setState(() => _session = updated);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _error = e);
+    }
+  }
+
+  Future<void> _save() async {
+    final s = _session;
+    final rootId = _rootIdController.text.trim();
+    if (s == null || rootId.isEmpty) return;
+    setState(() {
+      _loading = true;
+      _error = null;
+      _statusMessage = null;
+    });
+    try {
+      final saved = await widget.repository.saveEditSession(s.sessionId, rootId);
+      if (!mounted) return;
+      setState(() {
+        _session = saved;
+        _hasConflict = false;
+        _loading = false;
+        _statusMessage = 'Saved ${saved.relPath} atomically.';
+      });
+    } on NexusError catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _hasConflict = e.code == NexusErrorCode.conflict;
+        _error = e;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _error = e;
+      });
+    }
+  }
+
+  Future<void> _saveConflictCopy() async {
+    final s = _session;
+    final rootId = _rootIdController.text.trim();
+    if (s == null || rootId.isEmpty) return;
+    final now = DateTime.now().toUtc();
+    final stamp =
+        '${now.year}${now.month.toString().padLeft(2, '0')}${now.day.toString().padLeft(2, '0')}T'
+        '${now.hour.toString().padLeft(2, '0')}${now.minute.toString().padLeft(2, '0')}Z';
+    try {
+      final copyRel =
+          await widget.repository.saveEditConflictCopy(s.sessionId, rootId, stamp);
+      if (!mounted) return;
+      setState(() {
+        _error = null;
+        _hasConflict = false;
+        _statusMessage = 'Saved conflict copy: $copyRel (original preserved).';
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _error = e);
+    }
+  }
+
+  Future<void> _close() async {
+    final s = _session;
+    if (s == null) return;
+    await widget.repository.closeEditSession(s.sessionId);
+    if (!mounted) return;
+    _syncEditorText('');
+    setState(() {
+      _session = null;
+      _hasConflict = false;
+      _error = null;
+      _statusMessage = 'Session closed without modifying disk.';
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!widget.repository.isEngineLinked) {
+      return _unlinkedCard(
+        icon: Icons.edit_note_outlined,
+        title: 'Editors',
+        description:
+            'Conflict-safe UTF-8 edit sessions require a linked Rust engine.',
+      );
+    }
+
+    final scheme = Theme.of(context).colorScheme;
+    final s = _session;
+    final fileIdValid = (int.tryParse(_fileIdController.text.trim()) ?? 0) > 0;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.all(NexusTokens.spaceLg),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  SizedBox(
+                    width: 140,
+                    child: TextField(
+                      controller: _rootIdController,
+                      onChanged: (_) => setState(() {}),
+                      decoration: const InputDecoration(
+                        labelText: 'Root ID',
+                        hintText: 'e.g. r1',
+                        isDense: true,
+                        border: OutlineInputBorder(),
+                      ),
+                    ),
+                  ),
+                  SizedBox(
+                    width: 140,
+                    child: TextField(
+                      controller: _fileIdController,
+                      keyboardType: TextInputType.number,
+                      onChanged: (_) => setState(() {}),
+                      onSubmitted: (_) => _open(),
+                      decoration: const InputDecoration(
+                        labelText: 'File ID',
+                        hintText: 'e.g. 1',
+                        isDense: true,
+                        border: OutlineInputBorder(),
+                      ),
+                    ),
+                  ),
+                  FilledButton(
+                    onPressed: _loading || !fileIdValid ? null : _open,
+                    child: const Text('Open'),
+                  ),
+                  if (s != null) ...[
+                    OutlinedButton.icon(
+                      onPressed: s.canUndo ? _undo : null,
+                      icon: const Icon(Icons.undo, size: 18),
+                      label: const Text('Undo'),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: s.canRedo ? _redo : null,
+                      icon: const Icon(Icons.redo, size: 18),
+                      label: const Text('Redo'),
+                    ),
+                    FilledButton.tonalIcon(
+                      onPressed:
+                          _loading || _rootIdController.text.trim().isEmpty
+                              ? null
+                              : _save,
+                      icon: const Icon(Icons.save_outlined, size: 18),
+                      label: const Text('Save'),
+                    ),
+                    if (_hasConflict)
+                      FilledButton.icon(
+                        onPressed: _saveConflictCopy,
+                        icon: const Icon(Icons.file_copy_outlined, size: 18),
+                        label: const Text('Save Conflict Copy'),
+                      ),
+                    TextButton(
+                      onPressed: _close,
+                      child: const Text('Close'),
+                    ),
+                  ],
+                ],
+              ),
+              if (_formats.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 4,
+                  children: [
+                    for (final f in _formats)
+                      NexusStatusPill(
+                        icon: f.currentTier == 'full_round_trip'
+                            ? Icons.edit_outlined
+                            : Icons.lock_outline,
+                        label: f.currentTier == 'full_round_trip'
+                            ? '${f.formatId} (edit)'
+                            : '${f.formatId} (read-only)',
+                        color: f.currentTier == 'full_round_trip'
+                            ? scheme.primary
+                            : scheme.onSurfaceVariant,
+                      ),
+                  ],
+                ),
+              ],
+              if (s != null) ...[
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(
+                      s.relPath,
+                      style: Theme.of(context).textTheme.titleSmall,
+                    ),
+                    NexusStatusPill(
+                      icon: s.isDirty
+                          ? Icons.edit_note
+                          : Icons.check_circle_outline,
+                      label: s.isDirty ? 'Dirty' : s.state,
+                      color: s.isDirty ? scheme.tertiary : scheme.primary,
+                    ),
+                  ],
+                ),
+              ],
+              if (_statusMessage != null) ...[
+                const SizedBox(height: 6),
+                Text(
+                  _statusMessage!,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: scheme.primary,
+                      ),
+                ),
+              ],
+            ],
+          ),
+        ),
+        if (_loading) const LinearProgressIndicator(),
+        if (_error != null)
+          Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: NexusTokens.spaceLg,
+              vertical: 6,
+            ),
+            child: Card(
+              color: scheme.errorContainer,
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Row(
+                  children: [
+                    Icon(
+                      _hasConflict
+                          ? Icons.warning_amber_outlined
+                          : Icons.error_outline,
+                      color: scheme.onErrorContainer,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        _hasConflict
+                            ? 'External edit conflict detected — original file preserved. Use "Save Conflict Copy" to keep both versions.'
+                            : _error.toString(),
+                        style: TextStyle(color: scheme.onErrorContainer),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        const Divider(height: 1),
+        Expanded(
+          child: s == null
+              ? const NexusEmptyState(
+                  kind: NexusStateKind.empty,
+                  icon: Icons.edit_note_outlined,
+                  title: 'Open a text file to edit',
+                  description:
+                      'Full round-trip editing is supported for UTF-8 TXT, Markdown, CSV, and TSV with atomic saves and EC-11 conflict protection.',
+                )
+              : Padding(
+                  padding: const EdgeInsets.all(NexusTokens.spaceLg),
+                  child: TextField(
+                    key: const ValueKey('editor-buffer'),
+                    controller: _editorController,
+                    maxLines: null,
+                    expands: true,
+                    textAlignVertical: TextAlignVertical.top,
+                    style: const TextStyle(fontFamily: 'monospace'),
+                    onChanged: _onTextChanged,
+                    decoration: const InputDecoration(
+                      border: OutlineInputBorder(),
+                      hintText: 'UTF-8 document contents',
+                    ),
+                  ),
+                ),
+        ),
+      ],
+    );
   }
 }

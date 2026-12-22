@@ -270,6 +270,108 @@ class _FakeLinkedRepository implements NexusEngineRepository {
   }) async {
     rejectedTags.add('$fileId:$tag');
   }
+
+  EditSessionDto? activeSession;
+  NexusError? openSessionError;
+  NexusError? saveSessionError;
+  String? lastConflictCopy;
+  List<FormatSupportDto> supportedFormats = const [
+    FormatSupportDto(formatId: 'md', currentTier: 'full_round_trip'),
+    FormatSupportDto(formatId: 'pdf', currentTier: 'read_only'),
+  ];
+
+  @override
+  Future<List<FormatSupportDto>> getSupportedEditFormats() async =>
+      supportedFormats;
+
+  @override
+  Future<EditSessionDto> openEditSession(String sessionId, int fileId) async {
+    if (openSessionError != null) throw openSessionError!;
+    return activeSession = EditSessionDto(
+      sessionId: sessionId,
+      relPath: 'notes.md',
+      state: 'active',
+      isDirty: false,
+      canUndo: false,
+      canRedo: false,
+      content: 'Hello',
+    );
+  }
+
+  @override
+  Future<EditSessionDto> applyEditText(
+    String sessionId,
+    String newText,
+  ) async =>
+      activeSession = EditSessionDto(
+        sessionId: sessionId,
+        relPath: activeSession!.relPath,
+        state: 'active',
+        isDirty: true,
+        canUndo: true,
+        canRedo: false,
+        content: newText,
+      );
+
+  @override
+  Future<EditSessionDto> undoEdit(String sessionId) async =>
+      activeSession = EditSessionDto(
+        sessionId: sessionId,
+        relPath: activeSession!.relPath,
+        state: 'active',
+        isDirty: false,
+        canUndo: false,
+        canRedo: true,
+        content: 'Hello',
+      );
+
+  @override
+  Future<EditSessionDto> redoEdit(String sessionId) async =>
+      activeSession = EditSessionDto(
+        sessionId: sessionId,
+        relPath: activeSession!.relPath,
+        state: 'active',
+        isDirty: true,
+        canUndo: true,
+        canRedo: false,
+        content: 'Hello world',
+      );
+
+  @override
+  Future<EditSessionDto> saveEditSession(
+    String sessionId,
+    String rootId,
+  ) async {
+    if (saveSessionError != null) {
+      final err = saveSessionError!;
+      saveSessionError = null;
+      throw err;
+    }
+    return activeSession = EditSessionDto(
+      sessionId: sessionId,
+      relPath: activeSession!.relPath,
+      state: 'saved',
+      isDirty: false,
+      canUndo: activeSession!.canUndo,
+      canRedo: activeSession!.canRedo,
+      content: activeSession!.content,
+    );
+  }
+
+  @override
+  Future<String> saveEditConflictCopy(
+    String sessionId,
+    String rootId,
+    String stamp,
+  ) async =>
+      lastConflictCopy = 'notes (conflict $stamp).md';
+
+  @override
+  Future<bool> closeEditSession(String sessionId) async {
+    final existed = activeSession != null;
+    activeSession = null;
+    return existed;
+  }
 }
 
 Future<void> _navigateTo(WidgetTester tester, NexusDestination dest) async {
@@ -915,5 +1017,70 @@ void main() {
     await tester.pumpAndSettle();
     expect(repo.rejectedTags, ['1:notes']);
     expect(find.text('Rejected'), findsOneWidget);
+  });
+
+  testWidgets(
+      'Editors handles open, edit, undo/redo, conflict copy, and honest read-only refusal',
+      (tester) async {
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final repo = _FakeLinkedRepository();
+    await tester.pumpWidget(
+      NexusApp(
+        repository: repo,
+        themeController: ThemeController(ThemeMode.light),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await _navigateTo(tester, NexusDestination.editors);
+    expect(find.text('md (edit)'), findsOneWidget);
+    expect(find.text('pdf (read-only)'), findsOneWidget);
+
+    await tester.enterText(find.widgetWithText(TextField, 'Root ID'), 'r1');
+    await tester.enterText(find.widgetWithText(TextField, 'File ID'), '1');
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Open'));
+    await tester.pumpAndSettle();
+    expect(find.text('notes.md'), findsOneWidget);
+
+    await tester.enterText(
+      find.byKey(const ValueKey('editor-buffer')),
+      'Hello world',
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Dirty'), findsOneWidget);
+
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Redo'));
+    await tester.pumpAndSettle();
+
+    // Simulate EC-11 external conflict on save
+    repo.saveSessionError = const NexusError(
+      code: NexusErrorCode.conflict,
+      message: 'external edit detected',
+      retryable: false,
+    );
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('External edit conflict detected'), findsOneWidget);
+
+    await tester.tap(find.text('Save Conflict Copy'));
+    await tester.pumpAndSettle();
+    expect(repo.lastConflictCopy, isNotNull);
+    expect(find.textContaining('Saved conflict copy:'), findsOneWidget);
+
+    // Binary/PDF honest refusal
+    repo.openSessionError = const NexusError(
+      code: NexusErrorCode.modelUnavailable,
+      message: 'PDF editing is read-only',
+      retryable: false,
+    );
+    await tester.tap(find.widgetWithText(FilledButton, 'Open'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('PDF editing is read-only'), findsOneWidget);
   });
 }

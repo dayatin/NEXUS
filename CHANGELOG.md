@@ -1014,3 +1014,19 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `flutter analyze` (`No issues found!`, `3.8s`), `flutter test` (`28/28` passed, `12s`), `flutter build web --release` (`Built build\web`, `41.1s`, Wasm dry run OK).
 #### Validated
 - **`S5-P5.3-02`** marked `VALIDATED`; **Phase `P5.3` (`2/2`)** and **Stage 5 (`Semantic Search and AI`) closed** with explicit user approval (`cargo fmt --check`, `clippy -D warnings`, `cargo test -p nexus-knowledge -p nexus-api` `10/10`, `flutter analyze` 0, `flutter test` `28/28`, `flutter build web --release` exit `0`).
+
+
+### Recovery Roadmap v2 — Stage 6 / `S6-P6.1-01` (2026-12-22)
+#### Added / Changed
+- `crates/nexus-api/src/slice3.rs`, `lib.rs` & `tests/engine_slice3.rs` (zero new deps, `unsafe_code = "forbid"`):
+  - Added `state` field to `EditSessionDto` (`active`, `saved`, `conflict`, `recovered`, `discarded`).
+  - Added `RecoveryDraftDto`, `RecoveryResultDto`, `close_edit_session()`, `save_edit_session_as_conflict_copy()` (audited `save_edit_conflict_copy`), `autosave_edit_session()`, `list_recovery_drafts()`, `recover_edit_session()`, and `discard_recovery_draft()` wrapping `nexus_editor::recovery`.
+  - Added end-to-end integration test verifying autosave → close → external disk edit → recovery drift flag → conflict block → non-clobbering conflict copy + audit → discard.
+- `apps/nexus_app/lib/core/contracts/nexus_service_dtos.dart`, `nexus_repository.dart` & `core/bridge/bridge_bootstrap_io.dart`: Added `state` to existing `EditSessionDto`, exposed `getSupportedEditFormats`/`openEditSession`/`applyEditText`/`undoEdit`/`redoEdit`/`saveEditSession`/`saveEditConflictCopy`/`closeEditSession` (honest `modelUnavailable` pending FRB refresh `DEBT-007`).
+- `apps/nexus_app/lib/features/views/connected_views.dart`, `nexus_view_body.dart` & `test/connected_views_test.dart`: Added honest `NexusEditorsView` wired to `NexusDestination.editors` (format registry pills, dirty/state badges, Undo/Redo, Save, EC-11 Conflict banner + `Save Conflict Copy`, Close, honest PDF read-only refusal) + widget test.
+- Updated `ROADMAP.md`, `TODO.md`, `docs/PROJECT_STATUS.md`, and `docs/TEST_EVIDENCE.md` (`S6-P6.1-01` → `IMPLEMENTED`, awaiting sign-off to close Phase `P6.1`).
+#### Verification
+- `cargo fmt --all -- --check` (`0`), `cargo clippy -p nexus-editor -p nexus-api --all-targets -- -D warnings` (`0`, `4.30s`), `cargo test -p nexus-editor -p nexus-api` (`21/21` passed, `0`).
+- `flutter analyze` (`No issues found!`, `3.6s`), `flutter test` (`29/29` passed, `12s`), `flutter build web --release` (`Built build\web`, `40.7s`, Wasm dry run OK).
+#### Validated
+- **`S6-P6.1-01`** marked `VALIDATED` and **Phase `P6.1` (`1/1`) closed** with explicit user approval (`cargo fmt --check`, `clippy -D warnings`, `cargo test -p nexus-editor -p nexus-api` `21/21`, `flutter analyze` 0, `flutter test` `29/29`, `flutter build web --release` exit `0`).

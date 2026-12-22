@@ -344,6 +344,7 @@ class EditSessionDto {
   const EditSessionDto({
     required this.sessionId,
     required this.relPath,
+    this.state = 'active',
     required this.isDirty,
     required this.canUndo,
     required this.canRedo,
@@ -352,6 +353,7 @@ class EditSessionDto {
 
   final String sessionId;
   final String relPath;
+  final String state;
   final bool isDirty;
   final bool canUndo;
   final bool canRedo;
@@ -360,6 +362,7 @@ class EditSessionDto {
   factory EditSessionDto.fromJson(Map<String, dynamic> json) => EditSessionDto(
         sessionId: json['session_id'] as String,
         relPath: json['rel_path'] as String,
+        state: json['state'] as String? ?? 'active',
         isDirty: json['is_dirty'] as bool,
         canUndo: json['can_undo'] as bool,
         canRedo: json['can_redo'] as bool,

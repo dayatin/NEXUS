@@ -166,5 +166,6 @@ Status labels: `planned` · `in progress` · `blocked` · `implemented` · `test
 - [x] **S5-P5.2-02**: Persistent SQLite `consent_grants` (`DEBT-018`), RAG verifier API & honest AI Workspace UI (`VALIDATED` — **Phase `P5.2` closed** with user approval; `12/12` Rust + `26/26` Flutter green)
 - [x] **S5-P5.3-01**: Deterministic KG metadata ingestion/provenance & honest Knowledge Graph UI (`VALIDATED` — user approved; `10/10` Rust + `27/27` Flutter + Web OK)
 - [x] **S5-P5.3-02**: Explainable recommendations, classification & approval-gated AI organization (`VALIDATED` — **Phase `P5.3` & Stage 5 closed** with user approval; `10/10` Rust + `28/28` Flutter + Web OK)
-- [ ] **S6-P6.1-01**: Edit sessions, autosave, undo/redo, crash recovery & conflict detection wired to `NexusEditorsView` (`IN_PROGRESS` — approved)
+- [x] **S6-P6.1-01**: Edit sessions, autosave, undo/redo, crash recovery & conflict detection wired to `NexusEditorsView` (`VALIDATED` — **Phase `P6.1` closed** with user approval; `21/21` Rust + `29/29` Flutter + Web OK)
+- [ ] **S6-P6.2-01**: Format-aware TXT/MD/CSV/TSV API helpers & `EngineSession` golden round-trip tests (`IN_PROGRESS` — approved)
 - [x] **BUG-008 fix (`nexus-search` + `nexus-indexer`)**: Preserve SQLite `chunks.text_excerpt` (1 MiB UTF-8-safe cap) during Tantivy `sync_outbox_batch` and `rebuild_from_store`, use real `now_ms`, and preserve `volume_uuid`/`sync_enabled`/`created_at_ms` during `index_storage_root` (`VALIDATED` — user approved; regression tests green)

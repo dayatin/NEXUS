@@ -40,6 +40,18 @@ abstract interface class NexusEngineRepository {
   Future<List<OrganizationPlanItemDto>> planTagOrganization(int fileId);
   Future<void> approveTagSuggestion(int fileId, String tag, double confidence);
   Future<void> rejectTagSuggestion(int fileId, String tag, {String? reason});
+  Future<List<FormatSupportDto>> getSupportedEditFormats();
+  Future<EditSessionDto> openEditSession(String sessionId, int fileId);
+  Future<EditSessionDto> applyEditText(String sessionId, String newText);
+  Future<EditSessionDto> undoEdit(String sessionId);
+  Future<EditSessionDto> redoEdit(String sessionId);
+  Future<EditSessionDto> saveEditSession(String sessionId, String rootId);
+  Future<String> saveEditConflictCopy(
+    String sessionId,
+    String rootId,
+    String stamp,
+  );
+  Future<bool> closeEditSession(String sessionId);
 }
 
 /// Honest pre-link repository used before `flutter_rust_bridge` 2.13.0 native linking (`S2-P2.1-02`).
@@ -164,5 +176,47 @@ class UnlinkedEngineRepository implements NexusEngineRepository {
     String tag, {
     String? reason,
   }) async =>
+      throw _unlinkedError;
+
+  @override
+  Future<List<FormatSupportDto>> getSupportedEditFormats() async =>
+      throw _unlinkedError;
+
+  @override
+  Future<EditSessionDto> openEditSession(String sessionId, int fileId) async =>
+      throw _unlinkedError;
+
+  @override
+  Future<EditSessionDto> applyEditText(
+    String sessionId,
+    String newText,
+  ) async =>
+      throw _unlinkedError;
+
+  @override
+  Future<EditSessionDto> undoEdit(String sessionId) async =>
+      throw _unlinkedError;
+
+  @override
+  Future<EditSessionDto> redoEdit(String sessionId) async =>
+      throw _unlinkedError;
+
+  @override
+  Future<EditSessionDto> saveEditSession(
+    String sessionId,
+    String rootId,
+  ) async =>
+      throw _unlinkedError;
+
+  @override
+  Future<String> saveEditConflictCopy(
+    String sessionId,
+    String rootId,
+    String stamp,
+  ) async =>
+      throw _unlinkedError;
+
+  @override
+  Future<bool> closeEditSession(String sessionId) async =>
       throw _unlinkedError;
 }

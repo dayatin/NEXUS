@@ -15,7 +15,7 @@
 | **3** | Filesystem and Storage | `VALIDATED` | `P3.1` **`2/2`** · `P3.2` **`2/2`** · `P3.3` **`2/2`** — **CLOSED** |
 | **4** | Search and Content Intelligence | `VALIDATED` | `P4.1` **`2/2`** · `P4.2` **`2/2`** · `P4.3` **`2/2`** — **CLOSED** |
 | **5** | Semantic Search and AI | `VALIDATED` | `P5.1` **`2/2`** · `P5.2` **`2/2`** · `P5.3` **`2/2`** — **CLOSED** *(live model evals pending `ENV-05`)* |
-| **6** | Editing | `IN_PROGRESS` | `S6-P6.1-01` `IN_PROGRESS` *(session/recovery/conflict API + `NexusEditorsView`)* |
+| **6** | Editing | `IN_PROGRESS` | `P6.1` **`1/1`** · `S6-P6.2-01` `IN_PROGRESS` *(TXT/MD/CSV/TSV API + golden round-trips)* |
 | **7** | Organization and Automation | `NOT_STARTED` | DB/analytics/workflow engines real; no daemon/UI |
 | **8** | Security, Privacy and Sync | `NOT_STARTED` | Real RustCrypto; SQLite unencrypted (`DEBT-017`), `InMemoryRelay` only (`DEBT-020`) |
 | **9** | Cross-Platform and UX | `NOT_STARTED` | Windows Release local launch fixed (`6073bae`); `14/16` views static (`BUG-005`) |

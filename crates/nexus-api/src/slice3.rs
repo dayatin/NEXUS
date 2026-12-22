@@ -6,11 +6,15 @@ use crate::engine::{EngineSession, MAX_PAGE_LIMIT};
 use nexus_ai::classify::{ClassificationCandidate, classify_file};
 use nexus_domain::FileRef;
 use nexus_editor::formats::{EditingTier, format_support_registry};
-use nexus_editor::session::{DEFAULT_MAX_SESSION_BYTES, DEFAULT_MAX_UNDO_HISTORY, EditSession};
+use nexus_editor::recovery::{discard_recovery, load_recovery, recover_session, write_autosave};
+use nexus_editor::session::{
+    DEFAULT_MAX_SESSION_BYTES, DEFAULT_MAX_UNDO_HISTORY, EditSession, EditSessionState,
+};
 use nexus_kernel::{FileId, NexusError, NexusErrorCode, NexusResult};
 use nexus_knowledge::{KnowledgeGraph, RecommendationReason};
 use nexus_storage::analytics::CleanupKind;
 use serde::{Deserialize, Serialize};
+use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 /// Serializable tag suggestion returned by deterministic file classification.
@@ -141,6 +145,8 @@ pub struct EditSessionDto {
     pub session_id: String,
     /// Root-relative path being edited.
     pub rel_path: String,
+    /// Lifecycle state (`active`, `saved`, `conflict`, `recovered`, `discarded`).
+    pub state: String,
     /// True when unsaved changes exist.
     pub is_dirty: bool,
     /// True when undo stack is non-empty.
@@ -149,6 +155,28 @@ pub struct EditSessionDto {
     pub can_redo: bool,
     /// Current buffer text (UTF-8).
     pub content: String,
+}
+
+/// Serializable metadata for an `NXRS` crash-recovery draft (`S6-P6.1-01`).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RecoveryDraftDto {
+    /// Session identifier encoded in the recovery snapshot.
+    pub session_id: String,
+    /// Original root-relative file path.
+    pub rel_path: String,
+    /// Buffered byte length.
+    pub byte_len: usize,
+    /// Baseline modification timestamp when session opened (Unix ms).
+    pub base_mtime_ms: i64,
+}
+
+/// Outcome returned when restoring an `NXRS` crash-recovery snapshot (`S6-P6.1-01`).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RecoveryResultDto {
+    /// Restored edit session state (`state == "recovered"`).
+    pub session: EditSessionDto,
+    /// True when the original file on disk changed or vanished since autosave open.
+    pub external_changed_since_open: bool,
 }
 
 /// Honest sync configuration & relay status (never claims connected when unconfigured!).
@@ -547,6 +575,126 @@ impl EngineSession {
         Ok(dto)
     }
 
+    /// Save an active edit session as a non-clobbering sibling conflict copy inside `root_id` (`EC-11`).
+    pub fn save_edit_session_as_conflict_copy(
+        &mut self,
+        session_id: &str,
+        root_id: &str,
+        stamp: &str,
+    ) -> NexusResult<String> {
+        let root_path = self.canonical_root_path(root_id)?;
+        let session = self.edit_sessions.get(session_id).ok_or_else(|| {
+            NexusError::new(
+                NexusErrorCode::NotFound,
+                format!("edit session not found: '{session_id}'"),
+                false,
+            )
+        })?;
+        let copy_rel = session.save_conflict_copy(&root_path, stamp)?;
+        self.store.append_audit(
+            "user",
+            "save_edit_conflict_copy",
+            Some(&copy_rel),
+            "ok",
+            None,
+            now_ms(),
+        )?;
+        Ok(copy_rel)
+    }
+
+    /// Close an active in-memory edit session without modifying the original file on disk.
+    pub fn close_edit_session(&mut self, session_id: &str) -> bool {
+        self.edit_sessions.remove(session_id).is_some()
+    }
+
+    /// Atomically persist an `NXRS` autosave crash-recovery snapshot for an active session (`S6-P6.1-01`).
+    pub fn autosave_edit_session(
+        &self,
+        session_id: &str,
+        recovery_dir: &Path,
+    ) -> NexusResult<PathBuf> {
+        let session = self.edit_sessions.get(session_id).ok_or_else(|| {
+            NexusError::new(
+                NexusErrorCode::NotFound,
+                format!("edit session not found: '{session_id}'"),
+                false,
+            )
+        })?;
+        write_autosave(recovery_dir, session)
+    }
+
+    /// List checksum-verified `NXRS` crash-recovery drafts in `recovery_dir`.
+    pub fn list_recovery_drafts(&self, recovery_dir: &Path) -> NexusResult<Vec<RecoveryDraftDto>> {
+        if !recovery_dir.exists() {
+            return Ok(Vec::new());
+        }
+        let mut drafts = Vec::new();
+        for entry in std::fs::read_dir(recovery_dir).map_err(|e| {
+            NexusError::new(
+                NexusErrorCode::Internal,
+                format!("cannot read recovery dir: {e}"),
+                false,
+            )
+        })? {
+            let entry = entry.map_err(|e| {
+                NexusError::new(
+                    NexusErrorCode::Internal,
+                    format!("recovery dir entry error: {e}"),
+                    false,
+                )
+            })?;
+            let path = entry.path();
+            let Some(stem) = path.file_stem().and_then(|s| s.to_str()) else {
+                continue;
+            };
+            if path.extension().and_then(|s| s.to_str()) != Some("nxrs") {
+                continue;
+            }
+            if let Ok(snap) = load_recovery(recovery_dir, stem) {
+                drafts.push(RecoveryDraftDto {
+                    session_id: snap.session_id,
+                    rel_path: snap.rel_path,
+                    byte_len: snap.working_bytes.len(),
+                    base_mtime_ms: snap.base_mtime_ms,
+                });
+            }
+        }
+        drafts.sort_by(|a, b| a.session_id.cmp(&b.session_id));
+        Ok(drafts)
+    }
+
+    /// Restore an `NXRS` crash-recovery snapshot into `edit_sessions`, flagging external drift.
+    pub fn recover_edit_session(
+        &mut self,
+        root_id: &str,
+        recovery_dir: &Path,
+        session_id: &str,
+    ) -> NexusResult<RecoveryResultDto> {
+        let root_path = self.canonical_root_path(root_id)?;
+        let outcome = recover_session(
+            &root_path,
+            recovery_dir,
+            session_id,
+            DEFAULT_MAX_UNDO_HISTORY,
+        )?;
+        let dto = session_to_dto(&outcome.session)?;
+        self.edit_sessions
+            .insert(outcome.session.session_id().to_owned(), outcome.session);
+        Ok(RecoveryResultDto {
+            session: dto,
+            external_changed_since_open: outcome.external_changed_since_open,
+        })
+    }
+
+    /// Remove an `NXRS` crash-recovery snapshot from disk without touching user originals.
+    pub fn discard_recovery_draft(
+        &self,
+        recovery_dir: &Path,
+        session_id: &str,
+    ) -> NexusResult<bool> {
+        discard_recovery(recovery_dir, session_id)
+    }
+
     /// Return honest sync status (no fake relay connection!).
     pub fn sync_status(&self) -> SyncStatusDto {
         SyncStatusDto {
@@ -568,9 +716,18 @@ fn session_to_dto(session: &EditSession) -> NexusResult<EditSessionDto> {
             )
         })?
         .to_owned();
+    let state = match session.state() {
+        EditSessionState::Active => "active",
+        EditSessionState::Saved => "saved",
+        EditSessionState::Conflict => "conflict",
+        EditSessionState::Recovered => "recovered",
+        EditSessionState::Discarded => "discarded",
+    }
+    .to_owned();
     Ok(EditSessionDto {
         session_id: session.session_id().to_owned(),
         rel_path: session.rel_path().to_owned(),
+        state,
         is_dirty: session.is_dirty(),
         can_undo: session.can_undo(),
         can_redo: session.can_redo(),
