@@ -1273,3 +1273,16 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **No Git tag created, no GitHub Release published, and no code signing performed.**
 #### Validated
 - **`S11-P11.2-01`** marked `VALIDATED`; **Phase `P11.2` (`1/1`)** and **Stage 11 (`Production Release` readiness gate)** closed with explicit user approval. **Master Recovery Roadmap v2 (Stages 0–11) closed** with honest **NO-GO for GA** verdict; **NO tag created and NO GitHub Release published**.
+
+
+### Pre-GA Hardening Wave — `GA-01` (`DEBT-007` Codegen & Bridge Surface) (2026-12-22)
+#### Added / Fixed
+- `crates/nexus-frb-glue/src/api.rs`: Added panic-contained JSON-over-FRB wrappers for all remaining `EngineSession` endpoints (`rename_file_json`, `copy_file_json`, `move_file_json`, `search_files_page_json`, `ask_rag_honest`, `kg_related_files_json`, `recommend_related_files_json`, `plan_tag_organization_json`, `approve_tag_suggestion`, `reject_tag_suggestion`, `save_edit_conflict_copy`, `close_edit_session`, `format_fidelity_report_json`, `list_recovery_drafts_json`, `recover_edit_session_json`, `discard_recovery_draft`, `list_collections_json`, `create_collection_json`, `delete_collection`, `list_tags_for_file_json`, `attach_tag`, `detach_tag`, `list_allowlisted_workflow_actions_json`, `preview_workflow_tag_rule_json`, `security_posture_json`, `list_consent_grants_json`, `revoke_consent`).
+- Regenerated `flutter_rust_bridge` `2.13.0` bindings (`crates/nexus-frb-glue/src/frb_generated.rs`, `apps/nexus_app/lib/core/bridge/frb_generated/{api,frb_generated,frb_generated.io}.dart`) with clang `stdbool.h` include path (`C:\Program Files\LLVM\lib\clang\23\include`).
+- `apps/nexus_app/lib/core/contracts/nexus_service_dtos.dart`: Added `CollectionDto.toJson()` and `fromJson()` on `DuplicateGroupDto`, `AuditDto`, `WorkflowActionInfoDto`, `WorkflowPreviewDto`, `SecurityPostureDto`, and `ConsentGrantDto`.
+- `apps/nexus_app/lib/core/bridge/rust_bridge_json_codec.dart` & `bridge_bootstrap_io.dart`: Replaced **all** `DEBT-007` `modelUnavailable` stubs (`DEBT_007_REMAINING=0`) with live `frb.*` calls.
+- Added round-trip unit tests in `crates/nexus-frb-glue/src/lib.rs` and `apps/nexus_app/test/bridge_codec_test.dart`.
+- **Remaining:** `crates/nexus-frb-glue/Cargo.toml` stays `crate-type = ["rlib"]`; MSVC `cdylib` export linking awaits `ENV-02` / CI runner.
+#### Verification
+- `cargo fmt --all -- --check` (`0`), `cargo clippy -p nexus-frb-glue --all-targets -- -D warnings` (`0`), `cargo test -p nexus-frb-glue` (`2/2` passed, `0.20s`).
+- `flutter analyze` (`No issues found!`, `3.0s`), `flutter test` (`43/43` passed), `flutter build web --release` (`√ Built build\web`, `44.1s`, Wasm dry run OK).

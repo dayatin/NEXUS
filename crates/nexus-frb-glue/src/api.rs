@@ -5,10 +5,10 @@
 //! identical across Windows, Linux, macOS, Android, iOS, and Web/WASM.
 
 use nexus_api::{
-    BrowseRequest, EngineSession, PageRequest, SearchRequestDto, get_contract_info,
+    BrowseRequest, CollectionDto, EngineSession, PageRequest, SearchRequestDto, get_contract_info,
     registered_modules,
 };
-use nexus_kernel::{NexusError, NexusErrorCode};
+use nexus_kernel::{CancelToken, NexusError, NexusErrorCode};
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::Path;
 use std::sync::{Mutex, OnceLock};
@@ -321,4 +321,248 @@ pub fn list_audit_log_json(limit: u32) -> Result<String, String> {
 /// Return scheduler diagnostics JSON.
 pub fn diagnostics_json() -> Result<String, String> {
     with_engine(|e| to_json_res(&e.diagnostics()))
+}
+
+/// Safely rename a file inside `root_id` (no overwrite) and return `FileOpDto` JSON.
+pub fn rename_file_json(
+    root_id: String,
+    from_rel: String,
+    to_rel: String,
+) -> Result<String, String> {
+    with_engine(|e| {
+        to_json_res(
+            &e.rename_file(&root_id, &from_rel, &to_rel)
+                .map_err(err_json)?,
+        )
+    })
+}
+
+/// Safely copy a file inside `root_id` (no overwrite) and return `FileOpDto` JSON.
+pub fn copy_file_json(root_id: String, from_rel: String, to_rel: String) -> Result<String, String> {
+    with_engine(|e| {
+        to_json_res(
+            &e.copy_file(&root_id, &from_rel, &to_rel)
+                .map_err(err_json)?,
+        )
+    })
+}
+
+/// Safely move a file inside `root_id` (no overwrite) and return `FileOpDto` JSON.
+pub fn move_file_json(root_id: String, from_rel: String, to_rel: String) -> Result<String, String> {
+    with_engine(|e| {
+        to_json_res(
+            &e.move_file(&root_id, &from_rel, &to_rel)
+                .map_err(err_json)?,
+        )
+    })
+}
+
+/// Execute paginated, faceted, snippet-hydrated search returning `SearchPageDto` JSON.
+pub fn search_files_page_json(req_json: String) -> Result<String, String> {
+    let req: SearchRequestDto = serde_json::from_str(&req_json).map_err(|e| {
+        err_json(NexusError::new(
+            NexusErrorCode::InvalidArgument,
+            format!("invalid SearchRequestDto JSON: {e}"),
+            false,
+        ))
+    })?;
+    let cancel = CancelToken::new();
+    with_engine(|e| to_json_res(&e.search_files_page(&req, &cancel).map_err(err_json)?))
+}
+
+/// Honestly refuse RAG queries until a real local LLM or consented cloud adapter is linked.
+pub fn ask_rag_honest(question: String) -> Result<String, String> {
+    with_engine(|e| e.ask_rag_honest(&question).map_err(err_json))
+}
+
+/// Query related indexed files from the SQLite knowledge graph as JSON.
+pub fn kg_related_files_json(
+    file_id: u64,
+    min_confidence: f64,
+    limit: u32,
+) -> Result<String, String> {
+    with_engine(|e| {
+        to_json_res(
+            &e.kg_related_files(file_id, min_confidence, limit as usize)
+                .map_err(err_json)?,
+        )
+    })
+}
+
+/// Return explainable cross-document recommendations as JSON.
+pub fn recommend_related_files_json(
+    file_id: u64,
+    min_kg_confidence: f64,
+    limit: u32,
+) -> Result<String, String> {
+    with_engine(|e| {
+        to_json_res(
+            &e.recommend_related_files(file_id, min_kg_confidence, limit as usize)
+                .map_err(err_json)?,
+        )
+    })
+}
+
+/// Generate a read-only, approval-gated tag organization plan as JSON (`dry_run = true`).
+pub fn plan_tag_organization_json(file_id: u64) -> Result<String, String> {
+    with_engine(|e| to_json_res(&e.plan_tag_organization(file_id).map_err(err_json)?))
+}
+
+/// Explicitly approve a suggested tag (`source = "ai_suggested"`) and audit-log it.
+pub fn approve_tag_suggestion(file_id: u64, tag: String, confidence: f64) -> Result<(), String> {
+    with_engine(|e| {
+        e.approve_tag_suggestion(file_id, &tag, confidence)
+            .map_err(err_json)
+    })
+}
+
+/// Explicitly reject a suggested tag (zero tag writes; audit-logged).
+pub fn reject_tag_suggestion(
+    file_id: u64,
+    tag: String,
+    reason: Option<String>,
+) -> Result<(), String> {
+    with_engine(|e| {
+        e.reject_tag_suggestion(file_id, &tag, reason.as_deref())
+            .map_err(err_json)
+    })
+}
+
+/// Save an active edit session as a non-clobbering sibling conflict copy (`EC-11`).
+pub fn save_edit_conflict_copy(
+    session_id: String,
+    root_id: String,
+    stamp: String,
+) -> Result<String, String> {
+    with_engine(|e| {
+        e.save_edit_session_as_conflict_copy(&session_id, &root_id, &stamp)
+            .map_err(err_json)
+    })
+}
+
+/// Close an active in-memory edit session without modifying files on disk.
+pub fn close_edit_session(session_id: String) -> Result<bool, String> {
+    with_engine(|e| Ok(e.close_edit_session(&session_id)))
+}
+
+/// Return detailed honest format-fidelity report JSON.
+pub fn format_fidelity_report_json() -> Result<String, String> {
+    with_engine(|e| to_json_res(&e.format_fidelity_report()))
+}
+
+/// List checksum-verified `NXRS` crash-recovery drafts as JSON.
+pub fn list_recovery_drafts_json(recovery_dir: String) -> Result<String, String> {
+    with_engine(|e| {
+        to_json_res(
+            &e.list_recovery_drafts(Path::new(&recovery_dir))
+                .map_err(err_json)?,
+        )
+    })
+}
+
+/// Restore an `NXRS` crash-recovery draft into active edit sessions as JSON.
+pub fn recover_edit_session_json(
+    root_id: String,
+    recovery_dir: String,
+    session_id: String,
+) -> Result<String, String> {
+    with_engine(|e| {
+        to_json_res(
+            &e.recover_edit_session(&root_id, Path::new(&recovery_dir), &session_id)
+                .map_err(err_json)?,
+        )
+    })
+}
+
+/// Remove an `NXRS` crash-recovery draft without touching user originals.
+pub fn discard_recovery_draft(recovery_dir: String, session_id: String) -> Result<bool, String> {
+    with_engine(|e| {
+        e.discard_recovery_draft(Path::new(&recovery_dir), &session_id)
+            .map_err(err_json)
+    })
+}
+
+/// List all stored manual and smart collections as JSON.
+pub fn list_collections_json() -> Result<String, String> {
+    with_engine(|e| to_json_res(&e.list_collections().map_err(err_json)?))
+}
+
+/// Create a manual or deterministic rule-based smart collection from JSON.
+pub fn create_collection_json(collection_json: String) -> Result<(), String> {
+    let dto: CollectionDto = serde_json::from_str(&collection_json).map_err(|e| {
+        err_json(NexusError::new(
+            NexusErrorCode::InvalidArgument,
+            format!("invalid CollectionDto JSON: {e}"),
+            false,
+        ))
+    })?;
+    with_engine(|e| e.create_collection(&dto).map_err(err_json))
+}
+
+/// Delete a collection definition by ID without touching user files.
+pub fn delete_collection(id: String) -> Result<bool, String> {
+    with_engine(|e| e.delete_collection(&id).map_err(err_json))
+}
+
+/// List tags attached to an indexed file as JSON.
+pub fn list_tags_for_file_json(file_id: u64) -> Result<String, String> {
+    with_engine(|e| to_json_res(&e.list_tags_for_file(file_id).map_err(err_json)?))
+}
+
+/// Attach a manual tag to an indexed file.
+pub fn attach_tag(file_id: u64, tag_name: String) -> Result<(), String> {
+    with_engine(|e| e.attach_tag(file_id, &tag_name).map_err(err_json))
+}
+
+/// Detach a tag from an indexed file.
+pub fn detach_tag(file_id: u64, tag_name: String) -> Result<bool, String> {
+    with_engine(|e| e.detach_tag(file_id, &tag_name).map_err(err_json))
+}
+
+/// List strictly allowlisted workflow actions as JSON.
+pub fn list_allowlisted_workflow_actions_json() -> Result<String, String> {
+    with_engine(|e| to_json_res(&e.list_allowlisted_workflow_actions()))
+}
+
+/// Preview a tag workflow rule in `dry_run = true` mode with `EC-16` untrusted guard as JSON.
+pub fn preview_workflow_tag_rule_json(
+    rule_id: String,
+    name: String,
+    file_id: u64,
+    ext_filter: Option<String>,
+    tag: String,
+    source_is_untrusted_content: bool,
+) -> Result<String, String> {
+    with_engine(|e| {
+        to_json_res(
+            &e.preview_workflow_tag_rule(
+                &rule_id,
+                &name,
+                file_id,
+                ext_filter.as_deref(),
+                &tag,
+                source_is_untrusted_content,
+            )
+            .map_err(err_json)?,
+        )
+    })
+}
+
+/// Return honest runtime security and privacy posture snapshot as JSON.
+pub fn security_posture_json() -> Result<String, String> {
+    with_engine(|e| to_json_res(&e.security_posture().map_err(err_json)?))
+}
+
+/// List persisted cloud consent grants as JSON.
+pub fn list_consent_grants_json() -> Result<String, String> {
+    with_engine(|e| to_json_res(&e.list_consent_grants().map_err(err_json)?))
+}
+
+/// Revoke persisted cloud consent grants for `(provider, scope)`.
+pub fn revoke_consent(provider: String, scope: String) -> Result<u32, String> {
+    with_engine(|e| {
+        e.revoke_consent(&provider, &scope)
+            .map(|n| n as u32)
+            .map_err(err_json)
+    })
 }

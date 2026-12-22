@@ -64,3 +64,80 @@ List<CleanupRecDto> decodeCleanupRecsJson(String raw) =>
 
 SyncStatusDto decodeSyncStatusJson(String raw) =>
     SyncStatusDto.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+
+SearchPageDto decodeSearchPageJson(String raw) =>
+    SearchPageDto.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+
+List<RelatedFileDto> decodeRelatedFilesJson(String raw) =>
+    (jsonDecode(raw) as List<dynamic>)
+        .map((e) => RelatedFileDto.fromJson(e as Map<String, dynamic>))
+        .toList(growable: false);
+
+List<RecommendationDto> decodeRecommendationsJson(String raw) =>
+    (jsonDecode(raw) as List<dynamic>)
+        .map((e) => RecommendationDto.fromJson(e as Map<String, dynamic>))
+        .toList(growable: false);
+
+List<OrganizationPlanItemDto> decodeOrganizationPlanJson(String raw) =>
+    (jsonDecode(raw) as List<dynamic>)
+        .map((e) => OrganizationPlanItemDto.fromJson(e as Map<String, dynamic>))
+        .toList(growable: false);
+
+List<FormatSupportDto> decodeFormatSupportsJson(String raw) =>
+    (jsonDecode(raw) as List<dynamic>)
+        .map((e) => FormatSupportDto.fromJson(e as Map<String, dynamic>))
+        .toList(growable: false);
+
+List<FormatFidelityDto> decodeFormatFidelitiesJson(String raw) =>
+    (jsonDecode(raw) as List<dynamic>)
+        .map((e) => FormatFidelityDto.fromJson(e as Map<String, dynamic>))
+        .toList(growable: false);
+
+EditSessionDto decodeEditSessionJson(String raw) =>
+    EditSessionDto.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+
+List<RecoveryDraftDto> decodeRecoveryDraftsJson(String raw) =>
+    (jsonDecode(raw) as List<dynamic>)
+        .map((e) => RecoveryDraftDto.fromJson(e as Map<String, dynamic>))
+        .toList(growable: false);
+
+RecoveryResultDto decodeRecoveryResultJson(String raw) =>
+    RecoveryResultDto.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+
+List<CollectionDto> decodeCollectionsJson(String raw) =>
+    (jsonDecode(raw) as List<dynamic>)
+        .map((e) => CollectionDto.fromJson(e as Map<String, dynamic>))
+        .toList(growable: false);
+
+List<String> decodeStringListJson(String raw) =>
+    (jsonDecode(raw) as List<dynamic>)
+        .map((e) => e as String)
+        .toList(growable: false);
+
+List<DuplicateGroupDto> decodeDuplicateGroupsJson(String raw) =>
+    (jsonDecode(raw) as List<dynamic>)
+        .map((e) => DuplicateGroupDto.fromJson(e as Map<String, dynamic>))
+        .toList(growable: false);
+
+List<AuditDto> decodeAuditLogJson(String raw) =>
+    (jsonDecode(raw) as List<dynamic>)
+        .map((e) => AuditDto.fromJson(e as Map<String, dynamic>))
+        .toList(growable: false);
+
+List<WorkflowActionInfoDto> decodeWorkflowActionsJson(String raw) =>
+    (jsonDecode(raw) as List<dynamic>)
+        .map((e) => WorkflowActionInfoDto.fromJson(e as Map<String, dynamic>))
+        .toList(growable: false);
+
+List<WorkflowPreviewDto> decodeWorkflowPreviewsJson(String raw) =>
+    (jsonDecode(raw) as List<dynamic>)
+        .map((e) => WorkflowPreviewDto.fromJson(e as Map<String, dynamic>))
+        .toList(growable: false);
+
+SecurityPostureDto decodeSecurityPostureJson(String raw) =>
+    SecurityPostureDto.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+
+List<ConsentGrantDto> decodeConsentGrantsJson(String raw) =>
+    (jsonDecode(raw) as List<dynamic>)
+        .map((e) => ConsentGrantDto.fromJson(e as Map<String, dynamic>))
+        .toList(growable: false);

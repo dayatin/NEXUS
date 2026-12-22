@@ -651,6 +651,14 @@ class CollectionDto {
         ruleJson: json['rule_json'] as String?,
         createdAtMs: json['created_at_ms'] as int? ?? 0,
       );
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'name': name,
+        'kind': kind,
+        'rule_json': ruleJson,
+        'created_at_ms': createdAtMs,
+      };
 }
 
 class DuplicateGroupDto {
@@ -663,6 +671,23 @@ class DuplicateGroupDto {
   final String digestHex;
   final List<int> fileIds;
   final int reclaimableBytes;
+
+  factory DuplicateGroupDto.fromJson(Map<String, dynamic> json) {
+    final rawFiles = json['files'] as List<dynamic>?;
+    final rawIds = json['file_ids'] as List<dynamic>?;
+    final ids = rawFiles != null
+        ? rawFiles
+            .map((e) => (e as Map<String, dynamic>)['id'] as int)
+            .toList(growable: false)
+        : (rawIds ?? const <dynamic>[])
+            .map((e) => e as int)
+            .toList(growable: false);
+    return DuplicateGroupDto(
+      digestHex: json['digest_hex'] as String,
+      fileIds: ids,
+      reclaimableBytes: json['reclaimable_bytes'] as int,
+    );
+  }
 }
 
 class AuditDto {
@@ -681,6 +706,15 @@ class AuditDto {
   final String? target;
   final String outcome;
   final int createdAtMs;
+
+  factory AuditDto.fromJson(Map<String, dynamic> json) => AuditDto(
+        id: json['id'] as int,
+        actor: json['actor'] as String,
+        action: json['action'] as String,
+        target: json['target'] as String?,
+        outcome: json['outcome'] as String,
+        createdAtMs: json['created_at_ms'] as int,
+      );
 }
 
 class WorkflowActionInfoDto {
@@ -693,6 +727,13 @@ class WorkflowActionInfoDto {
   final String id;
   final String description;
   final bool requiresApproval;
+
+  factory WorkflowActionInfoDto.fromJson(Map<String, dynamic> json) =>
+      WorkflowActionInfoDto(
+        id: json['id'] as String,
+        description: json['description'] as String,
+        requiresApproval: json['requires_approval'] as bool,
+      );
 }
 
 class WorkflowPreviewDto {
@@ -709,6 +750,15 @@ class WorkflowPreviewDto {
   final String action;
   final String outcome;
   final String detail;
+
+  factory WorkflowPreviewDto.fromJson(Map<String, dynamic> json) =>
+      WorkflowPreviewDto(
+        ruleId: json['rule_id'] as String,
+        fileId: json['file_id'] as int,
+        action: json['action'] as String,
+        outcome: json['outcome'] as String,
+        detail: json['detail'] as String,
+      );
 }
 
 class SecurityPostureDto {
@@ -729,6 +779,17 @@ class SecurityPostureDto {
   final bool untrustedFirewallActive;
   final bool e2eSyncConfigured;
   final String summaryNote;
+
+  factory SecurityPostureDto.fromJson(Map<String, dynamic> json) =>
+      SecurityPostureDto(
+        sqliteAtRestEncrypted: json['sqlite_at_rest_encrypted'] as bool,
+        osKeystoreAvailable: json['os_keystore_available'] as bool,
+        activeConsentGrants: json['active_consent_grants'] as int,
+        offlineFirstEnforced: json['offline_first_enforced'] as bool,
+        untrustedFirewallActive: json['untrusted_firewall_active'] as bool,
+        e2eSyncConfigured: json['e2e_sync_configured'] as bool,
+        summaryNote: json['summary_note'] as String,
+      );
 }
 
 class ConsentGrantDto {
@@ -747,4 +808,13 @@ class ConsentGrantDto {
   final int? revokedAtMs;
 
   bool get isActive => revokedAtMs == null;
+
+  factory ConsentGrantDto.fromJson(Map<String, dynamic> json) =>
+      ConsentGrantDto(
+        id: json['id'] as String,
+        provider: json['provider'] as String,
+        scope: json['scope'] as String,
+        grantedAtMs: json['granted_at_ms'] as int,
+        revokedAtMs: json['revoked_at_ms'] as int?,
+      );
 }

@@ -98,5 +98,54 @@ void main() {
       final info = await repo.getContractInfo();
       expect(info.apiVersion, 1);
     });
+
+    test('decodes GA-01 Stage 3-8 JSON payloads accurately', () {
+      final page = decodeSearchPageJson(
+        '{"hits":[{"file_id":7,"display_name":"budget.md","rel_path":"notes/budget.md",'
+        '"root_id":"r1","ext":"md","snippet":"solar","score":1.5}],'
+        '"total_hits":1,"facets":{"by_ext":[{"value":"md","count":1}],"by_root":[],"truncated":false},'
+        '"cancelled":false}',
+      );
+      expect(page.totalHits, 1);
+      expect(page.hits.single.fileId, 7);
+
+      final dups = decodeDuplicateGroupsJson(
+        '[{"digest_hex":"abcd","files":[{"id":1,"root_id":"r1","rel_path":"a.txt","display_name":"a.txt",'
+        '"ext":"txt","mime":"text/plain","size_bytes":10,"mtime_ms":1,"availability":"online","tags":[]},'
+        '{"id":2,"root_id":"r1","rel_path":"b.txt","display_name":"b.txt",'
+        '"ext":"txt","mime":"text/plain","size_bytes":10,"mtime_ms":1,"availability":"online","tags":[]}],'
+        '"reclaimable_bytes":10}]',
+      );
+      expect(dups.single.fileIds, [1, 2]);
+      expect(dups.single.reclaimableBytes, 10);
+
+      final audit = decodeAuditLogJson(
+        '[{"id":1,"actor":"user","action":"rename","target":"a.txt","outcome":"ok","meta_json":null,"created_at_ms":42}]',
+      );
+      expect(audit.single.action, 'rename');
+
+      final actions = decodeWorkflowActionsJson(
+        '[{"id":"attach_rule_tag","description":"Attach tag","requires_approval":true}]',
+      );
+      expect(actions.single.requiresApproval, isTrue);
+
+      final previews = decodeWorkflowPreviewsJson(
+        '[{"rule_id":"r1","file_id":7,"action":"attach_rule_tag","outcome":"blocked_untrusted","detail":"EC-16"}]',
+      );
+      expect(previews.single.outcome, 'blocked_untrusted');
+
+      final posture = decodeSecurityPostureJson(
+        '{"sqlite_at_rest_encrypted":false,"os_keystore_available":false,"active_consent_grants":0,'
+        '"offline_first_enforced":true,"untrusted_firewall_active":true,"e2e_sync_configured":false,'
+        '"summary_note":"honest"}',
+      );
+      expect(posture.sqliteAtRestEncrypted, isFalse);
+      expect(posture.offlineFirstEnforced, isTrue);
+
+      final grants = decodeConsentGrantsJson(
+        '[{"id":"g1","provider":"openai","scope":"cloud_inference","granted_at_ms":10,"revoked_at_ms":null}]',
+      );
+      expect(grants.single.isActive, isTrue);
+    });
   });
 }

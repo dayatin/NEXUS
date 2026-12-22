@@ -65,24 +65,29 @@ class RustBridgeEngineRepository implements NexusEngineRepository {
             opId: opId,
           )));
 
-  static const NexusError _fileOpBridgePending = NexusError(
-    code: NexusErrorCode.modelUnavailable,
-    message:
-        'Safe file operation bridge endpoints are pending FRB codegen refresh (DEBT-007).',
-    retryable: false,
-  );
+  @override
+  Future<FileOpDto> renameFile(String rootId, String fromRel, String toRel) =>
+      _guard(() async => decodeFileOpJson(await frb.renameFileJson(
+            rootId: rootId,
+            fromRel: fromRel,
+            toRel: toRel,
+          )));
 
   @override
-  Future<FileOpDto> renameFile(String rootId, String fromRel, String toRel) async =>
-      throw _fileOpBridgePending;
+  Future<FileOpDto> copyFile(String rootId, String fromRel, String toRel) =>
+      _guard(() async => decodeFileOpJson(await frb.copyFileJson(
+            rootId: rootId,
+            fromRel: fromRel,
+            toRel: toRel,
+          )));
 
   @override
-  Future<FileOpDto> copyFile(String rootId, String fromRel, String toRel) async =>
-      throw _fileOpBridgePending;
-
-  @override
-  Future<FileOpDto> moveFile(String rootId, String fromRel, String toRel) async =>
-      throw _fileOpBridgePending;
+  Future<FileOpDto> moveFile(String rootId, String fromRel, String toRel) =>
+      _guard(() async => decodeFileOpJson(await frb.moveFileJson(
+            rootId: rootId,
+            fromRel: fromRel,
+            toRel: toRel,
+          )));
 
   @override
   Future<List<SearchHitDto>> searchFiles(SearchRequestDto request) =>
@@ -91,13 +96,10 @@ class RustBridgeEngineRepository implements NexusEngineRepository {
           )));
 
   @override
-  Future<SearchPageDto> searchFilesPage(SearchRequestDto request) async =>
-      throw const NexusError(
-        code: NexusErrorCode.modelUnavailable,
-        message:
-            'Paginated search_files_page bridge endpoint pending FRB codegen refresh (DEBT-007).',
-        retryable: false,
-      );
+  Future<SearchPageDto> searchFilesPage(SearchRequestDto request) =>
+      _guard(() async => decodeSearchPageJson(await frb.searchFilesPageJson(
+            reqJson: jsonEncode(request.toJson()),
+          )));
 
   @override
   Future<StorageSummaryDto> getStorageSummary() =>
@@ -120,278 +122,190 @@ class RustBridgeEngineRepository implements NexusEngineRepository {
       _guard(() async => decodeSyncStatusJson(await frb.syncStatusJson()));
 
   @override
-  Future<RagAnswerDto> askRag(String question) async => throw const NexusError(
-        code: NexusErrorCode.modelUnavailable,
-        message:
-            'No local LLM runtime installed or active cloud consent grant configured (ENV-05 / DEBT-018).',
-        retryable: false,
-      );
+  Future<RagAnswerDto> askRag(String question) => _guard(() async {
+        await frb.askRagHonest(question: question);
+        throw const NexusError(
+          code: NexusErrorCode.modelUnavailable,
+          message:
+              'No local LLM runtime installed or active cloud consent grant configured (ENV-05 / DEBT-018).',
+          retryable: false,
+        );
+      });
 
   @override
   Future<List<RelatedFileDto>> getKgRelatedFiles(
     int fileId, {
     double minConfidence = 0.5,
     int limit = 25,
-  }) async =>
-      throw const NexusError(
-        code: NexusErrorCode.modelUnavailable,
-        message:
-            'Knowledge graph bridge endpoint pending FRB codegen refresh (DEBT-007).',
-        retryable: false,
-      );
+  }) =>
+      _guard(() async => decodeRelatedFilesJson(await frb.kgRelatedFilesJson(
+            fileId: BigInt.from(fileId),
+            minConfidence: minConfidence,
+            limit: limit,
+          )));
 
   @override
   Future<List<RecommendationDto>> getRecommendations(
     int fileId, {
     double minKgConfidence = 0.5,
     int limit = 25,
-  }) async =>
-      throw const NexusError(
-        code: NexusErrorCode.modelUnavailable,
-        message:
-            'Recommendations bridge endpoint pending FRB codegen refresh (DEBT-007).',
-        retryable: false,
-      );
+  }) =>
+      _guard(() async => decodeRecommendationsJson(
+            await frb.recommendRelatedFilesJson(
+              fileId: BigInt.from(fileId),
+              minKgConfidence: minKgConfidence,
+              limit: limit,
+            ),
+          ));
 
   @override
-  Future<List<OrganizationPlanItemDto>> planTagOrganization(int fileId) async =>
-      throw const NexusError(
-        code: NexusErrorCode.modelUnavailable,
-        message:
-            'Tag organization plan bridge endpoint pending FRB codegen refresh (DEBT-007).',
-        retryable: false,
-      );
+  Future<List<OrganizationPlanItemDto>> planTagOrganization(int fileId) =>
+      _guard(() async => decodeOrganizationPlanJson(
+            await frb.planTagOrganizationJson(fileId: BigInt.from(fileId)),
+          ));
 
   @override
   Future<void> approveTagSuggestion(
     int fileId,
     String tag,
     double confidence,
-  ) async =>
-      throw const NexusError(
-        code: NexusErrorCode.modelUnavailable,
-        message:
-            'Tag approval bridge endpoint pending FRB codegen refresh (DEBT-007).',
-        retryable: false,
-      );
+  ) =>
+      _guard(() => frb.approveTagSuggestion(
+            fileId: BigInt.from(fileId),
+            tag: tag,
+            confidence: confidence,
+          ));
 
   @override
   Future<void> rejectTagSuggestion(
     int fileId,
     String tag, {
     String? reason,
-  }) async =>
-      throw const NexusError(
-        code: NexusErrorCode.modelUnavailable,
-        message:
-            'Tag rejection bridge endpoint pending FRB codegen refresh (DEBT-007).',
-        retryable: false,
-      );
+  }) =>
+      _guard(() => frb.rejectTagSuggestion(
+            fileId: BigInt.from(fileId),
+            tag: tag,
+            reason: reason,
+          ));
 
   @override
-  Future<List<FormatSupportDto>> getSupportedEditFormats() async =>
-      throw const NexusError(
-        code: NexusErrorCode.modelUnavailable,
-        message:
-            'Editor format registry bridge endpoint pending FRB codegen refresh (DEBT-007).',
-        retryable: false,
-      );
+  Future<List<FormatSupportDto>> getSupportedEditFormats() => _guard(
+      () async => decodeFormatSupportsJson(await frb.supportedEditFormatsJson()));
 
   @override
-  Future<EditSessionDto> openEditSession(String sessionId, int fileId) async =>
-      throw const NexusError(
-        code: NexusErrorCode.modelUnavailable,
-        message:
-            'Edit session bridge endpoint pending FRB codegen refresh (DEBT-007).',
-        retryable: false,
-      );
+  Future<EditSessionDto> openEditSession(String sessionId, int fileId) =>
+      _guard(() async => decodeEditSessionJson(await frb.openEditSessionJson(
+            sessionId: sessionId,
+            fileId: BigInt.from(fileId),
+          )));
 
   @override
-  Future<EditSessionDto> applyEditText(
-    String sessionId,
-    String newText,
-  ) async =>
-      throw const NexusError(
-        code: NexusErrorCode.modelUnavailable,
-        message:
-            'Edit session bridge endpoint pending FRB codegen refresh (DEBT-007).',
-        retryable: false,
-      );
+  Future<EditSessionDto> applyEditText(String sessionId, String newText) =>
+      _guard(() async => decodeEditSessionJson(await frb.applyEditTextJson(
+            sessionId: sessionId,
+            newText: newText,
+          )));
 
   @override
-  Future<EditSessionDto> undoEdit(String sessionId) async =>
-      throw const NexusError(
-        code: NexusErrorCode.modelUnavailable,
-        message:
-            'Edit session bridge endpoint pending FRB codegen refresh (DEBT-007).',
-        retryable: false,
-      );
+  Future<EditSessionDto> undoEdit(String sessionId) => _guard(
+      () async => decodeEditSessionJson(await frb.undoEditJson(sessionId: sessionId)));
 
   @override
-  Future<EditSessionDto> redoEdit(String sessionId) async =>
-      throw const NexusError(
-        code: NexusErrorCode.modelUnavailable,
-        message:
-            'Edit session bridge endpoint pending FRB codegen refresh (DEBT-007).',
-        retryable: false,
-      );
+  Future<EditSessionDto> redoEdit(String sessionId) => _guard(
+      () async => decodeEditSessionJson(await frb.redoEditJson(sessionId: sessionId)));
 
   @override
-  Future<EditSessionDto> saveEditSession(
-    String sessionId,
-    String rootId,
-  ) async =>
-      throw const NexusError(
-        code: NexusErrorCode.modelUnavailable,
-        message:
-            'Edit session bridge endpoint pending FRB codegen refresh (DEBT-007).',
-        retryable: false,
-      );
+  Future<EditSessionDto> saveEditSession(String sessionId, String rootId) =>
+      _guard(() async => decodeEditSessionJson(await frb.saveEditSessionJson(
+            sessionId: sessionId,
+            rootId: rootId,
+          )));
 
   @override
   Future<String> saveEditConflictCopy(
     String sessionId,
     String rootId,
     String stamp,
-  ) async =>
-      throw const NexusError(
-        code: NexusErrorCode.modelUnavailable,
-        message:
-            'Conflict copy bridge endpoint pending FRB codegen refresh (DEBT-007).',
-        retryable: false,
-      );
+  ) =>
+      _guard(() => frb.saveEditConflictCopy(
+            sessionId: sessionId,
+            rootId: rootId,
+            stamp: stamp,
+          ));
 
   @override
-  Future<bool> closeEditSession(String sessionId) async =>
-      throw const NexusError(
-        code: NexusErrorCode.modelUnavailable,
-        message:
-            'Edit session bridge endpoint pending FRB codegen refresh (DEBT-007).',
-        retryable: false,
-      );
+  Future<bool> closeEditSession(String sessionId) =>
+      _guard(() => frb.closeEditSession(sessionId: sessionId));
 
   @override
-  Future<List<FormatFidelityDto>> getFormatFidelityReport() async =>
-      throw const NexusError(
-        code: NexusErrorCode.modelUnavailable,
-        message:
-            'Format fidelity bridge endpoint pending FRB codegen refresh (DEBT-007).',
-        retryable: false,
-      );
+  Future<List<FormatFidelityDto>> getFormatFidelityReport() => _guard(() async =>
+      decodeFormatFidelitiesJson(await frb.formatFidelityReportJson()));
 
   @override
-  Future<List<RecoveryDraftDto>> listRecoveryDrafts(String recoveryDir) async =>
-      throw const NexusError(
-        code: NexusErrorCode.modelUnavailable,
-        message:
-            'Crash recovery bridge endpoint pending FRB codegen refresh (DEBT-007).',
-        retryable: false,
-      );
+  Future<List<RecoveryDraftDto>> listRecoveryDrafts(String recoveryDir) =>
+      _guard(() async => decodeRecoveryDraftsJson(
+            await frb.listRecoveryDraftsJson(recoveryDir: recoveryDir),
+          ));
 
   @override
   Future<RecoveryResultDto> recoverEditSession(
     String rootId,
     String recoveryDir,
     String sessionId,
-  ) async =>
-      throw const NexusError(
-        code: NexusErrorCode.modelUnavailable,
-        message:
-            'Crash recovery bridge endpoint pending FRB codegen refresh (DEBT-007).',
-        retryable: false,
-      );
+  ) =>
+      _guard(() async => decodeRecoveryResultJson(
+            await frb.recoverEditSessionJson(
+              rootId: rootId,
+              recoveryDir: recoveryDir,
+              sessionId: sessionId,
+            ),
+          ));
 
   @override
-  Future<bool> discardRecoveryDraft(
-    String recoveryDir,
-    String sessionId,
-  ) async =>
-      throw const NexusError(
-        code: NexusErrorCode.modelUnavailable,
-        message:
-            'Crash recovery bridge endpoint pending FRB codegen refresh (DEBT-007).',
-        retryable: false,
-      );
+  Future<bool> discardRecoveryDraft(String recoveryDir, String sessionId) =>
+      _guard(() => frb.discardRecoveryDraft(
+            recoveryDir: recoveryDir,
+            sessionId: sessionId,
+          ));
 
   @override
-  Future<List<CollectionDto>> listCollections() async =>
-      throw const NexusError(
-        code: NexusErrorCode.modelUnavailable,
-        message:
-            'Collections bridge endpoint pending FRB codegen refresh (DEBT-007).',
-        retryable: false,
-      );
+  Future<List<CollectionDto>> listCollections() => _guard(
+      () async => decodeCollectionsJson(await frb.listCollectionsJson()));
 
   @override
-  Future<void> createCollection(CollectionDto collection) async =>
-      throw const NexusError(
-        code: NexusErrorCode.modelUnavailable,
-        message:
-            'Collections bridge endpoint pending FRB codegen refresh (DEBT-007).',
-        retryable: false,
-      );
+  Future<void> createCollection(CollectionDto collection) => _guard(() =>
+      frb.createCollectionJson(collectionJson: jsonEncode(collection.toJson())));
 
   @override
-  Future<bool> deleteCollection(String id) async => throw const NexusError(
-        code: NexusErrorCode.modelUnavailable,
-        message:
-            'Collections bridge endpoint pending FRB codegen refresh (DEBT-007).',
-        retryable: false,
-      );
+  Future<bool> deleteCollection(String id) =>
+      _guard(() => frb.deleteCollection(id: id));
 
   @override
-  Future<List<String>> listTagsForFile(int fileId) async =>
-      throw const NexusError(
-        code: NexusErrorCode.modelUnavailable,
-        message:
-            'Tags bridge endpoint pending FRB codegen refresh (DEBT-007).',
-        retryable: false,
-      );
+  Future<List<String>> listTagsForFile(int fileId) => _guard(() async =>
+      decodeStringListJson(
+          await frb.listTagsForFileJson(fileId: BigInt.from(fileId))));
 
   @override
-  Future<void> attachTag(int fileId, String tagName) async =>
-      throw const NexusError(
-        code: NexusErrorCode.modelUnavailable,
-        message:
-            'Tags bridge endpoint pending FRB codegen refresh (DEBT-007).',
-        retryable: false,
-      );
+  Future<void> attachTag(int fileId, String tagName) =>
+      _guard(() => frb.attachTag(fileId: BigInt.from(fileId), tagName: tagName));
 
   @override
-  Future<bool> detachTag(int fileId, String tagName) async =>
-      throw const NexusError(
-        code: NexusErrorCode.modelUnavailable,
-        message:
-            'Tags bridge endpoint pending FRB codegen refresh (DEBT-007).',
-        retryable: false,
-      );
+  Future<bool> detachTag(int fileId, String tagName) =>
+      _guard(() => frb.detachTag(fileId: BigInt.from(fileId), tagName: tagName));
 
   @override
-  Future<List<DuplicateGroupDto>> findDuplicates() async =>
-      throw const NexusError(
-        code: NexusErrorCode.modelUnavailable,
-        message:
-            'Duplicates bridge endpoint pending FRB codegen refresh (DEBT-007).',
-        retryable: false,
-      );
+  Future<List<DuplicateGroupDto>> findDuplicates() => _guard(
+      () async => decodeDuplicateGroupsJson(await frb.findDuplicatesJson()));
 
   @override
-  Future<List<AuditDto>> listAuditLog({int limit = 50}) async =>
-      throw const NexusError(
-        code: NexusErrorCode.modelUnavailable,
-        message:
-            'Audit log bridge endpoint pending FRB codegen refresh (DEBT-007).',
-        retryable: false,
-      );
+  Future<List<AuditDto>> listAuditLog({int limit = 50}) => _guard(
+      () async => decodeAuditLogJson(await frb.listAuditLogJson(limit: limit)));
 
   @override
-  Future<List<WorkflowActionInfoDto>> listAllowlistedWorkflowActions() async =>
-      throw const NexusError(
-        code: NexusErrorCode.modelUnavailable,
-        message:
-            'Workflows bridge endpoint pending FRB codegen refresh (DEBT-007).',
-        retryable: false,
-      );
+  Future<List<WorkflowActionInfoDto>> listAllowlistedWorkflowActions() =>
+      _guard(() async => decodeWorkflowActionsJson(
+            await frb.listAllowlistedWorkflowActionsJson(),
+          ));
 
   @override
   Future<List<WorkflowPreviewDto>> previewWorkflowTagRule({
@@ -401,40 +315,29 @@ class RustBridgeEngineRepository implements NexusEngineRepository {
     String? extFilter,
     required String tag,
     required bool sourceIsUntrustedContent,
-  }) async =>
-      throw const NexusError(
-        code: NexusErrorCode.modelUnavailable,
-        message:
-            'Workflow dry-run bridge endpoint pending FRB codegen refresh (DEBT-007).',
-        retryable: false,
-      );
+  }) =>
+      _guard(() async => decodeWorkflowPreviewsJson(
+            await frb.previewWorkflowTagRuleJson(
+              ruleId: ruleId,
+              name: name,
+              fileId: BigInt.from(fileId),
+              extFilter: extFilter,
+              tag: tag,
+              sourceIsUntrustedContent: sourceIsUntrustedContent,
+            ),
+          ));
 
   @override
-  Future<SecurityPostureDto> getSecurityPosture() async =>
-      throw const NexusError(
-        code: NexusErrorCode.modelUnavailable,
-        message:
-            'Security posture bridge endpoint pending FRB codegen refresh (DEBT-007).',
-        retryable: false,
-      );
+  Future<SecurityPostureDto> getSecurityPosture() => _guard(
+      () async => decodeSecurityPostureJson(await frb.securityPostureJson()));
 
   @override
-  Future<List<ConsentGrantDto>> listConsentGrants() async =>
-      throw const NexusError(
-        code: NexusErrorCode.modelUnavailable,
-        message:
-            'Consent grants bridge endpoint pending FRB codegen refresh (DEBT-007).',
-        retryable: false,
-      );
+  Future<List<ConsentGrantDto>> listConsentGrants() => _guard(
+      () async => decodeConsentGrantsJson(await frb.listConsentGrantsJson()));
 
   @override
-  Future<int> revokeConsent(String provider, String scope) async =>
-      throw const NexusError(
-        code: NexusErrorCode.modelUnavailable,
-        message:
-            'Consent revocation bridge endpoint pending FRB codegen refresh (DEBT-007).',
-        retryable: false,
-      );
+  Future<int> revokeConsent(String provider, String scope) =>
+      _guard(() => frb.revokeConsent(provider: provider, scope: scope));
 }
 
 /// Initializes the native Rust bridge library if bundled; otherwise falls back honestly
