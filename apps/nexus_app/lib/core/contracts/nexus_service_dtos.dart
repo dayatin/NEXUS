@@ -151,6 +151,7 @@ class SearchRequestDto {
     this.minSizeBytes,
     this.fuzzy = false,
     this.limit = 50,
+    this.offset = 0,
   });
 
   final String text;
@@ -160,6 +161,7 @@ class SearchRequestDto {
   final int? minSizeBytes;
   final bool fuzzy;
   final int limit;
+  final int offset;
 
   Map<String, dynamic> toJson() => {
         'text': text,
@@ -169,6 +171,7 @@ class SearchRequestDto {
         'min_size_bytes': minSizeBytes,
         'fuzzy': fuzzy,
         'limit': limit,
+        'offset': offset,
       };
 }
 
@@ -181,6 +184,97 @@ class SearchHitDto {
   factory SearchHitDto.fromJson(Map<String, dynamic> json) => SearchHitDto(
         fileId: json['file_id'] as int,
         score: (json['score'] as num).toDouble(),
+      );
+}
+
+class FacetBucketDto {
+  const FacetBucketDto({required this.value, required this.count});
+
+  final String value;
+  final int count;
+
+  factory FacetBucketDto.fromJson(Map<String, dynamic> json) => FacetBucketDto(
+        value: json['value'] as String,
+        count: json['count'] as int,
+      );
+}
+
+class SearchFacetsDto {
+  const SearchFacetsDto({
+    this.byExt = const [],
+    this.byRoot = const [],
+    this.truncated = false,
+  });
+
+  final List<FacetBucketDto> byExt;
+  final List<FacetBucketDto> byRoot;
+  final bool truncated;
+
+  factory SearchFacetsDto.fromJson(Map<String, dynamic> json) =>
+      SearchFacetsDto(
+        byExt: (json['by_ext'] as List<dynamic>)
+            .map((e) => FacetBucketDto.fromJson(e as Map<String, dynamic>))
+            .toList(growable: false),
+        byRoot: (json['by_root'] as List<dynamic>)
+            .map((e) => FacetBucketDto.fromJson(e as Map<String, dynamic>))
+            .toList(growable: false),
+        truncated: json['truncated'] as bool? ?? false,
+      );
+}
+
+class RichSearchHitDto {
+  const RichSearchHitDto({
+    required this.fileId,
+    required this.displayName,
+    required this.relPath,
+    required this.rootId,
+    required this.ext,
+    this.snippet,
+    required this.score,
+  });
+
+  final int fileId;
+  final String displayName;
+  final String relPath;
+  final String rootId;
+  final String ext;
+  final String? snippet;
+  final double score;
+
+  factory RichSearchHitDto.fromJson(Map<String, dynamic> json) =>
+      RichSearchHitDto(
+        fileId: json['file_id'] as int,
+        displayName: json['display_name'] as String,
+        relPath: json['rel_path'] as String,
+        rootId: json['root_id'] as String,
+        ext: json['ext'] as String,
+        snippet: json['snippet'] as String?,
+        score: (json['score'] as num).toDouble(),
+      );
+}
+
+class SearchPageDto {
+  const SearchPageDto({
+    required this.hits,
+    required this.totalHits,
+    this.facets = const SearchFacetsDto(),
+    this.cancelled = false,
+  });
+
+  final List<RichSearchHitDto> hits;
+  final int totalHits;
+  final SearchFacetsDto facets;
+  final bool cancelled;
+
+  factory SearchPageDto.fromJson(Map<String, dynamic> json) => SearchPageDto(
+        hits: (json['hits'] as List<dynamic>)
+            .map((e) => RichSearchHitDto.fromJson(e as Map<String, dynamic>))
+            .toList(growable: false),
+        totalHits: json['total_hits'] as int,
+        facets: SearchFacetsDto.fromJson(
+          json['facets'] as Map<String, dynamic>,
+        ),
+        cancelled: json['cancelled'] as bool? ?? false,
       );
 }
 

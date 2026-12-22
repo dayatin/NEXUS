@@ -91,6 +91,15 @@ class RustBridgeEngineRepository implements NexusEngineRepository {
           )));
 
   @override
+  Future<SearchPageDto> searchFilesPage(SearchRequestDto request) async =>
+      throw const NexusError(
+        code: NexusErrorCode.modelUnavailable,
+        message:
+            'Paginated search_files_page bridge endpoint pending FRB codegen refresh (DEBT-007).',
+        retryable: false,
+      );
+
+  @override
   Future<StorageSummaryDto> getStorageSummary() =>
       _guard(() async => decodeStorageSummaryJson(await frb.storageSummaryJson()));
 

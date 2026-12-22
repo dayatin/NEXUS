@@ -1162,7 +1162,7 @@ class _NexusBrowseViewState extends State<NexusBrowseView> {
   }
 }
 
-/// Live Tantivy full-text/fuzzy search view (`S2-P2.3-02`).
+/// Live Tantivy full-text/fuzzy search view with snippets, facets, pagination & cancel (`S4-P4.1-02`).
 class NexusSearchView extends StatefulWidget {
   const NexusSearchView({super.key, required this.repository});
 
@@ -1173,14 +1173,20 @@ class NexusSearchView extends StatefulWidget {
 }
 
 class _NexusSearchViewState extends State<NexusSearchView> {
+  static const int _pageSize = 25;
+
   final TextEditingController _queryController = TextEditingController();
   final TextEditingController _extController = TextEditingController();
   bool _fuzzy = false;
   bool _searching = false;
   bool _hasSearched = false;
+  bool _cancelled = false;
   String _lastQuery = '';
+  String? _selectedRootFilter;
+  int _offset = 0;
+  int _searchGen = 0;
   Object? _error;
-  List<SearchHitDto> _hits = const [];
+  SearchPageDto? _page;
 
   @override
   void dispose() {
@@ -1189,32 +1195,48 @@ class _NexusSearchViewState extends State<NexusSearchView> {
     super.dispose();
   }
 
-  Future<void> _runSearch() async {
+  void _cancelSearch() {
+    if (!_searching) return;
+    _searchGen++;
+    setState(() {
+      _searching = false;
+      _cancelled = true;
+      _hasSearched = true;
+    });
+  }
+
+  Future<void> _runSearch({int offset = 0}) async {
     final query = _queryController.text.trim();
-    if (query.isEmpty || _searching) return;
+    if (query.isEmpty) return;
+    final gen = ++_searchGen;
     final ext = _extController.text.trim();
     setState(() {
       _searching = true;
+      _cancelled = false;
       _error = null;
       _lastQuery = query;
+      _offset = offset;
     });
     try {
-      final hits = await widget.repository.searchFiles(
+      final result = await widget.repository.searchFilesPage(
         SearchRequestDto(
           text: query,
+          rootId: _selectedRootFilter,
           ext: ext.isEmpty ? null : ext,
           fuzzy: _fuzzy,
-          limit: 50,
+          limit: _pageSize,
+          offset: offset,
         ),
       );
-      if (!mounted) return;
+      if (!mounted || gen != _searchGen) return;
       setState(() {
-        _hits = hits;
+        _page = result;
+        _cancelled = result.cancelled;
         _hasSearched = true;
         _searching = false;
       });
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || gen != _searchGen) return;
       setState(() {
         _error = e;
         _hasSearched = true;
@@ -1235,6 +1257,11 @@ class _NexusSearchViewState extends State<NexusSearchView> {
     }
 
     final scheme = Theme.of(context).colorScheme;
+    final page = _page;
+    final hasPrev = _offset > 0;
+    final hasNext =
+        page != null && (_offset + page.hits.length) < page.totalHits;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -1260,10 +1287,15 @@ class _NexusSearchViewState extends State<NexusSearchView> {
                                 tooltip: 'Clear query',
                                 icon: const Icon(Icons.clear),
                                 onPressed: () {
+                                  _searchGen++;
                                   _queryController.clear();
                                   setState(() {
+                                    _searching = false;
+                                    _cancelled = false;
                                     _hasSearched = false;
-                                    _hits = const [];
+                                    _selectedRootFilter = null;
+                                    _offset = 0;
+                                    _page = null;
                                     _error = null;
                                   });
                                 },
@@ -1274,12 +1306,19 @@ class _NexusSearchViewState extends State<NexusSearchView> {
                     ),
                   ),
                   const SizedBox(width: 8),
-                  FilledButton(
-                    onPressed: _searching || _queryController.text.trim().isEmpty
-                        ? null
-                        : _runSearch,
-                    child: const Text('Search'),
-                  ),
+                  if (_searching)
+                    OutlinedButton.icon(
+                      onPressed: _cancelSearch,
+                      icon: const Icon(Icons.cancel_outlined, size: 18),
+                      label: const Text('Cancel'),
+                    )
+                  else
+                    FilledButton(
+                      onPressed: _queryController.text.trim().isEmpty
+                          ? null
+                          : _runSearch,
+                      child: const Text('Search'),
+                    ),
                 ],
               ),
               const SizedBox(height: 10),
@@ -1305,8 +1344,50 @@ class _NexusSearchViewState extends State<NexusSearchView> {
                       ),
                     ),
                   ),
+                  if (_selectedRootFilter != null)
+                    InputChip(
+                      label: Text('Root: $_selectedRootFilter'),
+                      onDeleted: () {
+                        setState(() => _selectedRootFilter = null);
+                        if (_hasSearched) _runSearch();
+                      },
+                    ),
                 ],
               ),
+              if (page != null &&
+                  !_cancelled &&
+                  (page.facets.byExt.isNotEmpty ||
+                      page.facets.byRoot.isNotEmpty)) ...[
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    for (final b in page.facets.byExt)
+                      FilterChip(
+                        label: Text('.${b.value} (${b.count})'),
+                        selected: _extController.text.trim().toLowerCase() ==
+                            b.value.toLowerCase(),
+                        onSelected: (selected) {
+                          _extController.text = selected ? b.value : '';
+                          _runSearch();
+                        },
+                      ),
+                    for (final b in page.facets.byRoot)
+                      FilterChip(
+                        label: Text('${b.value} (${b.count})'),
+                        selected: _selectedRootFilter == b.value,
+                        onSelected: (selected) {
+                          setState(
+                            () =>
+                                _selectedRootFilter = selected ? b.value : null,
+                          );
+                          _runSearch();
+                        },
+                      ),
+                  ],
+                ),
+              ],
             ],
           ),
         ),
@@ -1321,39 +1402,119 @@ class _NexusSearchViewState extends State<NexusSearchView> {
                   description:
                       'Queries run locally against the Tantivy index with zero network uploads.',
                 )
-              : _error != null
-                  ? _errorCard(
-                      icon: Icons.search_off_outlined,
-                      title: 'Search failed',
-                      error: _error!,
-                      onRetry: _runSearch,
+              : _cancelled
+                  ? const NexusEmptyState(
+                      kind: NexusStateKind.empty,
+                      icon: Icons.cancel_outlined,
+                      title: 'Search cancelled',
+                      description:
+                          'The in-flight query was cancelled cooperatively.',
+                      badgeLabel: 'cancelled',
                     )
-                  : _hits.isEmpty
-                      ? NexusEmptyState(
-                          kind: NexusStateKind.empty,
+                  : _error != null
+                      ? _errorCard(
                           icon: Icons.search_off_outlined,
-                          title: 'No matches found',
-                          description:
-                              'No indexed files matched "$_lastQuery". Try fuzzy matching or index more roots.',
-                          badgeLabel: '0 hits',
+                          title: 'Search failed',
+                          error: _error!,
+                          onRetry: () => _runSearch(offset: _offset),
                         )
-                      : ListView.separated(
-                          itemCount: _hits.length,
-                          separatorBuilder: (_, _) => const Divider(height: 1),
-                          itemBuilder: (context, index) {
-                            final hit = _hits[index];
-                            return ListTile(
-                              leading: const Icon(Icons.description_outlined),
-                              title: Text('File ID #${hit.fileId}'),
-                              subtitle: Text(
-                                'Relevance score: ${hit.score.toStringAsFixed(3)} · '
-                                'Snippet hydration scheduled (Stage 4 BUG-009)',
-                                style: TextStyle(color: scheme.onSurfaceVariant),
-                              ),
-                            );
-                          },
-                        ),
+                      : page == null || page.hits.isEmpty
+                          ? NexusEmptyState(
+                              kind: NexusStateKind.empty,
+                              icon: Icons.search_off_outlined,
+                              title: 'No matches found',
+                              description:
+                                  'No indexed files matched "$_lastQuery". Try fuzzy matching or index more roots.',
+                              badgeLabel: '0 hits',
+                            )
+                          : ListView.separated(
+                              itemCount: page.hits.length,
+                              separatorBuilder: (_, _) =>
+                                  const Divider(height: 1),
+                              itemBuilder: (context, index) {
+                                final hit = page.hits[index];
+                                return ListTile(
+                                  key: ValueKey('search-${hit.fileId}'),
+                                  leading: const Icon(
+                                    Icons.description_outlined,
+                                  ),
+                                  title: Text(
+                                    hit.displayName,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                  subtitle: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        '${hit.rootId}/${hit.relPath} · '
+                                        'Score ${hit.score.toStringAsFixed(3)}',
+                                        style: TextStyle(
+                                          color: scheme.onSurfaceVariant,
+                                        ),
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                      if (hit.snippet != null &&
+                                          hit.snippet!.isNotEmpty)
+                                        Padding(
+                                          padding:
+                                              const EdgeInsets.only(top: 2),
+                                          child: Text(
+                                            hit.snippet!,
+                                            maxLines: 2,
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
+                                        ),
+                                    ],
+                                  ),
+                                );
+                              },
+                            ),
         ),
+        if (page != null && page.totalHits > 0 && !_cancelled)
+          Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: NexusTokens.spaceLg,
+              vertical: NexusTokens.spaceSm,
+            ),
+            decoration: BoxDecoration(
+              border: Border(top: BorderSide(color: scheme.outlineVariant)),
+            ),
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 12,
+              runSpacing: 8,
+              children: [
+                Text(
+                  'Showing ${_offset + 1}–${_offset + page.hits.length} of ${page.totalHits} matches',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    TextButton.icon(
+                      onPressed: hasPrev && !_searching
+                          ? () => _runSearch(
+                                offset: (_offset - _pageSize)
+                                    .clamp(0, page.totalHits),
+                              )
+                          : null,
+                      icon: const Icon(Icons.chevron_left),
+                      label: const Text('Previous'),
+                    ),
+                    TextButton.icon(
+                      onPressed: hasNext && !_searching
+                          ? () => _runSearch(offset: _offset + _pageSize)
+                          : null,
+                      icon: const Icon(Icons.chevron_right),
+                      label: const Text('Next'),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
       ],
     );
   }

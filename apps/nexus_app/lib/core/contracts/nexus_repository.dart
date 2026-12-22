@@ -18,6 +18,7 @@ abstract interface class NexusEngineRepository {
   Future<FileOpDto> copyFile(String rootId, String fromRel, String toRel);
   Future<FileOpDto> moveFile(String rootId, String fromRel, String toRel);
   Future<List<SearchHitDto>> searchFiles(SearchRequestDto request);
+  Future<SearchPageDto> searchFilesPage(SearchRequestDto request);
   Future<StorageSummaryDto> getStorageSummary();
   Future<List<CleanupRecDto>> getCleanupRecommendations({
     int minLargeBytes = 1048576,
@@ -85,6 +86,10 @@ class UnlinkedEngineRepository implements NexusEngineRepository {
 
   @override
   Future<List<SearchHitDto>> searchFiles(SearchRequestDto request) async => throw _unlinkedError;
+
+  @override
+  Future<SearchPageDto> searchFilesPage(SearchRequestDto request) async =>
+      throw _unlinkedError;
 
   @override
   Future<StorageSummaryDto> getStorageSummary() async => throw _unlinkedError;

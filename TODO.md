@@ -155,5 +155,6 @@ Status labels: `planned` · `in progress` · `blocked` · `implemented` · `test
 - [x] **S3-P3.3-01**: Real directory navigation, listings, sorting, filtering, pagination & metadata inspector (`VALIDATED` — user approved; `24/24` Flutter tests & Web build green)
 - [x] **S3-P3.3-02**: Safe operations, multi-select, undo & virtualized large-directory UI (`VALIDATED` — **Phase `P3.3` & Stage 3 closed** with user approval; `25/25` Flutter tests & Web build green)
 - [x] **S4-P4.1-01**: Tantivy full-text search snippets, facets, offset pagination, bulk writer & cancel (`BUG-009`) (`VALIDATED` — user approved; `12/12` tests green)
-- [ ] **S4-P4.1-02**: Filename-boosted ranking, hydrated Search UI & reproducible Tantivy benchmark (`IN_PROGRESS` — approved)
+- [x] **S4-P4.1-02**: Filename-boosted ranking, hydrated Search UI & reproducible Tantivy benchmark (`VALIDATED` — **Phase `P4.1` closed** with user approval; `7/7` Rust + `25/25` Flutter green)
+- [ ] **S4-P4.2-01**: Safe bounded Text/MD/PDF-header/image-header previews (`IN_PROGRESS` — approved)
 - [x] **BUG-008 fix (`nexus-search` + `nexus-indexer`)**: Preserve SQLite `chunks.text_excerpt` (1 MiB UTF-8-safe cap) during Tantivy `sync_outbox_batch` and `rebuild_from_store`, use real `now_ms`, and preserve `volume_uuid`/`sync_enabled`/`created_at_ms` during `index_storage_root` (`VALIDATED` — user approved; regression tests green)

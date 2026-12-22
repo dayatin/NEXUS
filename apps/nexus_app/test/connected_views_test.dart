@@ -152,6 +152,38 @@ class _FakeLinkedRepository implements NexusEngineRepository {
     return searchHits;
   }
 
+  SearchPageDto? searchPageOverride;
+
+  @override
+  Future<SearchPageDto> searchFilesPage(SearchRequestDto request) async {
+    searchCalls++;
+    lastSearch = request;
+    _maybeFailOnce();
+    if (searchPageOverride != null) return searchPageOverride!;
+    return SearchPageDto(
+      hits: searchHits
+          .map(
+            (h) => RichSearchHitDto(
+              fileId: h.fileId,
+              displayName: 'hit_${h.fileId}.md',
+              relPath: 'docs/hit_${h.fileId}.md',
+              rootId: 'r1',
+              ext: 'md',
+              snippet: 'Matched excerpt for ${request.text}',
+              score: h.score,
+            ),
+          )
+          .toList(growable: false),
+      totalHits: searchHits.length,
+      facets: searchHits.isEmpty
+          ? const SearchFacetsDto()
+          : SearchFacetsDto(
+              byExt: [FacetBucketDto(value: 'md', count: searchHits.length)],
+              byRoot: [FacetBucketDto(value: 'r1', count: searchHits.length)],
+            ),
+    );
+  }
+
   @override
   Future<StorageSummaryDto> getStorageSummary() async {
     _maybeFailOnce();
@@ -451,8 +483,16 @@ void main() {
 
     expect(repo.lastSearch?.fuzzy, isTrue);
     expect(repo.lastSearch?.ext, 'md');
-    expect(find.text('File ID #42'), findsOneWidget);
+    expect(find.text('hit_42.md'), findsOneWidget);
+    expect(find.text('Matched excerpt for roadmap'), findsOneWidget);
     expect(find.textContaining('1.750'), findsOneWidget);
+    expect(find.text('.md (1)'), findsOneWidget);
+    expect(find.text('r1 (1)'), findsOneWidget);
+
+    // Click root facet chip to apply rootId filter.
+    await tester.tap(find.text('r1 (1)'));
+    await tester.pumpAndSettle();
+    expect(repo.lastSearch?.rootId, 'r1');
 
     // Empty hits state.
     repo.searchHits = const [];
@@ -475,7 +515,7 @@ void main() {
     repo.searchHits = const [SearchHitDto(fileId: 7, score: 2.0)];
     await tester.tap(find.text('Retry'));
     await tester.pumpAndSettle();
-    expect(find.text('File ID #7'), findsOneWidget);
+    expect(find.text('hit_7.md'), findsOneWidget);
   });
 
   testWidgets('Storage Intelligence and Sync show dry-run recommendations and honest status',

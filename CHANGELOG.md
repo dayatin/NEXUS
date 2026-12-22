@@ -902,3 +902,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Updated `ROADMAP.md`, `TODO.md`, `docs/PROJECT_STATUS.md`, and `docs/TEST_EVIDENCE.md`.
 #### Validated
 - **`S4-P4.1-01`** marked `VALIDATED` with explicit user approval (`cargo fmt --check`, `clippy -D warnings`, `cargo test -p nexus-search -p nexus-api` `12/12`).
+
+### Recovery Roadmap v2 — Stage 4 / `S4-P4.1-02` (2026-12-22)
+#### Added / Changed
+- `crates/nexus-search/src/lib.rs`: Added `3.0×` `display_name` BM25 field boost so filename hits outrank body-only hits.
+- `crates/nexus-search/examples/search_bench.rs`: Added reproducible `--release` benchmark outputting raw JSON metrics (10k RAM corpus + 2k SQLite/Tantivy `search_page` corpus).
+- `crates/nexus-search/tests/search_integration.rs`: Added `filename_boost_ranks_display_name_match_above_body_only_match`.
+- `apps/nexus_app/lib/core/contracts/nexus_service_dtos.dart`, `nexus_repository.dart`, `bridge_bootstrap_io.dart`: Added `offset`, `FacetBucketDto`, `SearchFacetsDto`, `RichSearchHitDto`, `SearchPageDto`, and `searchFilesPage()` (honest `modelUnavailable` on native bridge until FRB codegen refresh `DEBT-007`).
+- `apps/nexus_app/lib/features/views/connected_views.dart` & `test/connected_views_test.dart`: Upgraded `NexusSearchView` with hydrated filename/path/snippet rows, clickable `ext`/`root` facet chips, offset pagination, and cooperative `Cancel` button (stale response guard via generation counter).
+- Updated `ROADMAP.md`, `TODO.md`, `docs/PROJECT_STATUS.md`, and `docs/TEST_EVIDENCE.md`.
+#### Validated
+- **`S4-P4.1-02`** marked `VALIDATED` and **Phase `P4.1` (`2/2`) closed** with explicit user approval (`cargo fmt --check`, `clippy -D warnings`, `cargo test -p nexus-search` `7/7`, `--release` `search_bench`, `flutter analyze` 0, `flutter test` `25/25`, `flutter build web --release` exit `0`).

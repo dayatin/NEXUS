@@ -413,3 +413,54 @@ fn bulk_upsert_documents_commits_single_batch() {
     assert_eq!(written, 2);
     assert_eq!(idx.doc_count().expect("count"), 2);
 }
+
+#[test]
+fn filename_boost_ranks_display_name_match_above_body_only_match() {
+    use nexus_domain::FileRef;
+    use nexus_kernel::{CancelToken, FileId};
+
+    let body_only = FileRef {
+        id: FileId(1),
+        root_id: RootId("r1".into()),
+        rel_path: "misc.txt".into(),
+        display_name: "misc.txt".into(),
+        ext: "txt".into(),
+        mime: "text/plain".into(),
+        size_bytes: 50,
+        mtime_ms: 1,
+        content_hash: None,
+        availability: Availability::Online,
+        tags: Vec::new(),
+    };
+    let name_hit = FileRef {
+        id: FileId(2),
+        rel_path: "nebula_notes.txt".into(),
+        display_name: "nebula_notes.txt".into(),
+        ..body_only.clone()
+    };
+
+    let idx = NexusSearchIndex::open_in_ram().expect("ram");
+    idx.bulk_upsert_documents(
+        &[
+            (&body_only, "mentions nebula once inside body text"),
+            (&name_hit, "general project log without repeating keyword"),
+        ],
+        &CancelToken::new(),
+    )
+    .expect("bulk");
+
+    let hits = idx
+        .search(&SearchQuery {
+            text: "nebula".into(),
+            limit: 10,
+            ..SearchQuery::default()
+        })
+        .expect("search");
+    assert_eq!(hits.len(), 2);
+    assert_eq!(
+        hits[0].file_id,
+        FileId(2),
+        "filename match must outrank body-only match"
+    );
+    assert!(hits[0].score > hits[1].score);
+}

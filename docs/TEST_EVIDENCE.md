@@ -56,3 +56,10 @@
 | `TEST-RS-FMT-S4P4101` | `S4-P4.1-01` | `cargo fmt --all -- --check` | Pass | `0` | — | 2026-12-22 | Clean formatting |
 | `TEST-RS-CLIPPY-S4P4101` | `S4-P4.1-01` | `cargo clippy -p nexus-search -p nexus-api --all-targets -- -D warnings` | Pass | `0` | `7.38s` | 2026-12-22 | Zero warnings after `explicit_counter_loop` fix |
 | `TEST-RS-TEST-S4P4101` | `S4-P4.1-01` | `cargo test -p nexus-search -p nexus-api` | **`12/12` passed** (`6` search + `6` api) | `0` | `13.90s` build + `1.15s` run | 2026-12-22 | Verified snippets, facets, offset pagination, outbox coalescing, bulk writer & cancel |
+| `TEST-RS-FMT-S4P4102` | `S4-P4.1-02` | `cargo fmt --all -- --check` | Pass | `0` | — | 2026-12-22 | Clean formatting |
+| `TEST-RS-CLIPPY-S4P4102` | `S4-P4.1-02` | `cargo clippy -p nexus-search --all-targets -- -D warnings` | Pass | `0` | `2.16s` | 2026-12-22 | Zero warnings |
+| `TEST-RS-TEST-S4P4102` | `S4-P4.1-02` | `cargo test -p nexus-search` | **`7/7` passed** | `0` | `9.60s` build + `0.22s` run | 2026-12-22 | Includes `3.0×` filename-boost ranking test |
+| `TEST-RS-BENCH-S4P4102` | `S4-P4.1-02` | `cargo run --release -p nexus-search --example search_bench` | **Pass** (`10k` RAM / `2k` page) | `0` | `31.66s` build | 2026-12-22 | `ingest=69,273.0 docs/s`, `bm25 p50/p95/p99=0.720/1.318/1.366 ms`, `fuzzy p95=0.126 ms`, `rebuild(2k)=99.32 ms`, `search_page p50/p95=2.242/3.478 ms` (synthetic RAM; i7-9750H) |
+| `TEST-FL-ANALYZE-S4P4102` | `S4-P4.1-02` | `flutter analyze` | **`No issues found!`** | `0` | `5.5s` | 2026-12-22 | Clean across upgraded `NexusSearchView` & DTOs |
+| `TEST-FL-TEST-S4P4102` | `S4-P4.1-02` | `flutter test` | **`25/25` passed** | `0` | `~15s` | 2026-12-22 | Hydrated filenames, snippets, clickable facet chips, error retry |
+| `TEST-FL-WEB-S4P4102` | `S4-P4.1-02` | `flutter build web --release` | **Built `build\web`** (Wasm dry run OK) | `0` | `42.5s` | 2026-12-22 | Zero `dart:ffi` contamination |

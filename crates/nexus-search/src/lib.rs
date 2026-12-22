@@ -543,10 +543,12 @@ impl NexusSearchIndex {
                 let term = Term::from_field_text(self.fields.display_name, &trimmed.to_lowercase());
                 clauses.push((Occur::Must, Box::new(FuzzyTermQuery::new(term, 1, true))));
             } else {
-                let parser = QueryParser::for_index(
+                let mut parser = QueryParser::for_index(
                     &self.index,
                     vec![self.fields.display_name, self.fields.body],
                 );
+                // Rank filename matches above body-only mentions (S4-P4.1-02).
+                parser.set_field_boost(self.fields.display_name, 3.0);
                 let parsed = parser.parse_query(trimmed).map_err(|e| {
                     NexusError::new(
                         NexusErrorCode::InvalidArgument,
