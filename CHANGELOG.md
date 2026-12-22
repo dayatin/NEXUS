@@ -168,3 +168,21 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 #### Changed
 - Updated branding/titles across `web/manifest.json`, `web/index.html`, Android `AndroidManifest.xml`, iOS `Info.plist`, Windows `main.cpp`, and Linux `my_application.cc`.
 - Updated `ROADMAP.md` and `TODO.md` to record P2.2/S1 as `implemented` (awaiting sign-off to close P2.2).
+
+#### Validated
+- **P2.2 / S1** marked `validated` and **Phase P2.2** closed (commit `f67d566`, 13/13 Flutter tests, `manifest.json` OK, web release build green) with explicit user approval.
+
+### Stage 2 — P2.3 / S1 (2026-12-22)
+#### Added
+- `crates/nexus-storage`: Real canonical SQLite WAL engine (`rusqlite 0.44` `bundled`, `unicode-normalization 0.1`), embedded `migrations/0001_initial_schema.sql` (18 tables + covering indexes), idempotent migration runner, `integrity_check()`, transactional root/file/audit repositories with atomic `search_outbox` emission, structured `NexusError` mapping, and `tests/storage_integration.rs`.
+#### Changed
+- Updated root `Cargo.toml` workspace dependencies, `ROADMAP.md`, and `TODO.md` to record P2.3/S1 as `implemented` (awaiting sign-off).
+
+#### Validated
+- **P2.2 / S1** marked `validated` and **Phase P2.2** closed (commit `f67d566`, 13/13 Flutter tests, `manifest.json` OK, web release build green) with explicit user approval.
+
+### Stage 2 — P2.3 / S1 (2026-12-22)
+#### Added
+- `crates/nexus-storage`: Real canonical SQLite WAL engine (`rusqlite 0.44` `bundled`, `unicode-normalization 0.1`), embedded `migrations/0001_initial_schema.sql` (18 tables + covering indexes), idempotent migration runner, `integrity_check()`, transactional root/file/audit repositories with atomic `search_outbox` emission, structured `NexusError` mapping, and `tests/storage_integration.rs`.
+#### Changed
+- Updated root `Cargo.toml` workspace dependencies, `ROADMAP.md`, and `TODO.md` to record P2.3/S1 as `implemented` (awaiting sign-off).

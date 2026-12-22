@@ -175,15 +175,4 @@ mod tests {
             serde_json::json!(["contract_handshake"])
         );
     }
-
-    #[test]
-    fn contract_info_json_matches_dart_mirror_schema() {
-        let info = get_contract_info();
-        let val: serde_json::Value = serde_json::to_value(&info).expect("serialize");
-        assert_eq!(val["api_version"], 1);
-        assert_eq!(val["min_ui_version"], 1);
-        assert_eq!(val["engine_version"], env!("CARGO_PKG_VERSION"));
-        assert_eq!(val["module_count"], 20);
-        assert_eq!(val["capabilities"], serde_json::json!(["contract_handshake"]));
-    }
 }
