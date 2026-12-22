@@ -403,3 +403,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 #### Validated
 - **P9.1 / S1** marked `validated` and **Phase P9.1** closed (commit `ecce5c1`, 79/79 Rust + 13/13 Flutter + release build + `cargo-audit` 0 CVEs + web release green, 32 clean commits on `main`) with explicit user approval.
+
+### Stage 9 — P9.2 / S1 (2026-12-22)
+#### Added
+- `docs/releases/RELEASE_READINESS_v0.1.0.md`: Honest `v0.1.0` pre-release gate checklist, 20/20 module inventory, open blockers (`OQ-07`, `P1.3/S2`, SDKs, signing), and go-live runbook.
+- `docs/ONBOARDING.md`: Developer prerequisites, `CARGO_TARGET_DIR` guidance, Rust/Flutter/security verification commands, layout, and core engineering invariants.
+#### Changed
+- Updated `README.md` with verified current status (20/20 Rust modules, 79/79 Rust tests, 13/13 Flutter tests, `v0.1.0` pre-release notice) and links to onboarding, governance, audit, and release-readiness docs.
+- Updated `ROADMAP.md` and `TODO.md` to record P9.2/S1 as `implemented` (NOT `released`) and P9.2/S2 as honestly `blocked` on `OQ-07`, remote GitHub repo, native SDKs, and signing certs.

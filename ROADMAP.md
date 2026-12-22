@@ -84,4 +84,4 @@ One subphase is executed at a time with explicit user approval before starting a
 | Phase | Scope | Depends On | Status |
 |---|---|---|---|
 | P9.1 | S1 | Full Rust/Flutter regression, release build, `cargo-audit`, `cargo-deny`, secrets/unsafe/SPDX audit & gap report | P6.4, P7.3, P8.2 | `validated` |
-| P9.2 | Installers/packages, signed releases, GitHub Releases, docs/onboarding, final acceptance | P9.1 | `planned` |
+| P9.2 | S1 | Release-readiness checklist (`v0.1.0` pre-release), onboarding guide & honest README handoff *(signing/tagging/GitHub Release blocked on `OQ-07`, `P1.3/S2`, SDKs/certs)* | P9.1 | `implemented` |
