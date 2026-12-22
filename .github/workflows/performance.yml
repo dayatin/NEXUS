@@ -1,0 +1,31 @@
+name: Performance Smoke Check
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 4 * * 0"
+
+permissions:
+  contents: read
+
+jobs:
+  search-bench-smoke:
+    name: P0.2 Search/Vector Smoke Benchmark (10k)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Run 10k release smoke benchmark
+        working-directory: prototypes/p02_search_bench
+        run: |
+          mkdir -p ../../bench-out
+          cargo run --release -- --counts 10000 --data-dir /tmp/nexus-bench-data --out ../../bench-out/results-10k.json --query-iters 30 --dim 384 --hnsw-max 0
+
+      - name: Upload benchmark JSON report
+        uses: actions/upload-artifact@v4
+        with:
+          name: nexus-perf-smoke-10k
+          path: bench-out/results-10k.json
+          retention-days: 30

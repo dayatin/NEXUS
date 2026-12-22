@@ -121,3 +121,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - GitHub templates: `.github/ISSUE_TEMPLATE/{config.yml,bug_report.yml,feature_request.yml,security_note.yml}` and `.github/PULL_REQUEST_TEMPLATE.md` (no public vulnerability posting; PR checklist covers DAG, licensing, privacy, and honest status).
 #### Changed
 - Updated `ROADMAP.md` and `TODO.md` to record P1.2/S2 as `implemented` (awaiting sign-off to close P1.2).
+
+#### Validated
+- **P1.2 / S2** marked `validated` and **Phase P1.2** closed (commits `4370db3` + `9d32762`; 4 rules, 12 specialist charters, 20 skills, governance docs & GitHub templates) with explicit user approval.
+
+### Stage 1 — P1.3 / S1 (2026-12-22)
+#### Added
+- `.github/workflows/`: `ci.yml`, `security-audit.yml` (`cargo-deny`, `cargo-audit`, CycloneDX SBOM), `build-matrix.yml` (selective `workflow_dispatch` for `platform`/`arch`/`build_type`/`upload_artifacts`, separate per-platform artifacts, checksums, manifests, SBOM, honest unsigned notices), `performance.yml`, and `release.yml` (draft-only w/ `release-approval` environment).
+- `deny.toml`: SPDX allowlist banning GPL/AGPL/`nonfree` (`mupdf`/`mupdf-sys` explicitly denied).
+- `docs/engineering/GITHUB_POLICIES.md`: Branch protection, security settings, protected signing secrets, and P1.3/S2 live validation checklist.
+#### Changed
+- Updated `ROADMAP.md` and `TODO.md` to record P1.3/S1 as `implemented` (awaiting sign-off; live remote run remains `blocked` until remote/`gh` provided).

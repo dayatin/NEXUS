@@ -1,0 +1,38 @@
+# NEXUS cargo-deny policy (NFR-LIC-01 / NFR-SEC-01)
+# Note: Re-check allowlist once user decides NEXUS's own license (OQ-07).
+
+[advisories]
+db-path = "~/.cargo/advisory-db"
+version = 2
+yanked = "deny"
+
+[licenses]
+version = 2
+allow = [
+    "MIT",
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "Zlib",
+    "zlib-acknowledgement",
+    "Unlicense",
+    "Unicode-3.0",
+    "Unicode-DFS-2016",
+]
+confidence-threshold = 0.8
+
+[bans]
+multiple-versions = "warn"
+wildcards = "allow"
+deny = [
+    # Explicit bans per ADR-005 / NFR-LIC-01 (no AGPL/GPL/nonfree media/PDF without override)
+    { crate = "mupdf-sys" },
+    { crate = "mupdf" },
+]
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]

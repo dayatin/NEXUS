@@ -22,7 +22,11 @@ Status labels: `planned` · `in progress` · `blocked` · `implemented` · `test
 
 ## Stage 1 — P1.2
 - [x] **P1.2/S1**: Verified Antigravity rules (`AGENTS.md`), 12 specialist agent charters, 12 reusable skills & 8 workflow runbook skills (`validated` — commit `4370db3`, user sign-off)
-- [x] **P1.2/S2**: Repository governance docs (`CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`) & GitHub issue/PR templates (`implemented` — awaiting sign-off to close P1.2)
+- [x] **P1.2/S2**: Repository governance docs (`CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`) & GitHub issue/PR templates (`validated` — commit `9d32762`, **Phase P1.2 closed** with user sign-off)
+
+## Stage 1 — P1.3
+- [x] **P1.3/S1**: GitHub Actions workflows (CI, security/audit, perf, selective/all-platform build matrix, release), `deny.toml`, `GITHUB_POLICIES.md` & local validation (`implemented` — awaiting sign-off)
+- [ ] **P1.3/S2**: GitHub remote repo creation, branch/security policies & live Actions run (`blocked` — awaiting remote URL / `gh` CLI)
 
 ## Environment Prerequisites (Flagged from S1 Inspection)
 - [ ] **ENV-01** (`blocked` for P0.2+): `I:` drive has **15.9 GB free** — decide alternate path or free space for Rust target cache, AI models, and 10 GB/100 GB benchmark fixtures (`C:` has 61.6 GB free).

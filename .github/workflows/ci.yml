@@ -1,0 +1,94 @@
+name: CI
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  rust:
+    name: Rust Check, Clippy, Test & WASM32
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+          targets: wasm32-unknown-unknown
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+
+      - name: Run Clippy (-D warnings)
+        run: cargo clippy --workspace --all-targets -- -D warnings
+
+      - name: Run workspace unit tests
+        run: cargo test --workspace
+
+      - name: Check Layer 0 pure crates for wasm32-unknown-unknown
+        run: cargo check -p nexus-kernel -p nexus-domain -p nexus-events --target wasm32-unknown-unknown
+
+  flutter:
+    name: Flutter Analyze, Test & Web Release Build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/nexus_app
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Get dependencies
+        run: flutter pub get
+
+      - name: Analyze Dart code
+        run: flutter analyze
+
+      - name: Run Flutter tests
+        run: flutter test
+
+      - name: Build Web release bundle
+        run: flutter build web --release
+
+  governance:
+    name: Repo Hygiene & Skill/Rule Sanity
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Verify no forbidden artifacts or secrets tracked
+        shell: bash
+        run: |
+          if git ls-files | grep -E '(^|/)(target|\.dart_tool|build)/|\.(dll|so|dylib|exe|sqlite|sqlite-wal|sqlite-shm|nxv|gguf|onnx|env|key|pem|p12|jks|keystore)$'; then
+            echo "::error::Forbidden build artifact, DB, model, or key file tracked in Git."
+            exit 1
+          fi
+          echo "Tracked file hygiene OK."
+
+      - name: Verify AGENTS.md files stay under 24 KB limit
+        shell: bash
+        run: |
+          for f in AGENTS.md crates/AGENTS.md apps/nexus_app/AGENTS.md docs/AGENTS.md; do
+            size=$(wc -c < "$f")
+            echo "$f: $size bytes"
+            if [ "$size" -ge 24000 ]; then
+              echo "::error::$f exceeds 24,000 byte limit."
+              exit 1
+            fi
+          done

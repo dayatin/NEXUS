@@ -1,0 +1,58 @@
+name: Release (Draft Only Until Approved)
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release version tag (e.g. v0.1.0-alpha.1)
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  build_all:
+    uses: ./.github/workflows/build-matrix.yml
+    with:
+      platform: all
+      arch: all
+      build_type: release
+      upload_artifacts: true
+
+  draft_release:
+    name: Create Draft GitHub Release
+    needs: build_all
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    environment: release-approval
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download per-platform artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-artifacts
+
+      - name: Create draft release with honest signing notice
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          mkdir -p release-zips
+          for d in release-artifacts/nexus-*; do
+            [ -d "$d" ] || continue
+            name=$(basename "$d")
+            (cd "$d" && zip -r "../../release-zips/${name}.zip" .)
+          done
+          (cd release-zips && sha256sum *.zip > RELEASE_SHA256SUMS.txt)
+          cat > release-notes.md <<EOF
+          Draft release \`${TAG}\` generated from commit \`${GITHUB_SHA}\`.
+
+          > **Signing Notice**: Assets built without configured signing secrets are **unsigned CI outputs** and are **NOT normally installable** on macOS (Gatekeeper), iOS (requires Apple Developer signing), or without warnings on Windows (SmartScreen) / Android. Verify \`RELEASE_SHA256SUMS.txt\` and per-platform \`sbom.cdx.json\` before publishing.
+          EOF
+          gh release create "$TAG" release-zips/* \
+            --draft \
+            --title "NEXUS ${TAG} (Draft)" \
+            --notes-file release-notes.md

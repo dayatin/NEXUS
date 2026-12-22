@@ -23,8 +23,9 @@ One subphase is executed at a time with explicit user approval before starting a
 | P1.1 | S1 | Git init, monorepo layout, `.gitignore`, 20-module Rust workspace scaffold + tests | P0.3/S2 | `validated` |
 | P1.1 | S2 | Flutter app scaffold + typed `nexus_api` / `flutter_rust_bridge` wiring + smoke tests | P1.1/S1 | `validated` |
 | P1.2 | S1 | Verified Antigravity rules, 12 specialist agents (docs/defs), 12 skills, workflows | P1.1/S2 | `validated` |
-| P1.2 | S2 | Repository governance docs & GitHub issue/PR templates (`CONTRIBUTING`, `SECURITY`, `CODE_OF_CONDUCT`) | P1.2/S1 | `implemented` |
-| P1.3 | GitHub repo, branch/security policies, CI, build matrix, selective/all-platform dispatch, SBOM/artifacts | P1.2 | `planned` |
+| P1.2 | S2 | Repository governance docs & GitHub issue/PR templates (`CONTRIBUTING`, `SECURITY`, `CODE_OF_CONDUCT`) | P1.2/S1 | `validated` |
+| P1.3 | S1 | GitHub Actions CI, security/audit, perf, selective/all-platform build matrix, release workflow & `deny.toml` | P1.2/S2 | `implemented` |
+| P1.3 | S2 | Remote GitHub repo setup, branch/security policies & live Actions matrix validation *(requires remote/`gh`)* | P1.3/S1 | `blocked` |
 
 ## Stage 2 — Cross-Platform Application
 | Phase | Scope | Depends On | Status |

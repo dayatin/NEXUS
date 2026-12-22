@@ -1,0 +1,227 @@
+name: Platform Build Matrix
+
+on:
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: Target platform (all builds complete matrix)
+        type: choice
+        required: true
+        default: all
+        options:
+          - all
+          - windows
+          - linux
+          - macos
+          - android
+          - ios
+          - web
+      arch:
+        description: Target architecture
+        type: choice
+        required: true
+        default: all
+        options:
+          - all
+          - x64
+          - arm64
+      build_type:
+        description: Build configuration
+        type: choice
+        required: true
+        default: release
+        options:
+          - debug
+          - release
+      upload_artifacts:
+        description: Upload separate per-platform artifacts
+        type: boolean
+        required: true
+        default: true
+  workflow_call:
+    inputs:
+      platform:
+        type: string
+        required: false
+        default: all
+      arch:
+        type: string
+        required: false
+        default: all
+      build_type:
+        type: string
+        required: false
+        default: release
+      upload_artifacts:
+        type: boolean
+        required: false
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    name: Compute Selective Build Matrix
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.compute.outputs.matrix }}
+    steps:
+      - id: compute
+        shell: bash
+        env:
+          REQ_PLATFORM: ${{ inputs.platform }}
+          REQ_ARCH: ${{ inputs.arch }}
+        run: |
+          FULL='[
+            {"platform":"windows","arch":"x64","runner":"windows-latest","signing_required":true},
+            {"platform":"linux","arch":"x64","runner":"ubuntu-latest","signing_required":false},
+            {"platform":"macos","arch":"arm64","runner":"macos-latest","signing_required":true},
+            {"platform":"macos","arch":"x64","runner":"macos-latest","signing_required":true},
+            {"platform":"android","arch":"arm64","runner":"ubuntu-latest","signing_required":true},
+            {"platform":"android","arch":"x64","runner":"ubuntu-latest","signing_required":true},
+            {"platform":"ios","arch":"arm64","runner":"macos-latest","signing_required":true},
+            {"platform":"web","arch":"wasm32","runner":"ubuntu-latest","signing_required":false}
+          ]'
+          FILTERED=$(echo "$FULL" | jq -c --arg p "$REQ_PLATFORM" --arg a "$REQ_ARCH" '
+            [ .[]
+              | select($p == "all" or .platform == $p)
+              | select($a == "all" or .arch == $a or ($p == "web" and .platform == "web"))
+            ]')
+          COUNT=$(echo "$FILTERED" | jq 'length')
+          if [ "$COUNT" -eq 0 ]; then
+            echo "::error::No supported targets match platform=$REQ_PLATFORM arch=$REQ_ARCH."
+            exit 1
+          fi
+          echo "Selected targets ($COUNT): $FILTERED"
+          echo "matrix=$FILTERED" >> "$GITHUB_OUTPUT"
+
+  build:
+    name: Build ${{ matrix.platform }} (${{ matrix.arch }}, ${{ inputs.build_type }})
+    needs: plan
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJson(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install Linux desktop build dependencies
+        if: matrix.platform == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libstdc++-12-dev
+
+      - name: Set up Java for Android
+        if: matrix.platform == 'android'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Prepare artifact staging directory
+        shell: bash
+        run: |
+          mkdir -p out/payload out/logs
+          SHORT_SHA="${GITHUB_SHA::7}"
+          echo "ARTIFACT_NAME=nexus-${{ matrix.platform }}-${{ matrix.arch }}-${{ inputs.build_type }}-${SHORT_SHA}" >> "$GITHUB_ENV"
+
+      - name: Run Rust workspace tests (log captured)
+        shell: bash
+        run: |
+          set -o pipefail
+          cargo test --workspace 2>&1 | tee out/logs/rust-test.log
+
+      - name: Build Flutter target (${{ matrix.platform }}/${{ matrix.arch }}/${{ inputs.build_type }})
+        shell: bash
+        working-directory: apps/nexus_app
+        run: |
+          set -o pipefail
+          flutter pub get
+          flutter analyze 2>&1 | tee ../../out/logs/flutter-analyze.log
+          flutter test 2>&1 | tee ../../out/logs/flutter-test.log
+          BT="--${{ inputs.build_type }}"
+          case "${{ matrix.platform }}" in
+            windows)
+              flutter build windows "$BT" 2>&1 | tee ../../out/logs/flutter-build.log
+              cp -r build/windows/x64/runner/* ../../out/payload/
+              ;;
+            linux)
+              flutter build linux "$BT" 2>&1 | tee ../../out/logs/flutter-build.log
+              cp -r build/linux/x64/${{ inputs.build_type }}/bundle/* ../../out/payload/
+              ;;
+            macos)
+              flutter build macos "$BT" 2>&1 | tee ../../out/logs/flutter-build.log
+              cp -r build/macos/Build/Products/* ../../out/payload/
+              ;;
+            android)
+              if [ "${{ matrix.arch }}" = "arm64" ]; then
+                ABI="android-arm64"
+              else
+                ABI="android-x64"
+              fi
+              flutter build apk "$BT" --target-platform "$ABI" 2>&1 | tee ../../out/logs/flutter-build.log
+              cp build/app/outputs/flutter-apk/*.apk ../../out/payload/
+              ;;
+            ios)
+              # Unsigned CI output only — NOT installable on stock iOS devices without Apple signing.
+              flutter build ios "$BT" --no-codesign 2>&1 | tee ../../out/logs/flutter-build.log
+              cp -r build/ios/iphoneos/*.app ../../out/payload/
+              ;;
+            web)
+              flutter build web --${{ inputs.build_type }} 2>&1 | tee ../../out/logs/flutter-build.log
+              cp -r build/web/* ../../out/payload/
+              ;;
+          esac
+
+      - name: Generate CycloneDX SBOM for target
+        uses: anchore/sbom-action@v0
+        with:
+          path: .
+          format: cyclonedx-json
+          output-file: out/sbom.cdx.json
+          upload-artifact: false
+
+      - name: Write metadata, manifest & SHA-256 checksums
+        shell: bash
+        run: |
+          if [ "${{ matrix.signing_required }}" = "true" ]; then
+            NOTE="UNSIGNED CI BUILD: OS signing/notarization is required before normal end-user installation."
+          else
+            NOTE="Checksum-verified CI build; no OS code-signing gate required for this artifact type."
+          fi
+          cat > out/metadata.json <<EOF
+          {
+            "version": "0.1.0",
+            "commit": "${GITHUB_SHA}",
+            "platform": "${{ matrix.platform }}",
+            "arch": "${{ matrix.arch }}",
+            "build_type": "${{ inputs.build_type }}",
+            "runner": "${{ matrix.runner }}",
+            "signed": false,
+            "signing_required": ${{ matrix.signing_required }},
+            "installability_note": "${NOTE}"
+          }
+          EOF
+          find out/payload -type f | sort > out/manifest.txt
+          find out -type f ! -name 'SHA256SUMS.txt' | sort | xargs sha256sum > out/SHA256SUMS.txt
+          echo "### ${{ matrix.platform }} / ${{ matrix.arch }} (${{ inputs.build_type }})" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **Artifact**: \`${ARTIFACT_NAME}\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **Signed**: \`false\` — ${NOTE}" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload separate platform artifact
+        if: ${{ inputs.upload_artifacts }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.ARTIFACT_NAME }}
+          path: out/
+          if-no-files-found: error
+          retention-days: 14
