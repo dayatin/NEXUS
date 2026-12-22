@@ -1252,3 +1252,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `cargo fmt --all -- --check` (`0`), `cargo clippy -p nexus-api --all-targets -- -D warnings` (`0`, `0.85s`), `cargo test -p nexus-api --test e2e_acceptance` (`1/1` passed, `2.94s` build + `0.16s` run).
 #### Validated
 - **`S10-P10.3-01`** marked `VALIDATED`; **Phase `P10.3` (`1/1`)** and **Stage 10 (`Quality and Acceptance`) closed** with explicit user approval (`e2e_acceptance.rs` `1/1` passed, `STAGE10_ACCEPTANCE_REPORT.md`).
+
+
+### Recovery Roadmap v2 — Stage 11 / `S11-P11.1-01` (2026-12-22)
+#### Added / Verified
+- `docs/release/S11_DISTRIBUTION_AUDIT.md`: Audited `release.yml`, `build-matrix.yml`, `windows/installer/nexus.iss`, `Cargo.toml`, `apps/nexus_app/pubspec.yaml`, `LICENSE`, and all 21 workspace crates (`0` version/license mismatches; Apache-2.0; `0.1.0` / `0.1.0+1`).
+- Verified local `apps/nexus_app/build/web` (`9` top-level files) SHA-256 hashes for `index.html` and `main.dart.js`.
+- Documented concrete pre-GA findings honestly: `release.yml` double-archiving Linux/macOS/iOS bundles, hardcoded `"0.1.0"` in `build-matrix.yml`, `xargs` whitespace safety, Inno Setup `LicenseFile`/`UninstallDisplayIcon`, `SEC-003` tag-pinned actions, `ENV-04` live CI check, and `DEBT-007` native bridge linkage.
+- No Git tag created, no release published, and no artifact claimed signed or notarized.
+- Updated `ROADMAP.md`, `TODO.md`, `docs/PROJECT_STATUS.md`, and `docs/TEST_EVIDENCE.md` (`S11-P11.1-01` → `IMPLEMENTED`, awaiting sign-off to close Phase `P11.1`).
+#### Validated
+- **`S11-P11.1-01`** marked `VALIDATED` and **Phase `P11.1` (`1/1`) closed** with explicit user approval (`S11_DISTRIBUTION_AUDIT.md`, `21/21` crate parity verified, `build/web` SHA-256 recorded; unsigned CI, no tagging/publishing).

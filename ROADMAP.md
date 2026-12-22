@@ -129,8 +129,8 @@ Master recovery & production roadmap (**Stages 0–11**) plus preserved historic
 ### STAGE 11 — Production Release
 | Phase | Subphase | Scope / Deliverable | Depends On | Owner | Status |
 |---|---|---|---|---|---|
-| P11.1 | `S11-P11.1-01` | Cross-OS packaging, code signing/notarization, Web/PWA deployment, checksums, manifests & SBOM | Stage 10 | DevOps + Platform | `IN_PROGRESS` *(approved — audit-only, no tagging/publishing/signing)* |
-| P11.2 | `S11-P11.2-01` | Docs, onboarding, changelog, release notes, signing/secrets, independent security/QA, readiness report & explicit release approval | `S11-P11.1-01` | Principal Architect + Security + QA | `NOT_STARTED` |
+| P11.1 | `S11-P11.1-01` | Cross-OS packaging, code signing/notarization, Web/PWA deployment, checksums, manifests & SBOM | Stage 10 | DevOps + Platform | `VALIDATED` *(Phase `P11.1` closed with user approval; `S11_DISTRIBUTION_AUDIT.md` — unsigned CI, no tagging)* |
+| P11.2 | `S11-P11.2-01` | Docs, onboarding, changelog, release notes, signing/secrets, independent security/QA, readiness report & explicit release approval | `S11-P11.1-01` | Principal Architect + Security + QA | `IN_PROGRESS` *(approved — report & register sync only; no tagging/publishing)* |
 
 ---
 

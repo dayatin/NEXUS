@@ -20,7 +20,7 @@
 | **8** | Security, Privacy and Sync | `VALIDATED` | `P8.1` **`1/1`** · `P8.2` **`2/2`** — **CLOSED** *(SQLite crypto `DEBT-017`, WAN TLS `DEBT-020` tracked)* |
 | **9** | Cross-Platform and UX | `VALIDATED` | `P9.1` **`2/2`** · `P9.2` **`2/2`** — **CLOSED** *(16/16 live views; ARB & drag/drop deferred)* |
 | **10** | Quality and Acceptance | `VALIDATED` | `P10.1` **`1/1`** · `P10.2` **`2/2`** · `P10.3` **`1/1`** — **CLOSED** *(open native/security debt carried to Stage 11)* |
-| **11** | Production Release | `IN_PROGRESS` | `S11-P11.1-01` `IN_PROGRESS` *(unsigned CI only; no tagging/publishing)* |
+| **11** | Production Release | `IN_PROGRESS` | `P11.1` **`1/1`** · `S11-P11.2-01` `IN_PROGRESS` *(no tagging/publishing)* |
 
 ---
 
