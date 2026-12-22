@@ -115,8 +115,8 @@ Master recovery & production roadmap (**Stages 0–11**) plus preserved historic
 |---|---|---|---|---|---|
 | P9.1 | `S9-P9.1-01` | Desktop validation: Windows, Linux & macOS builds, runtime, background daemon, native storage permissions & security | Stage 8 | Platform + DevOps | `VALIDATED` *(user approved; audited win/linux/macos/CI + fixed macOS `user-selected.read-write` entitlement + `DESKTOP_VALIDATION_S9.md`)* |
 | P9.1 | `S9-P9.1-02` | Mobile & Web validation: Android, iOS & Web/PWA builds, runtime, permissions, sandbox & security | `S9-P9.1-01` | Platform + QA | `VALIDATED` *(Phase `P9.1` closed with user approval; Android `allowBackup="false"`, Web `no-referrer`/`theme-color`, `MOBILE_WEB_VALIDATION_S9.md`, Web release OK)* |
-| P9.2 | `S9-P9.2-01` | All 16-view navigation/interactions, discoverability, adaptive layouts, split views, keyboard/touch & drag/drop | `S9-P9.1-02` | Flutter UI | `IN_PROGRESS` *(approved — `NexusModalityView` wiring Documents/Images/Videos/Audio for 16/16 live views)* |
-| P9.2 | `S9-P9.2-02` | Accessibility, themes (light/dark/system), localization/RTL, 200% text scaling, onboarding & all UI states | `S9-P9.2-01` | Flutter UI + QA | `NOT_STARTED` |
+| P9.2 | `S9-P9.2-01` | All 16-view navigation/interactions, discoverability, adaptive layouts, split views, keyboard/touch & drag/drop | `S9-P9.1-02` | Flutter UI | `VALIDATED` *(user approved; **16/16** views wired via `NexusModalityView`, zero `_buildPlannedView` fallbacks, fixed `400dp` pagination overflow; `40/40` Flutter + Web OK)* |
+| P9.2 | `S9-P9.2-02` | Accessibility, themes (light/dark/system), localization/RTL, 200% text scaling, onboarding & all UI states | `S9-P9.2-01` | Flutter UI + QA | `IN_PROGRESS` *(approved — onboarding guide, `ux_matrix_test.dart`, `UX_A11Y_VALIDATION_S9.md`)* |
 
 ### STAGE 10 — Quality and Acceptance
 | Phase | Subphase | Scope / Deliverable | Depends On | Owner | Status |

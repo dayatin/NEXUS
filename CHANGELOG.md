@@ -1183,3 +1183,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `flutter build web --release` → `Built build\web` (`39.1s`, Wasm dry run OK, `0`).
 #### Validated
 - **`S9-P9.1-02`** marked `VALIDATED` and **Phase `P9.1` (`2/2`) closed** with explicit user approval (Android `allowBackup="false"`/`fullBackupContent="false"`, Web `no-referrer`/`theme-color`, `MOBILE_WEB_VALIDATION_S9.md`, `flutter build web --release` exit `0`).
+
+
+### Recovery Roadmap v2 — Stage 9 / `S9-P9.2-01` (2026-12-22)
+#### Added / Fixed
+- `apps/nexus_app/lib/features/views/modality_views.dart`: Added `NexusModalityKind` (`documents`, `images`, `videos`, `audio`) and `NexusModalityView` wired to `searchFilesPage` with extension `ChoiceChip`s, text filter, wrapping pagination bar (fixing a 20px `400dp` overflow caught by test), `Edit` handoff for editable text formats, honest backend limitation notes, and unlinked/empty/error-retry states.
+- `apps/nexus_app/lib/features/views/nexus_view_body.dart`: Exhaustively switched all **16/16** `NexusDestination` variants; removed `_buildPlannedView` fallback and unused `nexus_empty_state.dart` import.
+- `apps/nexus_app/test/modality_views_test.dart`: Verified unlinked states for all 4 modality views, Documents error retry / chip switching / editor handoff, and Images/Videos/Audio responsive rendering at `800×1024` and `400×800`.
+- Updated `ROADMAP.md`, `TODO.md`, `docs/PROJECT_STATUS.md`, and `docs/TEST_EVIDENCE.md` (`S9-P9.2-01` → `IMPLEMENTED`, awaiting sign-off).
+#### Verification
+- `flutter analyze` (`No issues found!`, `2.6s`), `flutter test` (`40/40` passed, `16s`), `flutter build web --release` (`Built build\web`, `40.6s`, Wasm dry run OK).
+#### Validated
+- **`S9-P9.2-01`** marked `VALIDATED` with explicit user approval (**16/16** views live-wired, `flutter analyze` 0, `flutter test` `40/40`, `flutter build web --release` exit `0`).

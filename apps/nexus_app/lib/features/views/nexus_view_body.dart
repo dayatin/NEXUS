@@ -5,11 +5,11 @@ import '../../core/navigation/nexus_destinations.dart';
 import '../../core/platform/platform_profile.dart';
 import '../../core/theme/nexus_theme.dart';
 import '../../core/theme/theme_controller.dart';
-import '../../shared/widgets/nexus_empty_state.dart';
 import '../../shared/widgets/nexus_status_pill.dart';
 import 'automation_views.dart';
 import 'collections_view.dart';
 import 'connected_views.dart';
+import 'modality_views.dart';
 
 /// Honest view renderer for all 16 required NEXUS views.
 ///
@@ -67,6 +67,23 @@ class _NexusViewBodyState extends State<NexusViewBody> {
           onOpenInEditor: _openInEditor,
         ),
       NexusDestination.search => NexusSearchView(repository: repository),
+      NexusDestination.documents => NexusModalityView(
+          kind: NexusModalityKind.documents,
+          repository: repository,
+          onOpenInEditor: _openInEditor,
+        ),
+      NexusDestination.images => NexusModalityView(
+          kind: NexusModalityKind.images,
+          repository: repository,
+        ),
+      NexusDestination.videos => NexusModalityView(
+          kind: NexusModalityKind.videos,
+          repository: repository,
+        ),
+      NexusDestination.audio => NexusModalityView(
+          kind: NexusModalityKind.audio,
+          repository: repository,
+        ),
       NexusDestination.collections =>
         NexusCollectionsView(repository: repository),
       NexusDestination.aiWorkspace =>
@@ -85,7 +102,6 @@ class _NexusViewBodyState extends State<NexusViewBody> {
         NexusStorageView(repository: repository),
       NexusDestination.sync => NexusSyncView(repository: repository),
       NexusDestination.settings => _buildSettings(context),
-      _ => _buildPlannedView(context, destination),
     };
   }
 
@@ -304,20 +320,6 @@ class _NexusViewBodyState extends State<NexusViewBody> {
           ],
         ),
       ),
-    );
-  }
-
-  Widget _buildPlannedView(BuildContext context, NexusDestination dest) {
-    return NexusEmptyState(
-      kind: NexusStateKind.planned,
-      icon: dest.selectedIcon,
-      title: dest.label,
-      description: dest.summary,
-      badgeLabel: 'Scheduled: ${dest.targetPhase}',
-      secondaryBadgeLabel: 'No mock data shown',
-      footnote:
-          'Honest baseline: this module is not yet connected to the Rust engine. '
-          'No placeholder files, search results, or AI answers are fabricated here.',
     );
   }
 
