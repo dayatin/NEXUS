@@ -273,6 +273,34 @@ class EditSessionDto {
       );
 }
 
+class FileOpDto {
+  const FileOpDto({
+    required this.kind,
+    required this.fromRel,
+    required this.toRel,
+    required this.sizeBytes,
+  });
+
+  final String kind;
+  final String fromRel;
+  final String toRel;
+  final int sizeBytes;
+
+  factory FileOpDto.fromJson(Map<String, dynamic> json) => FileOpDto(
+        kind: json['kind'] as String,
+        fromRel: json['from_rel'] as String,
+        toRel: json['to_rel'] as String,
+        sizeBytes: json['size_bytes'] as int,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'kind': kind,
+        'from_rel': fromRel,
+        'to_rel': toRel,
+        'size_bytes': sizeBytes,
+      };
+}
+
 class SyncStatusDto {
   const SyncStatusDto({
     required this.configured,

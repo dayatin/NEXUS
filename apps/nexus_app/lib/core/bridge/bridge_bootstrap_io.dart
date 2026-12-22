@@ -33,6 +33,18 @@ class RustBridgeEngineRepository implements NexusEngineRepository {
       _guard(() async => decodeRootsJson(await frb.listRootsJson()));
 
   @override
+  Future<RootDto> addRoot(String rootId, String label, String path) =>
+      _guard(() async => decodeRootJson(await frb.addRootJson(
+            rootId: rootId,
+            label: label,
+            path: path,
+          )));
+
+  @override
+  Future<bool> removeRoot(String rootId) =>
+      _guard(() async => frb.removeRoot(rootId: rootId));
+
+  @override
   Future<DirPageDto> listDirectory(String rootId, String relDir, PageRequest page) =>
       _guard(() async => decodeDirPageJson(await frb.listDirectoryJson(
             rootId: rootId,
@@ -52,6 +64,25 @@ class RustBridgeEngineRepository implements NexusEngineRepository {
             computeHashes: computeHashes,
             opId: opId,
           )));
+
+  static const NexusError _fileOpBridgePending = NexusError(
+    code: NexusErrorCode.modelUnavailable,
+    message:
+        'Safe file operation bridge endpoints are pending FRB codegen refresh (DEBT-007).',
+    retryable: false,
+  );
+
+  @override
+  Future<FileOpDto> renameFile(String rootId, String fromRel, String toRel) async =>
+      throw _fileOpBridgePending;
+
+  @override
+  Future<FileOpDto> copyFile(String rootId, String fromRel, String toRel) async =>
+      throw _fileOpBridgePending;
+
+  @override
+  Future<FileOpDto> moveFile(String rootId, String fromRel, String toRel) async =>
+      throw _fileOpBridgePending;
 
   @override
   Future<List<SearchHitDto>> searchFiles(SearchRequestDto request) =>

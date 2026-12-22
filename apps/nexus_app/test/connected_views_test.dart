@@ -41,6 +41,7 @@ class _FakeLinkedRepository implements NexusEngineRepository {
   int searchCalls = 0;
   int indexCalls = 0;
   SearchRequestDto? lastSearch;
+  final List<String> fileOpsLog = <String>[];
 
   @override
   bool get isEngineLinked => true;
@@ -70,6 +71,48 @@ class _FakeLinkedRepository implements NexusEngineRepository {
     listRootsCalls++;
     _maybeFailOnce();
     return roots;
+  }
+
+  @override
+  Future<RootDto> addRoot(String rootId, String label, String path) async {
+    final added = RootDto(
+      id: rootId,
+      label: label,
+      canonicalUri: path,
+      availability: Availability.online,
+      syncEnabled: false,
+      createdAtMs: 1000,
+    );
+    roots = [...roots, added];
+    return added;
+  }
+
+  @override
+  Future<bool> removeRoot(String rootId) async {
+    final before = roots.length;
+    roots = roots.where((r) => r.id != rootId).toList();
+    return roots.length != before;
+  }
+
+  @override
+  Future<FileOpDto> renameFile(String rootId, String fromRel, String toRel) async {
+    _maybeFailOnce();
+    fileOpsLog.add('rename:$fromRel->$toRel');
+    return FileOpDto(kind: 'rename', fromRel: fromRel, toRel: toRel, sizeBytes: 12);
+  }
+
+  @override
+  Future<FileOpDto> copyFile(String rootId, String fromRel, String toRel) async {
+    _maybeFailOnce();
+    fileOpsLog.add('copy:$fromRel->$toRel');
+    return FileOpDto(kind: 'copy', fromRel: fromRel, toRel: toRel, sizeBytes: 12);
+  }
+
+  @override
+  Future<FileOpDto> moveFile(String rootId, String fromRel, String toRel) async {
+    _maybeFailOnce();
+    fileOpsLog.add('move:$fromRel->$toRel');
+    return FileOpDto(kind: 'move', fromRel: fromRel, toRel: toRel, sizeBytes: 12);
   }
 
   @override
@@ -483,5 +526,127 @@ void main() {
     expect(find.text('Configured'), findsOneWidget);
     expect(find.text('Disconnected'), findsOneWidget);
     expect(find.text('Relay unreachable — working offline.'), findsOneWidget);
+  });
+
+  testWidgets('Browse handles safe rename, undo, copy, conflict error, and multi-select batch move',
+      (tester) async {
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    const root = RootDto(
+      id: 'r1',
+      label: 'Docs',
+      canonicalUri: 'C:/Docs',
+      availability: Availability.online,
+      syncEnabled: false,
+      createdAtMs: 1000,
+    );
+    final repo = _FakeLinkedRepository(
+      roots: const [root],
+      pagesByKey: {
+        'r1||0': const DirPageDto(
+          entries: [
+            DirEntryDto(
+              relPath: 'sub',
+              name: 'sub',
+              isDir: true,
+              sizeBytes: 0,
+              mtimeMs: 1000,
+            ),
+            DirEntryDto(
+              relPath: 'a.txt',
+              name: 'a.txt',
+              isDir: false,
+              sizeBytes: 12,
+              mtimeMs: 2000,
+            ),
+            DirEntryDto(
+              relPath: 'b.txt',
+              name: 'b.txt',
+              isDir: false,
+              sizeBytes: 24,
+              mtimeMs: 2000,
+            ),
+          ],
+          total: 3,
+          skipped: 0,
+        ),
+      },
+    );
+
+    await tester.pumpWidget(
+      NexusApp(
+        repository: repo,
+        themeController: ThemeController(ThemeMode.light),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await _navigateTo(tester, NexusDestination.browse);
+
+    // 1. Single-file Rename + Undo reversal.
+    await tester.tap(find.text('a.txt'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Rename'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).last, 'a_renamed.txt');
+    await tester.tap(find.widgetWithText(FilledButton, 'Rename'));
+    await tester.pumpAndSettle();
+
+    expect(repo.fileOpsLog, ['rename:a.txt->a_renamed.txt']);
+    expect(find.textContaining('Rename complete'), findsOneWidget);
+
+    await tester.tap(find.text('Undo rename a.txt'));
+    await tester.pumpAndSettle();
+    expect(repo.fileOpsLog.last, 'rename:a_renamed.txt->a.txt');
+    expect(find.textContaining('Undid rename a.txt'), findsOneWidget);
+
+    // 2. Non-destructive Copy does NOT add silent delete to Undo stack.
+    await tester.tap(find.text('a.txt'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Copy'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Copy'));
+    await tester.pumpAndSettle();
+    expect(repo.fileOpsLog.last, 'copy:a.txt->a.txt.copy');
+    expect(find.textContaining('non-destructive'), findsOneWidget);
+    expect(find.textContaining('Undo copy'), findsNothing);
+
+    // 3. Move conflict surfaces error cleanly.
+    repo.failOnceWith = const NexusError(
+      code: NexusErrorCode.conflict,
+      message: 'Destination already exists.',
+      retryable: false,
+    );
+    await tester.tap(find.text('a.txt'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Move'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).last, 'sub/a.txt');
+    await tester.tap(find.widgetWithText(FilledButton, 'Move'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('conflict: Destination already exists.'), findsOneWidget);
+
+    // 4. Multi-select visible files -> batch Move -> batch Undo.
+    await tester.tap(find.widgetWithText(FilterChip, 'Multi-select'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Select visible'));
+    await tester.pumpAndSettle();
+    expect(find.text('Multi-select (2)'), findsOneWidget);
+
+    await tester.tap(find.text('Move selected'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).last, 'sub');
+    await tester.tap(find.widgetWithText(FilledButton, 'Move all'));
+    await tester.pumpAndSettle();
+    expect(find.text('Moved 2 item(s) safely.'), findsOneWidget);
+    expect(repo.fileOpsLog.contains('move:a.txt->sub/a.txt'), isTrue);
+    expect(repo.fileOpsLog.contains('move:b.txt->sub/b.txt'), isTrue);
+
+    await tester.tap(find.text('Undo move 2 item(s)'));
+    await tester.pumpAndSettle();
+    expect(repo.fileOpsLog.contains('move:sub/a.txt->a.txt'), isTrue);
+    expect(repo.fileOpsLog.contains('move:sub/b.txt->b.txt'), isTrue);
   });
 }

@@ -81,6 +81,27 @@ enum _BrowseSortField { name, size, modified }
 
 enum _BrowseKindFilter { all, folders, files }
 
+class _UndoableBatch {
+  const _UndoableBatch({required this.label, required this.ops});
+
+  final String label;
+  final List<_UndoableOp> ops;
+}
+
+class _UndoableOp {
+  const _UndoableOp({
+    required this.rootId,
+    required this.kind,
+    required this.fromRel,
+    required this.toRel,
+  });
+
+  final String rootId;
+  final String kind;
+  final String fromRel;
+  final String toRel;
+}
+
 /// Live roots and safe paginated directory browser with sort, filter, breadcrumbs & inspector (`S3-P3.3-01`).
 class NexusBrowseView extends StatefulWidget {
   const NexusBrowseView({super.key, required this.repository});
@@ -110,6 +131,13 @@ class _NexusBrowseViewState extends State<NexusBrowseView> {
   bool _sortAscending = true;
   _BrowseKindFilter _kindFilter = _BrowseKindFilter.all;
   DirEntryDto? _selectedEntry;
+
+  bool _multiSelect = false;
+  final Set<String> _selectedPaths = <String>{};
+  final List<_UndoableBatch> _undoStack = <_UndoableBatch>[];
+  bool _opBusy = false;
+  String? _opStatus;
+  String? _opError;
 
   bool _indexing = false;
   IndexSummaryDto? _lastIndexSummary;
@@ -225,6 +253,186 @@ class _NexusBrowseViewState extends State<NexusBrowseView> {
     _loadDirectory(root.id, parent, 0);
   }
 
+  String _formatOpError(Object error) {
+    if (error is NexusError) return '${error.code.wireValue}: ${error.message}';
+    return error.toString();
+  }
+
+  Future<String?> _promptDestination({
+    required String title,
+    required String labelText,
+    required String initialValue,
+    required String confirmLabel,
+  }) {
+    return showDialog<String>(
+      context: context,
+      builder: (_) => _DestinationPromptDialog(
+        title: title,
+        labelText: labelText,
+        initialValue: initialValue,
+        confirmLabel: confirmLabel,
+      ),
+    );
+  }
+
+  Future<void> _runSingleFileOp(
+    RootDto root,
+    DirEntryDto entry,
+    String kind,
+  ) async {
+    final suggested = switch (kind) {
+      'copy' => '${entry.relPath}.copy',
+      _ => entry.relPath,
+    };
+    final target = await _promptDestination(
+      title: '${kind[0].toUpperCase()}${kind.substring(1)} "${entry.name}"',
+      labelText: 'Destination (root-relative path)',
+      initialValue: suggested,
+      confirmLabel: kind[0].toUpperCase() + kind.substring(1),
+    );
+    if (target == null || target.isEmpty || target == entry.relPath) return;
+    if (!mounted) return;
+    setState(() {
+      _opBusy = true;
+      _opError = null;
+      _opStatus = null;
+    });
+    try {
+      final res = switch (kind) {
+        'rename' =>
+          await widget.repository.renameFile(root.id, entry.relPath, target),
+        'copy' =>
+          await widget.repository.copyFile(root.id, entry.relPath, target),
+        _ => await widget.repository.moveFile(root.id, entry.relPath, target),
+      };
+      if (!mounted) return;
+      if (kind == 'rename' || kind == 'move') {
+        _undoStack.add(
+          _UndoableBatch(
+            label: '$kind ${entry.name}',
+            ops: [
+              _UndoableOp(
+                rootId: root.id,
+                kind: kind,
+                fromRel: res.fromRel,
+                toRel: res.toRel,
+              ),
+            ],
+          ),
+        );
+      }
+      setState(() {
+        _opBusy = false;
+        _opStatus = kind == 'copy'
+            ? 'Copied to ${res.toRel} (non-destructive; original preserved).'
+            : '${kind[0].toUpperCase()}${kind.substring(1)} complete: ${res.fromRel} → ${res.toRel}';
+      });
+      await _loadDirectory(root.id, _relDir, _offset);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _opBusy = false;
+        _opError = _formatOpError(e);
+      });
+    }
+  }
+
+  Future<void> _moveSelected(RootDto root) async {
+    final paths = _selectedPaths.toList(growable: false);
+    if (paths.isEmpty) return;
+    final destDir = await _promptDestination(
+      title: 'Move ${paths.length} selected item(s)',
+      labelText: 'Destination folder (root-relative)',
+      initialValue: _relDir,
+      confirmLabel: 'Move all',
+    );
+    if (destDir == null) return;
+    final normalizedDir = destDir.trim().replaceAll('\\', '/').replaceAll(RegExp(r'^/+|/+$'), '');
+    if (!mounted) return;
+    setState(() {
+      _opBusy = true;
+      _opError = null;
+      _opStatus = null;
+    });
+    final doneOps = <_UndoableOp>[];
+    final errors = <String>[];
+    for (final fromRel in paths) {
+      final baseName = fromRel.contains('/')
+          ? fromRel.substring(fromRel.lastIndexOf('/') + 1)
+          : fromRel;
+      final toRel = normalizedDir.isEmpty ? baseName : '$normalizedDir/$baseName';
+      if (toRel == fromRel) continue;
+      try {
+        final res = await widget.repository.moveFile(root.id, fromRel, toRel);
+        doneOps.add(
+          _UndoableOp(
+            rootId: root.id,
+            kind: 'move',
+            fromRel: res.fromRel,
+            toRel: res.toRel,
+          ),
+        );
+      } catch (e) {
+        errors.add('$baseName: ${_formatOpError(e)}');
+      }
+    }
+    if (!mounted) return;
+    if (doneOps.isNotEmpty) {
+      _undoStack.add(
+        _UndoableBatch(
+          label: 'move ${doneOps.length} item(s)',
+          ops: doneOps,
+        ),
+      );
+      _selectedPaths.removeAll(doneOps.map((o) => o.fromRel));
+    }
+    setState(() {
+      _opBusy = false;
+      _opStatus = doneOps.isEmpty
+          ? null
+          : 'Moved ${doneOps.length} item(s) safely.';
+      _opError = errors.isEmpty ? null : errors.join(' · ');
+    });
+    await _loadDirectory(root.id, _relDir, _offset);
+  }
+
+  Future<void> _undoLast() async {
+    if (_undoStack.isEmpty || _opBusy) return;
+    final batch = _undoStack.last;
+    setState(() {
+      _opBusy = true;
+      _opError = null;
+      _opStatus = null;
+    });
+    final failed = <String>[];
+    var undone = 0;
+    for (final op in batch.ops.reversed) {
+      try {
+        if (op.kind == 'rename') {
+          await widget.repository.renameFile(op.rootId, op.toRel, op.fromRel);
+        } else {
+          await widget.repository.moveFile(op.rootId, op.toRel, op.fromRel);
+        }
+        undone++;
+      } catch (e) {
+        failed.add('${op.toRel}: ${_formatOpError(e)}');
+      }
+    }
+    if (!mounted) return;
+    if (failed.isEmpty) {
+      _undoStack.removeLast();
+    }
+    setState(() {
+      _opBusy = false;
+      _opStatus = undone > 0 ? 'Undid ${batch.label} ($undone reversed).' : null;
+      _opError = failed.isEmpty ? null : 'Undo failed: ${failed.join(' · ')}';
+    });
+    final root = _selectedRoot;
+    if (root != null) {
+      await _loadDirectory(root.id, _relDir, _offset);
+    }
+  }
+
   List<DirEntryDto> _visibleEntries(DirPageDto page) {
     final needle = _filterController.text.trim().toLowerCase();
     final filtered = page.entries.where((e) {
@@ -315,6 +523,46 @@ class _NexusBrowseViewState extends State<NexusBrowseView> {
             ],
           ),
           const Divider(),
+          if (!entry.isDir) ...[
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                FilledButton.tonalIcon(
+                  onPressed: _opBusy
+                      ? null
+                      : () {
+                          onClose();
+                          _runSingleFileOp(root, entry, 'rename');
+                        },
+                  icon: const Icon(Icons.drive_file_rename_outline, size: 18),
+                  label: const Text('Rename'),
+                ),
+                FilledButton.tonalIcon(
+                  onPressed: _opBusy
+                      ? null
+                      : () {
+                          onClose();
+                          _runSingleFileOp(root, entry, 'copy');
+                        },
+                  icon: const Icon(Icons.file_copy_outlined, size: 18),
+                  label: const Text('Copy'),
+                ),
+                FilledButton.tonalIcon(
+                  onPressed: _opBusy
+                      ? null
+                      : () {
+                          onClose();
+                          _runSingleFileOp(root, entry, 'move');
+                        },
+                  icon: const Icon(Icons.drive_file_move_outlined, size: 18),
+                  label: const Text('Move'),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            const Divider(),
+          ],
           _inspectorRow(context, 'Name', entry.name),
           _inspectorRow(context, 'Type', entry.isDir ? 'Directory' : 'File'),
           _inspectorRow(context, 'Root', root.label),
@@ -339,7 +587,8 @@ class _NexusBrowseViewState extends State<NexusBrowseView> {
           ],
           const SizedBox(height: 12),
           Text(
-            'Original file location preserved. Safe rename/copy/move actions arrive in S3-P3.3-02.',
+            'Original file location preserved; no overwrite allowed. '
+            'Rename/Move support reversible Undo; Copy is non-destructive.',
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
                   color: scheme.onSurfaceVariant,
                 ),
@@ -645,9 +894,77 @@ class _NexusBrowseViewState extends State<NexusBrowseView> {
                   label: 'Page-scoped filter',
                   color: scheme.primary,
                 ),
+              FilterChip(
+                avatar: const Icon(Icons.checklist, size: 16),
+                label: Text(
+                  _multiSelect
+                      ? 'Multi-select (${_selectedPaths.length})'
+                      : 'Multi-select',
+                ),
+                selected: _multiSelect,
+                onSelected: (v) => setState(() {
+                  _multiSelect = v;
+                  if (!v) _selectedPaths.clear();
+                }),
+              ),
+              if (_multiSelect) ...[
+                TextButton(
+                  onPressed: visible.where((e) => !e.isDir).isEmpty
+                      ? null
+                      : () => setState(() {
+                            for (final e in visible.where((e) => !e.isDir)) {
+                              _selectedPaths.add(e.relPath);
+                            }
+                          }),
+                  child: const Text('Select visible'),
+                ),
+                TextButton(
+                  onPressed: _selectedPaths.isEmpty
+                      ? null
+                      : () => setState(_selectedPaths.clear),
+                  child: const Text('Clear'),
+                ),
+                FilledButton.tonalIcon(
+                  onPressed: _selectedPaths.isEmpty || _opBusy
+                      ? null
+                      : () => _moveSelected(root),
+                  icon: const Icon(Icons.drive_file_move_outlined, size: 18),
+                  label: const Text('Move selected'),
+                ),
+              ],
+              if (_undoStack.isNotEmpty)
+                OutlinedButton.icon(
+                  onPressed: _opBusy ? null : _undoLast,
+                  icon: const Icon(Icons.undo, size: 18),
+                  label: Text('Undo ${_undoStack.last.label}'),
+                ),
             ],
           ),
         ),
+        if (_opStatus != null || _opError != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              NexusTokens.spaceLg,
+              0,
+              NexusTokens.spaceLg,
+              NexusTokens.spaceSm,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (_opStatus != null)
+                  Text(
+                    _opStatus!,
+                    style: TextStyle(color: semantic.success),
+                  ),
+                if (_opError != null)
+                  Text(
+                    _opError!,
+                    style: TextStyle(color: scheme.error),
+                  ),
+              ],
+            ),
+          ),
         const Divider(height: 1),
         Expanded(
           child: LayoutBuilder(
@@ -696,16 +1013,33 @@ class _NexusBrowseViewState extends State<NexusBrowseView> {
                                     final selected =
                                         _selectedEntry?.relPath ==
                                             entry.relPath;
+                                    final checked =
+                                        _selectedPaths.contains(entry.relPath);
                                     return ListTile(
-                                      selected: selected,
-                                      leading: Icon(
-                                        entry.isDir
-                                            ? Icons.folder_outlined
-                                            : Icons.insert_drive_file_outlined,
-                                        color: entry.isDir
-                                            ? scheme.primary
-                                            : null,
-                                      ),
+                                      key: ValueKey(entry.relPath),
+                                      selected: selected || checked,
+                                      leading: _multiSelect && !entry.isDir
+                                          ? Checkbox(
+                                              value: checked,
+                                              onChanged: (v) => setState(() {
+                                                if (v == true) {
+                                                  _selectedPaths
+                                                      .add(entry.relPath);
+                                                } else {
+                                                  _selectedPaths
+                                                      .remove(entry.relPath);
+                                                }
+                                              }),
+                                            )
+                                          : Icon(
+                                              entry.isDir
+                                                  ? Icons.folder_outlined
+                                                  : Icons
+                                                      .insert_drive_file_outlined,
+                                              color: entry.isDir
+                                                  ? scheme.primary
+                                                  : null,
+                                            ),
                                       title: Text(
                                         entry.name,
                                         overflow: TextOverflow.ellipsis,
@@ -1322,6 +1656,68 @@ class _NexusSyncViewState extends State<NexusSyncView> {
           'Binary files never silently merge; conflicts produce explicit copies (Stage 8 P8.2).',
       actionLabel: 'Refresh status',
       onAction: _load,
+    );
+  }
+}
+
+/// Stateful dialog owning its [TextEditingController] so disposal happens safely
+/// after the route exit animation completes.
+class _DestinationPromptDialog extends StatefulWidget {
+  const _DestinationPromptDialog({
+    required this.title,
+    required this.labelText,
+    required this.initialValue,
+    required this.confirmLabel,
+  });
+
+  final String title;
+  final String labelText;
+  final String initialValue;
+  final String confirmLabel;
+
+  @override
+  State<_DestinationPromptDialog> createState() =>
+      _DestinationPromptDialogState();
+}
+
+class _DestinationPromptDialogState extends State<_DestinationPromptDialog> {
+  late final TextEditingController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController(text: widget.initialValue);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text(widget.title),
+      content: TextField(
+        controller: _controller,
+        autofocus: true,
+        decoration: InputDecoration(
+          labelText: widget.labelText,
+          border: const OutlineInputBorder(),
+        ),
+        onSubmitted: (v) => Navigator.of(context).pop(v.trim()),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(context).pop(_controller.text.trim()),
+          child: Text(widget.confirmLabel),
+        ),
+      ],
     );
   }
 }

@@ -65,12 +65,12 @@ Master recovery & production roadmap (**Stages 0–11**) plus preserved historic
 | P3.2 | `S3-P3.2-01` | Stable file identity, incremental indexing & live OS watcher reconciliation (`notify`) | `S3-P3.1-02` | Filesystem + Search | `VALIDATED` *(user approved; `BUG-010` fixed: `WatchHealth`, `WatchBatch`, overflow/rescan/`notify::Error`; `5/5` indexer tests green)* |
 | P3.2 | `S3-P3.2-02` | Rename/move/delete/external-change handling & interrupted-scan recovery | `S3-P3.2-01` | Filesystem | `VALIDATED` *(Phase `P3.2` closed with user approval; 1-to-1 SHA-256 rename preserves `file_id`/tags; `19/19` storage+indexer+api tests green)* |
 | P3.3 | `S3-P3.3-01` | Real directory navigation, listings, sorting, filtering, pagination & metadata inspector | `S3-P3.2-02` | Flutter UI + Filesystem | `VALIDATED` *(user approved; breadcrumbs, sort/filter chips, page-scoped badge & adaptive side-pane/sheet inspector; `24/24` Flutter tests & Web build green)* |
-| P3.3 | `S3-P3.3-02` | Safe operations, multi-select, undo & virtualized large-directory UI | `S3-P3.3-01` | Flutter UI + Filesystem | `IN_PROGRESS` *(approved)* |
+| P3.3 | `S3-P3.3-02` | Safe operations, multi-select, undo & virtualized large-directory UI | `S3-P3.3-01` | Flutter UI + Filesystem | `VALIDATED` *(Phase `P3.3` & **Stage 3 closed** with user approval; multi-select, safe rename/copy/move, reversible undo, `_DestinationPromptDialog`; `25/25` tests & Web build green)* |
 
 ### STAGE 4 — Search and Content Intelligence
 | Phase | Subphase | Scope / Deliverable | Depends On | Owner | Status |
 |---|---|---|---|---|---|
-| P4.1 | `S4-P4.1-01` | Filename/path, metadata & Tantivy full-text search with filters, facets & fuzzy matching | Stage 3 | Search | `NOT_STARTED` |
+| P4.1 | `S4-P4.1-01` | Filename/path, metadata & Tantivy full-text search with filters, facets & fuzzy matching | Stage 3 | Search | `IN_PROGRESS` *(Stage 4 opened with user approval — `BUG-009`)* |
 | P4.1 | `S4-P4.1-02` | Ranking tuning, progressive/cancellable UI results & reproducible benchmarks | `S4-P4.1-01` | Search + QA | `NOT_STARTED` |
 | P4.2 | `S4-P4.2-01` | Text, Markdown, PDF & image previews with safe bounds | `S4-P4.1-01` | Media + Flutter UI | `NOT_STARTED` |
 | P4.2 | `S4-P4.2-02` | Audio, video & secure archive previews; unsupported/malformed/oversized handling | `S4-P4.2-01` | Media + Security | `NOT_STARTED` |

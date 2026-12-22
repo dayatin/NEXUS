@@ -46,6 +46,29 @@ void main() {
       ]));
       expect(roots.single.label, 'Docs');
 
+      final root = decodeRootJson(jsonEncode({
+        'id': 'r2',
+        'label': 'Photos',
+        'canonical_uri': 'D:/photos',
+        'volume_uuid': 'vol-1',
+        'availability': 'online',
+        'sync_enabled': true,
+        'created_at_ms': 200,
+      }));
+      expect(root.id, 'r2');
+      expect(root.syncEnabled, isTrue);
+
+      final op = decodeFileOpJson(jsonEncode({
+        'kind': 'rename',
+        'from_rel': 'a.txt',
+        'to_rel': 'b.txt',
+        'size_bytes': 42,
+      }));
+      expect(op.kind, 'rename');
+      expect(op.fromRel, 'a.txt');
+      expect(op.toRel, 'b.txt');
+      expect(op.sizeBytes, 42);
+
       final sync = decodeSyncStatusJson(jsonEncode({
         'configured': false,
         'connected': false,

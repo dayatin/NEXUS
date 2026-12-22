@@ -50,3 +50,6 @@
 | `TEST-FL-ANALYZE-S3P3301` | `S3-P3.3-01` | `flutter analyze` | **`No issues found!`** | `0` | `39.5s` | 2026-12-22 | Includes upgraded `NexusBrowseView` & inspector tests |
 | `TEST-FL-TEST-S3P3301` | `S3-P3.3-01` | `flutter test` | **`24/24` passed** | `0` | `~9s` | 2026-12-22 | Breadcrumbs, sort/filter, page-scoped badge, wide & compact metadata inspector |
 | `TEST-FL-WEB-S3P3301` | `S3-P3.3-01` | `flutter build web --release` | **Built `build\web`** (Wasm dry run OK) | `0` | `52.9s` | 2026-12-22 | Zero `dart:ffi` contamination |
+| `TEST-FL-ANALYZE-S3P3302` | `S3-P3.3-02` | `flutter analyze` | **`No issues found!`** | `0` | `3.0s` | 2026-12-22 | Includes `FileOpDto`, safe file ops, multi-select, undo, `_DestinationPromptDialog` |
+| `TEST-FL-TEST-S3P3302` | `S3-P3.3-02` | `flutter test` | **`25/25` passed** | `0` | `~11s` | 2026-12-22 | Verified rename+undo, non-destructive copy, conflict error, multi-select batch move+undo & codec |
+| `TEST-FL-WEB-S3P3302` | `S3-P3.3-02` | `flutter build web --release` | **Built `build\web`** (Wasm dry run OK) | `0` | `40.6s` | 2026-12-22 | Zero `dart:ffi` contamination |

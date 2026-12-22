@@ -10,8 +10,13 @@ abstract interface class NexusEngineRepository {
   bool get isEngineLinked;
 
   Future<List<RootDto>> listRoots();
+  Future<RootDto> addRoot(String rootId, String label, String path);
+  Future<bool> removeRoot(String rootId);
   Future<DirPageDto> listDirectory(String rootId, String relDir, PageRequest page);
   Future<IndexSummaryDto> indexRoot(String rootId, {bool computeHashes = true, String? opId});
+  Future<FileOpDto> renameFile(String rootId, String fromRel, String toRel);
+  Future<FileOpDto> copyFile(String rootId, String fromRel, String toRel);
+  Future<FileOpDto> moveFile(String rootId, String fromRel, String toRel);
   Future<List<SearchHitDto>> searchFiles(SearchRequestDto request);
   Future<StorageSummaryDto> getStorageSummary();
   Future<List<CleanupRecDto>> getCleanupRecommendations({
@@ -52,11 +57,30 @@ class UnlinkedEngineRepository implements NexusEngineRepository {
   Future<List<RootDto>> listRoots() async => throw _unlinkedError;
 
   @override
+  Future<RootDto> addRoot(String rootId, String label, String path) async =>
+      throw _unlinkedError;
+
+  @override
+  Future<bool> removeRoot(String rootId) async => throw _unlinkedError;
+
+  @override
   Future<DirPageDto> listDirectory(String rootId, String relDir, PageRequest page) async =>
       throw _unlinkedError;
 
   @override
   Future<IndexSummaryDto> indexRoot(String rootId, {bool computeHashes = true, String? opId}) async =>
+      throw _unlinkedError;
+
+  @override
+  Future<FileOpDto> renameFile(String rootId, String fromRel, String toRel) async =>
+      throw _unlinkedError;
+
+  @override
+  Future<FileOpDto> copyFile(String rootId, String fromRel, String toRel) async =>
+      throw _unlinkedError;
+
+  @override
+  Future<FileOpDto> moveFile(String rootId, String fromRel, String toRel) async =>
       throw _unlinkedError;
 
   @override

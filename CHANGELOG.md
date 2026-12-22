@@ -878,3 +878,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Updated `ROADMAP.md`, `TODO.md`, `docs/PROJECT_STATUS.md`, and `docs/TEST_EVIDENCE.md`.
 #### Validated
 - **`S3-P3.3-01`** marked `VALIDATED` with explicit user approval (`flutter analyze` 0, `flutter test` `24/24`, `flutter build web --release` exit `0`).
+
+### Recovery Roadmap v2 — Stage 3 / `S3-P3.3-02` (2026-12-22)
+#### Added / Changed
+- `apps/nexus_app/lib/core/contracts/nexus_service_dtos.dart`: Added `FileOpDto` matching `nexus-api::FileOpDto`.
+- `apps/nexus_app/lib/core/contracts/nexus_repository.dart`: Added `addRoot`, `removeRoot`, `renameFile`, `copyFile`, `moveFile` to `NexusEngineRepository` and honest `UnlinkedEngineRepository` error implementations.
+- `apps/nexus_app/lib/core/bridge/rust_bridge_json_codec.dart` & `bridge_bootstrap_io.dart`: Added `decodeRootJson`/`decodeFileOpJson`, wired `addRoot`/`removeRoot` to generated FRB `2.13.0` functions, and returned honest `modelUnavailable` for `renameFile`/`copyFile`/`moveFile` pending the next FRB codegen refresh (`DEBT-007`).
+- `apps/nexus_app/lib/features/views/connected_views.dart`: Added multi-select mode (`Select visible`, `Clear`, batch `Move selected`), Inspector-top `Rename`/`Copy`/`Move` buttons (preventing below-the-fold clipping on `1280×800`), reversible `_undoStack` for rename/move/batch-move (non-destructive copy never queues silent deletes), `ValueKey` row stability on virtualized `ListView.separated`, and `_DestinationPromptDialog` owning its `TextEditingController` lifecycle cleanly across exit animations.
+- `apps/nexus_app/test/connected_views_test.dart` & `bridge_codec_test.dart`: Added unit/widget coverage for `decodeRootJson`, `decodeFileOpJson`, rename+undo, non-destructive copy, conflict error handling, and multi-select batch move+undo (`25/25` total).
+- Updated `ROADMAP.md`, `TODO.md`, `docs/PROJECT_STATUS.md`, and `docs/TEST_EVIDENCE.md`.
+#### Validated
+- **`S3-P3.3-02`** marked `VALIDATED`; **Phase `P3.3` (`2/2`)** and **Stage 3 (`Filesystem and Storage`) closed** with explicit user approval (`flutter analyze` 0, `flutter test` `25/25`, `flutter build web --release` exit `0`).

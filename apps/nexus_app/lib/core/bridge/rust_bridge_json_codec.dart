@@ -37,6 +37,12 @@ List<RootDto> decodeRootsJson(String raw) => (jsonDecode(raw) as List<dynamic>)
     .map((e) => RootDto.fromJson(e as Map<String, dynamic>))
     .toList(growable: false);
 
+RootDto decodeRootJson(String raw) =>
+    RootDto.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+
+FileOpDto decodeFileOpJson(String raw) =>
+    FileOpDto.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+
 DirPageDto decodeDirPageJson(String raw) =>
     DirPageDto.fromJson(jsonDecode(raw) as Map<String, dynamic>);
 
