@@ -64,7 +64,7 @@ Status labels: `planned` · `in progress` · `blocked` · `implemented` · `test
 - [x] **P5.1/S1**: Model registry (SPDX + SHA-256 validation), unified 5 ADR-005 provider traits, default-OFF cloud consent gate & resource-aware router (`nexus-ai`) (`validated` — commit `63abdd1`, **Phase P5.1 closed**)
 
 ## Stage 5 — P5.2
-- [x] **P5.2/S1**: Prompt-injection firewall & verifiable RAG citation grounding (`nexus-ai`) + SQLite `chunks`/`kg_*` repo (`nexus-storage`) & relational-projection graph (`nexus-knowledge`) (`implemented` — awaiting sign-off to close P5.2)
+- [x] **P5.2/S1**: Prompt-injection firewall & verifiable RAG citation grounding (`nexus-ai`) + SQLite `chunks`/`kg_*` repo (`nexus-storage`) & relational-projection graph (`nexus-knowledge`) (`validated` — commit `49170fc`, **Phase P5.2 closed**)
 
 ## Environment Prerequisites (Flagged from S1 Inspection)
 - [ ] **ENV-01** (`blocked` for P0.2+): `I:` drive has **15.9 GB free** — decide alternate path or free space for Rust target cache, AI models, and 10 GB/100 GB benchmark fixtures (`C:` has 61.6 GB free).

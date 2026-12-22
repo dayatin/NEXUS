@@ -275,3 +275,6 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `crates/nexus-knowledge/src/lib.rs` & `tests/knowledge_integration.rs`: Relational-projection `KnowledgeGraph` (`neighbors`, `related_files`, atomic `rebuild_file_projection` w/ rollback & stale-edge cleanup). Zero changes to `Cargo.toml` or `Cargo.lock`.
 #### Changed
 - Updated `crates/nexus-ai/src/lib.rs`, `crates/nexus-storage/src/lib.rs`, `ROADMAP.md`, and `TODO.md` to record P5.2/S1 as `implemented` (awaiting sign-off to close P5.2).
+
+#### Validated
+- **P5.2 / S1** marked `validated` and **Phase P5.2** closed (commit `49170fc`, 20/20 crates + 9 integration suites green, zero warnings, zero `Cargo.lock` changes, 20 clean commits on `main`) with explicit user approval.
