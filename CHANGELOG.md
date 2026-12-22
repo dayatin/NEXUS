@@ -998,3 +998,19 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `flutter analyze` (`No issues found!`, `2.3s`), `flutter test` (`27/27` passed, `12s`), `flutter build web --release` (`Built build\web`, `53.8s`, Wasm dry run OK).
 #### Validated
 - **`S5-P5.3-01`** marked `VALIDATED` with explicit user approval (`cargo fmt --check`, `clippy -D warnings`, `cargo test -p nexus-knowledge -p nexus-api` `10/10`, `flutter analyze` 0, `flutter test` `27/27`, `flutter build web --release` exit `0`).
+
+
+### Recovery Roadmap v2 — Stage 5 / `S5-P5.3-02` (2026-12-22)
+#### Added / Changed
+- `crates/nexus-api/src/slice3.rs`, `lib.rs` & `tests/engine_slice3.rs` (zero new deps, `unsafe_code = "forbid"`):
+  - Updated `classify_indexed_file()` to pass a bounded UTF-8 chunk excerpt (`<= 4 KiB`, `truncate_utf8_bytes`, strictly untrusted `FR-AI-07`) with deterministic `""` fallback.
+  - Added `RecommendationDto` and `EngineSession::recommend_related_files()` wrapping `nexus_knowledge::recommend_related_files()` with human-readable reasons.
+  - Added `OrganizationPlanItemDto`, `EngineSession::plan_tag_organization()` (`dry_run = true`, `requires_approval = true`, zero writes), `approve_tag_suggestion()` (strict tag/confidence validation, `ai_suggested` source matching SQLite `CHECK` constraint, `tag_suggestion_approved` audit log), and `reject_tag_suggestion()` (zero tag writes, `tag_suggestion_rejected` audit log).
+- `apps/nexus_app/lib/core/contracts/nexus_service_dtos.dart`, `nexus_repository.dart` & `core/bridge/bridge_bootstrap_io.dart`: Added `RecommendationDto`, `OrganizationPlanItemDto`, `getRecommendations`, `planTagOrganization`, `approveTagSuggestion`, `rejectTagSuggestion` (honest `modelUnavailable` pending FRB refresh `DEBT-007`).
+- `apps/nexus_app/lib/features/views/connected_views.dart` & `test/connected_views_test.dart`: Upgraded `NexusKnowledgeGraphView` with `SegmentedButton` tabs (`Related`, `Recommendations`, `Tag Plan`), `Dry run · approval required` status pill, reason chips, explicit Approve/Reject controls with immediate status feedback, and widget test coverage.
+- Updated `ROADMAP.md`, `TODO.md`, `docs/PROJECT_STATUS.md`, and `docs/TEST_EVIDENCE.md` (`S5-P5.3-02` → `IMPLEMENTED`, awaiting sign-off to close Phase `P5.3` & Stage 5).
+#### Verification
+- `cargo fmt --all -- --check` (`0`), `cargo clippy -p nexus-knowledge -p nexus-api --all-targets -- -D warnings` (`0`, `7.52s`), `cargo test -p nexus-knowledge -p nexus-api` (`10/10` passed, `0`).
+- `flutter analyze` (`No issues found!`, `3.8s`), `flutter test` (`28/28` passed, `12s`), `flutter build web --release` (`Built build\web`, `41.1s`, Wasm dry run OK).
+#### Validated
+- **`S5-P5.3-02`** marked `VALIDATED`; **Phase `P5.3` (`2/2`)** and **Stage 5 (`Semantic Search and AI`) closed** with explicit user approval (`cargo fmt --check`, `clippy -D warnings`, `cargo test -p nexus-knowledge -p nexus-api` `10/10`, `flutter analyze` 0, `flutter test` `28/28`, `flutter build web --release` exit `0`).

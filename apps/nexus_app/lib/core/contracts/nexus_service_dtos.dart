@@ -443,6 +443,61 @@ class RelatedFileDto {
       );
 }
 
+class RecommendationDto {
+  const RecommendationDto({
+    required this.fileId,
+    required this.score,
+    required this.reasons,
+  });
+
+  final int fileId;
+  final double score;
+  final List<String> reasons;
+
+  factory RecommendationDto.fromJson(Map<String, dynamic> json) =>
+      RecommendationDto(
+        fileId: json['file_id'] as int,
+        score: (json['score'] as num).toDouble(),
+        reasons: (json['reasons'] as List<dynamic>)
+            .map((e) => e as String)
+            .toList(growable: false),
+      );
+}
+
+class OrganizationPlanItemDto {
+  const OrganizationPlanItemDto({
+    required this.fileId,
+    required this.tag,
+    required this.confidence,
+    required this.reason,
+    required this.source,
+    required this.alreadyAttached,
+    required this.requiresApproval,
+    required this.dryRun,
+  });
+
+  final int fileId;
+  final String tag;
+  final double confidence;
+  final String reason;
+  final String source;
+  final bool alreadyAttached;
+  final bool requiresApproval;
+  final bool dryRun;
+
+  factory OrganizationPlanItemDto.fromJson(Map<String, dynamic> json) =>
+      OrganizationPlanItemDto(
+        fileId: json['file_id'] as int,
+        tag: json['tag'] as String,
+        confidence: (json['confidence'] as num).toDouble(),
+        reason: json['reason'] as String,
+        source: json['source'] as String,
+        alreadyAttached: json['already_attached'] as bool? ?? false,
+        requiresApproval: json['requires_approval'] as bool? ?? true,
+        dryRun: json['dry_run'] as bool? ?? true,
+      );
+}
+
 class SyncStatusDto {
   const SyncStatusDto({
     required this.configured,

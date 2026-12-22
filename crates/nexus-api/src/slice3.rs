@@ -8,7 +8,7 @@ use nexus_domain::FileRef;
 use nexus_editor::formats::{EditingTier, format_support_registry};
 use nexus_editor::session::{DEFAULT_MAX_SESSION_BYTES, DEFAULT_MAX_UNDO_HISTORY, EditSession};
 use nexus_kernel::{FileId, NexusError, NexusErrorCode, NexusResult};
-use nexus_knowledge::KnowledgeGraph;
+use nexus_knowledge::{KnowledgeGraph, RecommendationReason};
 use nexus_storage::analytics::CleanupKind;
 use serde::{Deserialize, Serialize};
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -35,6 +35,38 @@ pub struct RelatedFileDto {
     pub shared_entity_count: usize,
     /// Highest connecting edge confidence.
     pub max_confidence: f64,
+}
+
+/// Serializable explainable cross-document recommendation (`S5-P5.3-02`).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct RecommendationDto {
+    /// Recommended canonical file ID.
+    pub file_id: u64,
+    /// Deterministic combined score (higher = stronger relation).
+    pub score: f64,
+    /// Human-readable reasons backing this recommendation.
+    pub reasons: Vec<String>,
+}
+
+/// Serializable approval-gated dry-run tag organization suggestion (`S5-P5.3-02`).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct OrganizationPlanItemDto {
+    /// Target indexed file ID.
+    pub file_id: u64,
+    /// Suggested tag name.
+    pub tag: String,
+    /// Rule confidence score `[0.0, 1.0]`.
+    pub confidence: f32,
+    /// Human-readable rationale.
+    pub reason: String,
+    /// Provenance source (`"rule"`).
+    pub source: String,
+    /// True when the tag is already attached to this file.
+    pub already_attached: bool,
+    /// Mandatory approval invariant (`true`).
+    pub requires_approval: bool,
+    /// Mandatory dry-run invariant (`true` — planning never writes tags).
+    pub dry_run: bool,
 }
 
 /// Serializable per-root storage aggregate.
@@ -132,6 +164,9 @@ pub struct SyncStatusDto {
 
 impl EngineSession {
     /// Deterministically classify an indexed file without calling any LLM or modifying originals.
+    ///
+    /// When extracted chunks exist in SQLite, a bounded UTF-8 prefix (`<= 4 KiB`) is inspected as
+    /// strictly untrusted data (`FR-AI-07`).
     pub fn classify_indexed_file(&self, file_id: u64) -> NexusResult<Vec<TagSuggestionDto>> {
         let file = self.store.get_file(FileId(file_id))?.ok_or_else(|| {
             NexusError::new(
@@ -140,12 +175,19 @@ impl EngineSession {
                 false,
             )
         })?;
+        let chunk_sample = self
+            .store
+            .list_chunks_for_file(FileId(file_id))?
+            .into_iter()
+            .find_map(|c| c.text_excerpt)
+            .unwrap_or_default();
+        let bounded = truncate_utf8_bytes(&chunk_sample, MAX_CLASSIFY_EXCERPT_BYTES);
         let suggestions = classify_file(&ClassificationCandidate {
             file_id: file.id,
             display_name: &file.display_name,
             ext: &file.ext,
             mime: &file.mime,
-            excerpt_sample: "",
+            excerpt_sample: bounded,
         });
         Ok(suggestions
             .into_iter()
@@ -156,6 +198,132 @@ impl EngineSession {
                 source: s.source.to_owned(),
             })
             .collect())
+    }
+
+    /// Return explainable cross-document recommendations fusing KG entities, tags, and format (`S5-P5.3-02`).
+    pub fn recommend_related_files(
+        &self,
+        file_id: u64,
+        min_kg_confidence: f64,
+        limit: usize,
+    ) -> NexusResult<Vec<RecommendationDto>> {
+        let recs = nexus_knowledge::recommend_related_files(
+            &self.store,
+            FileId(file_id),
+            min_kg_confidence,
+            limit.clamp(1, MAX_PAGE_LIMIT),
+        )?;
+        Ok(recs
+            .into_iter()
+            .map(|r| RecommendationDto {
+                file_id: r.file_id.0,
+                score: r.score,
+                reasons: r.reasons.into_iter().map(format_reason).collect(),
+            })
+            .collect())
+    }
+
+    /// Generate a read-only, approval-gated tag organization plan (`dry_run = true`, zero writes).
+    pub fn plan_tag_organization(&self, file_id: u64) -> NexusResult<Vec<OrganizationPlanItemDto>> {
+        let suggestions = self.classify_indexed_file(file_id)?;
+        let existing: std::collections::HashSet<String> = self
+            .store
+            .list_tags_for_file(FileId(file_id))?
+            .into_iter()
+            .map(|t| t.to_ascii_lowercase())
+            .collect();
+        Ok(suggestions
+            .into_iter()
+            .map(|s| {
+                let already_attached = existing.contains(&s.tag.to_ascii_lowercase());
+                OrganizationPlanItemDto {
+                    file_id,
+                    tag: s.tag,
+                    confidence: s.confidence,
+                    reason: s.reason,
+                    source: s.source,
+                    already_attached,
+                    requires_approval: true,
+                    dry_run: true,
+                }
+            })
+            .collect())
+    }
+
+    /// Explicitly approve a suggested tag for `file_id`, attaching it with `ai_suggested` source & `tag_suggestion_approved` audit log.
+    pub fn approve_tag_suggestion(
+        &mut self,
+        file_id: u64,
+        tag: &str,
+        confidence: f64,
+    ) -> NexusResult<()> {
+        let clean_tag = validate_suggested_tag(tag)?;
+        if !confidence.is_finite() || !(0.0..=1.0).contains(&confidence) {
+            return Err(NexusError::new(
+                NexusErrorCode::InvalidArgument,
+                "confidence must be finite in [0.0, 1.0]",
+                false,
+            ));
+        }
+        let file = self.store.get_file(FileId(file_id))?.ok_or_else(|| {
+            NexusError::new(
+                NexusErrorCode::NotFound,
+                format!("file not found: {file_id}"),
+                false,
+            )
+        })?;
+        self.store
+            .attach_tag(FileId(file_id), clean_tag, "ai_suggested", confidence)?;
+        self.store.append_audit(
+            "user",
+            "tag_suggestion_approved",
+            Some(&file.rel_path),
+            "ok",
+            Some(&format!(
+                "{{\"file_id\":{file_id},\"tag\":{},\"confidence\":{confidence:.3}}}",
+                serde_json::to_string(clean_tag).unwrap_or_else(|_| "\"\"".to_owned())
+            )),
+            now_ms(),
+        )?;
+        Ok(())
+    }
+
+    /// Explicitly reject a suggested tag for `file_id` (zero tag writes; recorded in `audit_log`).
+    pub fn reject_tag_suggestion(
+        &mut self,
+        file_id: u64,
+        tag: &str,
+        reason: Option<&str>,
+    ) -> NexusResult<()> {
+        let clean_tag = validate_suggested_tag(tag)?;
+        let file = self.store.get_file(FileId(file_id))?.ok_or_else(|| {
+            NexusError::new(
+                NexusErrorCode::NotFound,
+                format!("file not found: {file_id}"),
+                false,
+            )
+        })?;
+        let meta = match reason.map(str::trim).filter(|s| !s.is_empty()) {
+            Some(r) => format!(
+                "{{\"file_id\":{file_id},\"tag\":{},\"reason\":{}}}",
+                serde_json::to_string(clean_tag).unwrap_or_else(|_| "\"\"".to_owned()),
+                serde_json::to_string(truncate_utf8_bytes(r, 256))
+                    .unwrap_or_else(|_| "\"\"".to_owned()),
+            ),
+            None => format!(
+                "{{\"file_id\":{file_id},\"tag\":{}}}",
+                serde_json::to_string(clean_tag).unwrap_or_else(|_| "\"\"".to_owned()),
+            ),
+        };
+        self.store.append_audit(
+            "user",
+            "tag_suggestion_rejected",
+            Some(&file.rel_path),
+            "ok",
+            Some(&meta),
+            now_ms(),
+        )?;
+        Ok(())
     }
 
     /// Honestly refuse RAG queries until a real local or consent-gated cloud LLM runtime is linked.
@@ -408,6 +576,54 @@ fn session_to_dto(session: &EditSession) -> NexusResult<EditSessionDto> {
         can_redo: session.can_redo(),
         content,
     })
+}
+
+const MAX_CLASSIFY_EXCERPT_BYTES: usize = 4096;
+const MAX_SUGGESTED_TAG_BYTES: usize = 64;
+
+fn validate_suggested_tag(tag: &str) -> NexusResult<&str> {
+    let trimmed = tag.trim();
+    if trimmed.is_empty() || trimmed.len() > MAX_SUGGESTED_TAG_BYTES {
+        return Err(NexusError::new(
+            NexusErrorCode::InvalidArgument,
+            format!("suggested tag must be 1..={MAX_SUGGESTED_TAG_BYTES} bytes"),
+            false,
+        ));
+    }
+    if trimmed.chars().any(char::is_control) {
+        return Err(NexusError::new(
+            NexusErrorCode::InvalidArgument,
+            "suggested tag must not contain control characters",
+            false,
+        ));
+    }
+    Ok(trimmed)
+}
+
+fn truncate_utf8_bytes(s: &str, max_bytes: usize) -> &str {
+    if s.len() <= max_bytes {
+        return s;
+    }
+    let mut end = 0;
+    for (idx, ch) in s.char_indices() {
+        let next = idx + ch.len_utf8();
+        if next > max_bytes {
+            break;
+        }
+        end = next;
+    }
+    &s[..end]
+}
+
+fn format_reason(reason: RecommendationReason) -> String {
+    match reason {
+        RecommendationReason::SharedEntities { count: 1 } => "Shares 1 graph entity".to_owned(),
+        RecommendationReason::SharedEntities { count } => {
+            format!("Shares {count} graph entities")
+        }
+        RecommendationReason::SharedTag { tag } => format!("Shares tag '{tag}'"),
+        RecommendationReason::SameFormat { ext } => format!("Same format (.{ext})"),
+    }
 }
 
 fn now_ms() -> i64 {

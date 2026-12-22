@@ -97,3 +97,9 @@
 | `TEST-FL-ANALYZE-S5P5301` | `S5-P5.3-01` | `flutter analyze` | **`No issues found!`** | `0` | `2.3s` | 2026-12-22 | Includes `NexusKnowledgeGraphView`, `RelatedFileDto`, `getKgRelatedFiles` |
 | `TEST-FL-TEST-S5P5301` | `S5-P5.3-01` | `flutter test` | **`27/27` passed** | `0` | `12s` | 2026-12-22 | Added KG exploration & empty-state test; updated `Ctrl+K` assertion |
 | `TEST-FL-WEB-S5P5301` | `S5-P5.3-01` | `flutter build web --release` | **Built `build\web`** (Wasm dry run OK) | `0` | `53.8s` | 2026-12-22 | Zero `dart:ffi` contamination |
+| `TEST-RS-FMT-S5P5302` | `S5-P5.3-02` | `cargo fmt --all -- --check` | Pass | `0` | — | 2026-12-22 | Clean formatting after `format_reason` arm wrap |
+| `TEST-RS-CLIPPY-S5P5302` | `S5-P5.3-02` | `cargo clippy -p nexus-knowledge -p nexus-api --all-targets -- -D warnings` | Pass | `0` | `7.52s` | 2026-12-22 | Zero warnings after fixing `clippy::redundant_guards` |
+| `TEST-RS-TEST-S5P5302` | `S5-P5.3-02` | `cargo test -p nexus-knowledge -p nexus-api` | **`10/10` passed** (`4` knowledge + `6` api) | `0` | `22.45s` build + `0.74s` run | 2026-12-22 | Recommendations reasons, dry-run zero-write tag plan, reject audit, approve `ai_suggested` + audit, validation errors |
+| `TEST-FL-ANALYZE-S5P5302` | `S5-P5.3-02` | `flutter analyze` | **`No issues found!`** | `0` | `3.8s` | 2026-12-22 | Clean after `NexusStatusPill` signature fix |
+| `TEST-FL-TEST-S5P5302` | `S5-P5.3-02` | `flutter test` | **`28/28` passed** | `0` | `12s` | 2026-12-22 | Added Recommendations & Approve/Reject Tag Plan widget test |
+| `TEST-FL-WEB-S5P5302` | `S5-P5.3-02` | `flutter build web --release` | **Built `build\web`** (Wasm dry run OK) | `0` | `41.1s` | 2026-12-22 | Zero `dart:ffi` contamination |

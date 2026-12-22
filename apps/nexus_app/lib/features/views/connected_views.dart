@@ -2093,7 +2093,8 @@ class _NexusAiWorkspaceViewState extends State<NexusAiWorkspaceView> {
   }
 }
 
-/// Interactive relational-projection Knowledge Graph explorer (`S5-P5.3-01`).
+/// Interactive relational-projection Knowledge Graph explorer with explainable
+/// recommendations and approval-gated dry-run tag organization (`S5-P5.3-01`/`02`).
 class NexusKnowledgeGraphView extends StatefulWidget {
   const NexusKnowledgeGraphView({super.key, required this.repository});
 
@@ -2104,13 +2105,21 @@ class NexusKnowledgeGraphView extends StatefulWidget {
       _NexusKnowledgeGraphViewState();
 }
 
+enum _KgTab { related, recommendations, tagPlan }
+
 class _NexusKnowledgeGraphViewState extends State<NexusKnowledgeGraphView> {
   final TextEditingController _fileIdController = TextEditingController();
   double _minConfidence = 0.5;
+  _KgTab _activeTab = _KgTab.related;
   bool _loading = false;
   bool _hasQueried = false;
   Object? _error;
+  String? _statusBanner;
+  int? _lastFileId;
   List<RelatedFileDto> _related = const [];
+  List<RecommendationDto> _recommendations = const [];
+  List<OrganizationPlanItemDto> _planItems = const [];
+  final Set<String> _rejectedTags = <String>{};
 
   @override
   void dispose() {
@@ -2124,15 +2133,27 @@ class _NexusKnowledgeGraphViewState extends State<NexusKnowledgeGraphView> {
     setState(() {
       _loading = true;
       _error = null;
+      _statusBanner = null;
+      _rejectedTags.clear();
     });
     try {
-      final rows = await widget.repository.getKgRelatedFiles(
-        parsed,
-        minConfidence: _minConfidence,
-      );
+      final results = await Future.wait<Object>([
+        widget.repository.getKgRelatedFiles(
+          parsed,
+          minConfidence: _minConfidence,
+        ),
+        widget.repository.getRecommendations(
+          parsed,
+          minKgConfidence: _minConfidence,
+        ),
+        widget.repository.planTagOrganization(parsed),
+      ]);
       if (!mounted) return;
       setState(() {
-        _related = rows;
+        _lastFileId = parsed;
+        _related = results[0] as List<RelatedFileDto>;
+        _recommendations = results[1] as List<RecommendationDto>;
+        _planItems = results[2] as List<OrganizationPlanItemDto>;
         _hasQueried = true;
         _loading = false;
       });
@@ -2143,6 +2164,60 @@ class _NexusKnowledgeGraphViewState extends State<NexusKnowledgeGraphView> {
         _hasQueried = true;
         _loading = false;
       });
+    }
+  }
+
+  Future<void> _approveTag(OrganizationPlanItemDto item) async {
+    try {
+      await widget.repository.approveTagSuggestion(
+        item.fileId,
+        item.tag,
+        item.confidence,
+      );
+      if (!mounted) return;
+      setState(() {
+        _planItems = _planItems
+            .map(
+              (p) => p.tag == item.tag
+                  ? OrganizationPlanItemDto(
+                      fileId: p.fileId,
+                      tag: p.tag,
+                      confidence: p.confidence,
+                      reason: p.reason,
+                      source: p.source,
+                      alreadyAttached: true,
+                      requiresApproval: p.requiresApproval,
+                      dryRun: p.dryRun,
+                    )
+                  : p,
+            )
+            .toList(growable: false);
+        _rejectedTags.remove(item.tag);
+        _statusBanner =
+            'Approved and attached tag "${item.tag}" to File #${item.fileId}.';
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _error = e);
+    }
+  }
+
+  Future<void> _rejectTag(OrganizationPlanItemDto item) async {
+    try {
+      await widget.repository.rejectTagSuggestion(
+        item.fileId,
+        item.tag,
+        reason: 'User rejected suggestion',
+      );
+      if (!mounted) return;
+      setState(() {
+        _rejectedTags.add(item.tag);
+        _statusBanner =
+            'Rejected tag "${item.tag}" (logged to audit; no tag attached).';
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _error = e);
     }
   }
 
@@ -2158,8 +2233,8 @@ class _NexusKnowledgeGraphViewState extends State<NexusKnowledgeGraphView> {
     }
 
     final scheme = Theme.of(context).colorScheme;
-    final parsedValid = int.tryParse(_fileIdController.text.trim()) != null &&
-        (int.tryParse(_fileIdController.text.trim()) ?? 0) > 0;
+    final parsed = int.tryParse(_fileIdController.text.trim());
+    final parsedValid = parsed != null && parsed > 0;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -2210,6 +2285,50 @@ class _NexusKnowledgeGraphViewState extends State<NexusKnowledgeGraphView> {
                   ),
                 ],
               ),
+              if (_hasQueried && _error == null) ...[
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    SegmentedButton<_KgTab>(
+                      segments: [
+                        ButtonSegment(
+                          value: _KgTab.related,
+                          label: Text('Related (${_related.length})'),
+                        ),
+                        ButtonSegment(
+                          value: _KgTab.recommendations,
+                          label:
+                              Text('Recommendations (${_recommendations.length})'),
+                        ),
+                        ButtonSegment(
+                          value: _KgTab.tagPlan,
+                          label: Text('Tag Plan (${_planItems.length})'),
+                        ),
+                      ],
+                      selected: {_activeTab},
+                      onSelectionChanged: (sel) =>
+                          setState(() => _activeTab = sel.first),
+                    ),
+                    NexusStatusPill(
+                      icon: Icons.verified_user_outlined,
+                      label: 'Dry run · approval required',
+                      color: scheme.primary,
+                    ),
+                  ],
+                ),
+              ],
+              if (_statusBanner != null) ...[
+                const SizedBox(height: 8),
+                Text(
+                  _statusBanner!,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: scheme.primary,
+                      ),
+                ),
+              ],
             ],
           ),
         ),
@@ -2222,7 +2341,7 @@ class _NexusKnowledgeGraphViewState extends State<NexusKnowledgeGraphView> {
                   icon: Icons.hub_outlined,
                   title: 'Explore file relationships',
                   description:
-                      'Enter an indexed File ID to inspect factual metadata edges (format, folder, tags) meeting the confidence floor.',
+                      'Enter an indexed File ID to inspect factual metadata edges (format, folder, tags), explainable recommendations, and approval-gated tag suggestions.',
                 )
               : _error != null
                   ? _errorCard(
@@ -2231,33 +2350,142 @@ class _NexusKnowledgeGraphViewState extends State<NexusKnowledgeGraphView> {
                       error: _error!,
                       onRetry: _explore,
                     )
-                  : _related.isEmpty
-                      ? const NexusEmptyState(
-                          kind: NexusStateKind.empty,
-                          icon: Icons.hub_outlined,
-                          title: 'No related files found',
-                          description:
-                              'No ingested graph edges met the selected confidence threshold for this file.',
-                          badgeLabel: '0 links',
-                        )
-                      : ListView.separated(
-                          itemCount: _related.length,
-                          separatorBuilder: (_, _) => const Divider(height: 1),
-                          itemBuilder: (context, index) {
-                            final link = _related[index];
-                            return ListTile(
-                              leading: const Icon(Icons.link_outlined),
-                              title: Text('File ID #${link.fileId}'),
-                              subtitle: Text(
-                                '${link.sharedEntityCount} shared entities · '
-                                'max confidence ${link.maxConfidence.toStringAsFixed(2)}',
-                                style: TextStyle(color: scheme.onSurfaceVariant),
-                              ),
-                            );
-                          },
-                        ),
+                  : _buildTabBody(scheme),
         ),
       ],
     );
+  }
+
+  Widget _buildTabBody(ColorScheme scheme) {
+    switch (_activeTab) {
+      case _KgTab.related:
+        if (_related.isEmpty) {
+          return const NexusEmptyState(
+            kind: NexusStateKind.empty,
+            icon: Icons.hub_outlined,
+            title: 'No related files found',
+            description:
+                'No ingested graph edges met the selected confidence threshold for this file.',
+            badgeLabel: '0 links',
+          );
+        }
+        return ListView.separated(
+          itemCount: _related.length,
+          separatorBuilder: (_, _) => const Divider(height: 1),
+          itemBuilder: (context, index) {
+            final link = _related[index];
+            return ListTile(
+              leading: const Icon(Icons.link_outlined),
+              title: Text('File ID #${link.fileId}'),
+              subtitle: Text(
+                '${link.sharedEntityCount} shared entities · '
+                'max confidence ${link.maxConfidence.toStringAsFixed(2)}',
+                style: TextStyle(color: scheme.onSurfaceVariant),
+              ),
+            );
+          },
+        );
+      case _KgTab.recommendations:
+        if (_recommendations.isEmpty) {
+          return const NexusEmptyState(
+            kind: NexusStateKind.empty,
+            icon: Icons.auto_awesome_outlined,
+            title: 'No recommendations yet',
+            description:
+                'No files shared graph entities, tags, or formats with this file.',
+            badgeLabel: '0 recs',
+          );
+        }
+        return ListView.separated(
+          itemCount: _recommendations.length,
+          separatorBuilder: (_, _) => const Divider(height: 1),
+          itemBuilder: (context, index) {
+            final rec = _recommendations[index];
+            return ListTile(
+              leading: const Icon(Icons.auto_awesome_outlined),
+              title: Text(
+                'File ID #${rec.fileId} · score ${rec.score.toStringAsFixed(2)}',
+              ),
+              subtitle: Wrap(
+                spacing: 6,
+                runSpacing: 4,
+                children: [
+                  for (final r in rec.reasons)
+                    Chip(
+                      label: Text(r),
+                      visualDensity: VisualDensity.compact,
+                    ),
+                ],
+              ),
+            );
+          },
+        );
+      case _KgTab.tagPlan:
+        if (_planItems.isEmpty) {
+          return NexusEmptyState(
+            kind: NexusStateKind.empty,
+            icon: Icons.label_outline,
+            title: 'No tag suggestions',
+            description:
+                'Deterministic classification found no tag proposals for File #${_lastFileId ?? 0}.',
+            badgeLabel: 'dry run',
+          );
+        }
+        return ListView.separated(
+          itemCount: _planItems.length,
+          separatorBuilder: (_, _) => const Divider(height: 1),
+          itemBuilder: (context, index) {
+            final item = _planItems[index];
+            final rejected = _rejectedTags.contains(item.tag);
+            return ListTile(
+              leading: const Icon(Icons.label_outline),
+              title: Wrap(
+                spacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text('#${item.tag}'),
+                  Text(
+                    '${(item.confidence * 100).round()}% · ${item.source}',
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                  ),
+                  if (item.alreadyAttached)
+                    NexusStatusPill(
+                      icon: Icons.check_circle_outline,
+                      label: 'Attached',
+                      color: scheme.primary,
+                    )
+                  else if (rejected)
+                    NexusStatusPill(
+                      icon: Icons.block_outlined,
+                      label: 'Rejected',
+                      color: scheme.error,
+                    ),
+                ],
+              ),
+              subtitle: Text(
+                item.reason,
+                style: TextStyle(color: scheme.onSurfaceVariant),
+              ),
+              trailing: item.alreadyAttached
+                  ? null
+                  : Wrap(
+                      spacing: 6,
+                      children: [
+                        OutlinedButton(
+                          onPressed: rejected ? null : () => _rejectTag(item),
+                          child: const Text('Reject'),
+                        ),
+                        FilledButton.tonal(
+                          onPressed: () => _approveTag(item),
+                          child: const Text('Approve'),
+                        ),
+                      ],
+                    ),
+            );
+          },
+        );
+    }
   }
 }

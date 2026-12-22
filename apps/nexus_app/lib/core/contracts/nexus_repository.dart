@@ -32,6 +32,14 @@ abstract interface class NexusEngineRepository {
     double minConfidence = 0.5,
     int limit = 25,
   });
+  Future<List<RecommendationDto>> getRecommendations(
+    int fileId, {
+    double minKgConfidence = 0.5,
+    int limit = 25,
+  });
+  Future<List<OrganizationPlanItemDto>> planTagOrganization(int fileId);
+  Future<void> approveTagSuggestion(int fileId, String tag, double confidence);
+  Future<void> rejectTagSuggestion(int fileId, String tag, {String? reason});
 }
 
 /// Honest pre-link repository used before `flutter_rust_bridge` 2.13.0 native linking (`S2-P2.1-02`).
@@ -127,6 +135,34 @@ class UnlinkedEngineRepository implements NexusEngineRepository {
     int fileId, {
     double minConfidence = 0.5,
     int limit = 25,
+  }) async =>
+      throw _unlinkedError;
+
+  @override
+  Future<List<RecommendationDto>> getRecommendations(
+    int fileId, {
+    double minKgConfidence = 0.5,
+    int limit = 25,
+  }) async =>
+      throw _unlinkedError;
+
+  @override
+  Future<List<OrganizationPlanItemDto>> planTagOrganization(int fileId) async =>
+      throw _unlinkedError;
+
+  @override
+  Future<void> approveTagSuggestion(
+    int fileId,
+    String tag,
+    double confidence,
+  ) async =>
+      throw _unlinkedError;
+
+  @override
+  Future<void> rejectTagSuggestion(
+    int fileId,
+    String tag, {
+    String? reason,
   }) async =>
       throw _unlinkedError;
 }

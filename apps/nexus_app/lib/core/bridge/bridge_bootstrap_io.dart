@@ -139,6 +139,54 @@ class RustBridgeEngineRepository implements NexusEngineRepository {
             'Knowledge graph bridge endpoint pending FRB codegen refresh (DEBT-007).',
         retryable: false,
       );
+
+  @override
+  Future<List<RecommendationDto>> getRecommendations(
+    int fileId, {
+    double minKgConfidence = 0.5,
+    int limit = 25,
+  }) async =>
+      throw const NexusError(
+        code: NexusErrorCode.modelUnavailable,
+        message:
+            'Recommendations bridge endpoint pending FRB codegen refresh (DEBT-007).',
+        retryable: false,
+      );
+
+  @override
+  Future<List<OrganizationPlanItemDto>> planTagOrganization(int fileId) async =>
+      throw const NexusError(
+        code: NexusErrorCode.modelUnavailable,
+        message:
+            'Tag organization plan bridge endpoint pending FRB codegen refresh (DEBT-007).',
+        retryable: false,
+      );
+
+  @override
+  Future<void> approveTagSuggestion(
+    int fileId,
+    String tag,
+    double confidence,
+  ) async =>
+      throw const NexusError(
+        code: NexusErrorCode.modelUnavailable,
+        message:
+            'Tag approval bridge endpoint pending FRB codegen refresh (DEBT-007).',
+        retryable: false,
+      );
+
+  @override
+  Future<void> rejectTagSuggestion(
+    int fileId,
+    String tag, {
+    String? reason,
+  }) async =>
+      throw const NexusError(
+        code: NexusErrorCode.modelUnavailable,
+        message:
+            'Tag rejection bridge endpoint pending FRB codegen refresh (DEBT-007).',
+        retryable: false,
+      );
 }
 
 /// Initializes the native Rust bridge library if bundled; otherwise falls back honestly

@@ -221,5 +221,96 @@ fn engine_slice3_classify_storage_editors_formats_and_honest_ai_sync() {
         assert!(audit.iter().any(|a| a.action == "consent_revoked"));
     }
 
+    // S5-P5.3-02: Recommendations, dry-run tag organization plan, explicit approve/reject & audit
+    let dup1_id = engine
+        .exact_path_lookup("dup1.txt")
+        .expect("lookup dup1")
+        .expect("dup1 id");
+    let dup2_id = engine
+        .exact_path_lookup("dup2.txt")
+        .expect("lookup dup2")
+        .expect("dup2 id");
+    assert!(engine.kg_ingest_file(dup1_id).expect("ingest dup1") >= 1);
+    assert!(engine.kg_ingest_file(dup2_id).expect("ingest dup2") >= 1);
+    let recs_p53 = engine
+        .recommend_related_files(dup1_id, 0.5, 10)
+        .expect("recommend");
+    let dup2_rec = recs_p53
+        .iter()
+        .find(|r| r.file_id == dup2_id)
+        .expect("dup2 recommended");
+    assert!(dup2_rec.score > 0.0);
+    assert!(dup2_rec.reasons.iter().any(|s| s.contains("graph entit")));
+    assert!(
+        dup2_rec
+            .reasons
+            .iter()
+            .any(|s| s.contains("Same format (.txt)"))
+    );
+
+    let plan = engine
+        .plan_tag_organization(md_id)
+        .expect("plan dry-run tags");
+    assert!(!plan.is_empty());
+    assert!(plan.iter().all(|p| p.dry_run && p.requires_approval));
+    assert!(plan.iter().all(|p| !p.already_attached));
+    let first_tag = plan[0].tag.clone();
+
+    // Reject records audit without attaching any tag.
+    engine
+        .reject_tag_suggestion(md_id, &first_tag, Some("not relevant"))
+        .expect("reject");
+    let plan_after_reject = engine.plan_tag_organization(md_id).expect("re-plan");
+    assert!(
+        !plan_after_reject
+            .iter()
+            .find(|p| p.tag == first_tag)
+            .unwrap()
+            .already_attached
+    );
+    assert!(
+        engine
+            .list_audit_log(20)
+            .unwrap()
+            .iter()
+            .any(|a| a.action == "tag_suggestion_rejected")
+    );
+
+    // Invalid inputs rejected.
+    assert_eq!(
+        engine
+            .approve_tag_suggestion(md_id, "bad\ntag", 0.5)
+            .expect_err("ctrl char")
+            .code,
+        NexusErrorCode::InvalidArgument
+    );
+    assert_eq!(
+        engine
+            .approve_tag_suggestion(md_id, "ok", 1.5)
+            .expect_err("oob conf")
+            .code,
+        NexusErrorCode::InvalidArgument
+    );
+
+    // Explicit approval attaches tag + writes audit + reflects in subsequent plan.
+    engine
+        .approve_tag_suggestion(md_id, &first_tag, plan[0].confidence as f64)
+        .expect("approve");
+    let plan_after_approve = engine.plan_tag_organization(md_id).expect("re-plan 2");
+    assert!(
+        plan_after_approve
+            .iter()
+            .find(|p| p.tag == first_tag)
+            .unwrap()
+            .already_attached
+    );
+    assert!(
+        engine
+            .list_audit_log(20)
+            .unwrap()
+            .iter()
+            .any(|a| a.action == "tag_suggestion_approved")
+    );
+
     let _ = fs::remove_dir_all(&base);
 }

@@ -28,6 +28,8 @@ class _FakeLinkedRepository implements NexusEngineRepository {
       statusMessage: 'Relay not configured.',
     ),
     this.kgRelated = const [],
+    this.recommendations = const [],
+    this.tagPlan = const [],
     this.failOnceWith,
   });
 
@@ -38,6 +40,10 @@ class _FakeLinkedRepository implements NexusEngineRepository {
   List<CleanupRecDto> cleanupRecs;
   SyncStatusDto syncStatus;
   List<RelatedFileDto> kgRelated;
+  List<RecommendationDto> recommendations;
+  List<OrganizationPlanItemDto> tagPlan;
+  final List<String> approvedTags = <String>[];
+  final List<String> rejectedTags = <String>[];
   NexusError? failOnceWith;
   int listRootsCalls = 0;
   int searchCalls = 0;
@@ -229,6 +235,40 @@ class _FakeLinkedRepository implements NexusEngineRepository {
     lastKgMinConfidence = minConfidence;
     _maybeFailOnce();
     return kgRelated;
+  }
+
+  @override
+  Future<List<RecommendationDto>> getRecommendations(
+    int fileId, {
+    double minKgConfidence = 0.5,
+    int limit = 25,
+  }) async {
+    _maybeFailOnce();
+    return recommendations;
+  }
+
+  @override
+  Future<List<OrganizationPlanItemDto>> planTagOrganization(int fileId) async {
+    _maybeFailOnce();
+    return tagPlan;
+  }
+
+  @override
+  Future<void> approveTagSuggestion(
+    int fileId,
+    String tag,
+    double confidence,
+  ) async {
+    approvedTags.add('$fileId:$tag');
+  }
+
+  @override
+  Future<void> rejectTagSuggestion(
+    int fileId,
+    String tag, {
+    String? reason,
+  }) async {
+    rejectedTags.add('$fileId:$tag');
   }
 }
 
@@ -800,5 +840,80 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'Explore'));
     await tester.pumpAndSettle();
     expect(find.text('No related files found'), findsOneWidget);
+  });
+
+  testWidgets(
+      'Knowledge Graph displays explainable recommendations and approval-gated tag plan',
+      (tester) async {
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final repo = _FakeLinkedRepository(
+      recommendations: const [
+        RecommendationDto(
+          fileId: 12,
+          score: 3.25,
+          reasons: ['Shares 2 graph entities', 'Same format (.md)'],
+        ),
+      ],
+      tagPlan: const [
+        OrganizationPlanItemDto(
+          fileId: 1,
+          tag: 'finance',
+          confidence: 0.9,
+          reason: 'Filename matched invoice keyword',
+          source: 'rule',
+          alreadyAttached: false,
+          requiresApproval: true,
+          dryRun: true,
+        ),
+        OrganizationPlanItemDto(
+          fileId: 1,
+          tag: 'notes',
+          confidence: 0.6,
+          reason: 'Markdown extension',
+          source: 'rule',
+          alreadyAttached: false,
+          requiresApproval: true,
+          dryRun: true,
+        ),
+      ],
+    );
+    await tester.pumpWidget(
+      NexusApp(
+        repository: repo,
+        themeController: ThemeController(ThemeMode.light),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await _navigateTo(tester, NexusDestination.knowledgeGraph);
+    await tester.enterText(find.byType(TextField), '1');
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Explore'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Dry run · approval required'), findsOneWidget);
+
+    await tester.tap(find.text('Recommendations (1)'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('File ID #12'), findsOneWidget);
+    expect(find.text('Shares 2 graph entities'), findsOneWidget);
+    expect(find.text('Same format (.md)'), findsOneWidget);
+
+    await tester.tap(find.text('Tag Plan (2)'));
+    await tester.pumpAndSettle();
+    expect(find.text('#finance'), findsOneWidget);
+
+    await tester.tap(find.text('Approve').first);
+    await tester.pumpAndSettle();
+    expect(repo.approvedTags, ['1:finance']);
+    expect(find.text('Attached'), findsOneWidget);
+
+    await tester.tap(find.text('Reject').first);
+    await tester.pumpAndSettle();
+    expect(repo.rejectedTags, ['1:notes']);
+    expect(find.text('Rejected'), findsOneWidget);
   });
 }
