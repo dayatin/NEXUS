@@ -135,6 +135,12 @@ jobs:
         run: |
           mkdir -p out/app out/meta/logs
           SHORT_SHA="${GITHUB_SHA::7}"
+          APP_VERSION=$(awk -F'"' '/^version = "/{print $2; exit}' Cargo.toml)
+          if [ -z "$APP_VERSION" ]; then
+            echo "::error::Could not extract workspace version from Cargo.toml"
+            exit 1
+          fi
+          echo "APP_VERSION=${APP_VERSION}" >> "$GITHUB_ENV"
           BASE_NAME="nexus-${{ matrix.platform }}-${{ matrix.arch }}-${{ inputs.build_type }}-${SHORT_SHA}"
           if [ "${{ matrix.platform }}" = "windows" ] && [ "${{ inputs.build_type }}" = "debug" ]; then
             echo "ARTIFACT_NAME=${BASE_NAME}-NOT-PORTABLE" >> "$GITHUB_ENV"
@@ -348,7 +354,7 @@ jobs:
               New-Item -ItemType Directory -Force -Path "out/setup" | Out-Null
               $absAppDir = (Resolve-Path "out/app").Path
               $absSetupDir = (Resolve-Path "out/setup").Path
-              & $iscc "/DMyAppVersion=0.1.0" "/DSourceDir=$absAppDir" "/DOutputDir=$absSetupDir" "/DOutputBaseFilename=$($env:SETUP_ARTIFACT_NAME)" "apps/nexus_app/windows/installer/nexus.iss"
+              & $iscc "/DMyAppVersion=$($env:APP_VERSION)" "/DSourceDir=$absAppDir" "/DOutputDir=$absSetupDir" "/DOutputBaseFilename=$($env:SETUP_ARTIFACT_NAME)" "apps/nexus_app/windows/installer/nexus.iss"
               if ($LASTEXITCODE -ne 0) {
                 throw "Inno Setup compilation failed with exit code $LASTEXITCODE"
               }
@@ -386,7 +392,7 @@ jobs:
           fi
           cat > out/meta/metadata.json <<EOF
           {
-            "version": "0.1.0",
+            "version": "${APP_VERSION}",
             "commit": "${GITHUB_SHA}",
             "platform": "${{ matrix.platform }}",
             "arch": "${{ matrix.arch }}",
@@ -399,7 +405,7 @@ jobs:
           }
           EOF
           find out/app -type f | sort > out/meta/manifest.txt
-          find out/app out/meta -type f ! -name 'SHA256SUMS.txt' | sort | xargs sha256sum > out/meta/SHA256SUMS.txt
+          find out/app out/meta -type f ! -name 'SHA256SUMS.txt' -print0 | sort -z | xargs -0 sha256sum > out/meta/SHA256SUMS.txt
           echo "### ${{ matrix.platform }} / ${{ matrix.arch }} (${{ inputs.build_type }})" >> "$GITHUB_STEP_SUMMARY"
           echo "- **App Artifact**: \`${ARTIFACT_NAME}\` (flat root — extract and launch directly)" >> "$GITHUB_STEP_SUMMARY"
           echo "- **Metadata/Logs/SBOM Artifact**: \`${META_ARTIFACT_NAME}\`" >> "$GITHUB_STEP_SUMMARY"

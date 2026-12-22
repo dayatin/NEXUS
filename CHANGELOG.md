@@ -1286,3 +1286,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 #### Verification
 - `cargo fmt --all -- --check` (`0`), `cargo clippy -p nexus-frb-glue --all-targets -- -D warnings` (`0`), `cargo test -p nexus-frb-glue` (`2/2` passed, `0.20s`).
 - `flutter analyze` (`No issues found!`, `3.0s`), `flutter test` (`43/43` passed), `flutter build web --release` (`√ Built build\web`, `44.1s`, Wasm dry run OK).
+
+
+### Pre-GA Hardening Wave — `GA-02` (Release Workflow & Installer Polish) (2026-12-22)
+#### Fixed
+- `.github/workflows/release.yml`: Copied pre-archived Linux `.tar.gz`, macOS/iOS `.zip`, Android `.apk`, and Windows `*-setup` `.exe` artifacts directly without double-zipping (raw folder payloads Windows portable and Web remain zipped cleanly).
+- `.github/workflows/build-matrix.yml`: Derived `APP_VERSION` dynamically from `Cargo.toml` (replacing hardcoded `"0.1.0"` in `metadata.json` and `/DMyAppVersion=`) and hardened `SHA256SUMS.txt` generation with `find ... -print0 | sort -z | xargs -0 sha256sum`.
+- `apps/nexus_app/windows/installer/nexus.iss`: Added `LicenseFile=..\..\..\..\LICENSE` (verified `I:\nexus\LICENSE`) and `UninstallDisplayIcon={app}\nexus_app.exe`.
+- No signing secrets configured, no tag created, no release published; live Actions run awaits `ENV-04`.

@@ -49,11 +49,18 @@ jobs:
             [ -d "$d" ] || continue
             name=$(basename "$d")
             case "$name" in
-              *-setup)
-                # Copy single-file Windows installer exe directly without double-zipping.
-                cp "$d"/* release-assets/
+              *-setup|nexus-linux-*|nexus-macos-*|nexus-ios-*|nexus-android-*)
+                # Copy pre-archived bundles (.tar.gz / .zip), APKs, and setup EXEs directly without double-zipping.
+                for f in "$d"/*; do
+                  [ -f "$f" ] || continue
+                  case "$f" in
+                    *LAUNCH_README.txt) continue ;;
+                    *) cp "$f" release-assets/ ;;
+                  esac
+                done
                 ;;
               *)
+                # Zip raw flat folder payloads (Windows portable, Web static bundle).
                 (cd "$d" && zip -r "../../release-assets/${name}.zip" .)
                 ;;
             esac
