@@ -41,8 +41,8 @@ One subphase is executed at a time with explicit user approval before starting a
 |---|---|---|---|
 | P3.1 | S1 | Safe path guards, symlink-loop-safe discovery & atomic write primitives (`nexus-filesystem`) | P2.3/S2 | `validated` |
 | P3.1 | S2 | Live watcher (`notify`), metadata/hashing (`nexus-metadata`) & indexer reconciliation (`nexus-indexer`) | P3.1/S1 | `validated` |
-| P3.2 | S1 | Tags, manual/smart collections, browse filters, duplicate summary & safe file-op helpers | P3.1/S2 | `implemented` |
-| P3.3 | Metadata/full-text search, filters, ranking, multilingual & performance tuning | P3.1 | `planned` |
+| P3.2 | S1 | Tags, manual/smart collections, browse filters, duplicate summary & safe file-op helpers | P3.1/S2 | `validated` |
+| P3.3 | S1 | Rebuildable Tantivy `0.27` search engine, `search_outbox` consumer, fuzzy/facet search & rebuild | P3.2/S1 | `implemented` |
 
 ## Stage 4 — Content Intelligence
 | Phase | Scope | Depends On | Status |

@@ -216,3 +216,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `crates/nexus-filesystem/src/safe_ops.rs`: Root-contained, non-clobbering `safe_rename`, `safe_copy`, `safe_move` returning reversible `FileOpRecord` descriptors.
 #### Changed
 - Updated `nexus-storage/Cargo.toml`, `nexus-storage/src/lib.rs`, `nexus-filesystem/src/lib.rs`, `filesystem_integration.rs`, `ROADMAP.md`, and `TODO.md` to record P3.2/S1 as `implemented` (zero new external deps).
+
+#### Validated
+- **P3.2 / S1** marked `validated` and **Phase P3.2** closed (commit `821760e`, 20/20 crates + 4 integration suites green, zero warnings, 13 clean commits on `main`) with explicit user approval.
+
+### Stage 3 — P3.3 / S1 (2026-12-22)
+#### Added
+- `crates/nexus-search`: Rebuildable Tantivy `0.27` secondary search engine (`schema.rs` w/ untokenized `rel_path_exact` `STRING` field, `lib.rs` w/ BM25, Levenshtein-1 fuzzy, root/ext/tag/size filters, 15 MB bounded writer heap, `sync_outbox_batch`, `rebuild_from_store`) and `tests/search_integration.rs`.
+#### Changed
+- Updated root `Cargo.toml` (`tantivy = "0.27"`), `ROADMAP.md`, and `TODO.md` to record P3.3/S1 as `implemented` (awaiting sign-off to close P3.3 & Stage 3).
