@@ -60,6 +60,9 @@ Status labels: `planned` · `in progress` · `blocked` · `implemented` · `test
 ## Stage 4 — P4.3
 - [x] **P4.3/S1**: Permission-aware `i8` quantized vector store (`NXV1` w/ SHA-256), compaction, `EmbeddingProvider` trait & RRF hybrid fusion (`nexus-semantic`) (`validated` — commit `0cc9879`, **Phase P4.3 & Stage 4 closed**)
 
+## Stage 5 — P5.1
+- [x] **P5.1/S1**: Model registry (SPDX + SHA-256 validation), unified 5 ADR-005 provider traits, default-OFF cloud consent gate & resource-aware router (`nexus-ai`) (`implemented` — awaiting sign-off to close P5.1)
+
 ## Environment Prerequisites (Flagged from S1 Inspection)
 - [ ] **ENV-01** (`blocked` for P0.2+): `I:` drive has **15.9 GB free** — decide alternate path or free space for Rust target cache, AI models, and 10 GB/100 GB benchmark fixtures (`C:` has 61.6 GB free).
 - [ ] **ENV-02** (`planned` before P0.2/P2.2): Install Visual Studio Build Tools ("Desktop development with C++" workload) for Flutter Windows desktop & Rust MSVC linking.

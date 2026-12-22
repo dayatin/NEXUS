@@ -55,7 +55,7 @@ One subphase is executed at a time with explicit user approval before starting a
 ## Stage 5 — AI and Knowledge
 | Phase | Scope | Depends On | Status |
 |---|---|---|---|
-| P5.1 | Model registry, local inference, resource-aware routing, opt-in cloud adapters | P4.3 | `planned` |
+| P5.1 | S1 | Model registry, provider-neutral traits, default-OFF cloud consent gate & resource-aware router (`nexus-ai`) | P4.3 | `implemented` |
 | P5.2 | RAG, citations/provenance, assistant, cross-document reasoning, knowledge graph | P5.1 | `planned` |
 | P5.3 | Classification, relationship discovery, recommendations, privacy/hallucination/injection evals | P5.2 | `planned` |
 

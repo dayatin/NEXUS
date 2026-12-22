@@ -267,3 +267,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 #### Validated
 - **P4.3 / S1** marked `validated`, closing **Phase P4.3 and Stage 4** (commit `0cc9879`, 20/20 crates + 7 integration suites green, zero warnings, zero new external crates, 18 clean commits on `main`) with explicit user approval.
+
+### Stage 5 — P5.1 / S1 (2026-12-22)
+#### Added
+- `crates/nexus-ai`: Model registry with duplicate/SPDX (`NFR-LIC-01`)/SHA-256 validation (`registry.rs`), unified provider-neutral traits (`Reranker`, `LlmRunner` + re-exported `EmbeddingProvider`, `OcrEngine`, `Transcriber`) and honest `Unavailable*` fallbacks (`providers.rs`), default-OFF scope-bound `ConsentChecker`/`InMemoryConsentGate`/`ConsentGatedLlmRunner` forcing `outbound_network_used` (`consent.rs`), deterministic resource-aware `route_ai_task` reusing `nexus_jobs::evaluate_policy` (`router.rs`), and integration tests (`tests/ai_integration.rs`). Zero changes to `Cargo.lock` or `Cargo.toml`.
+#### Changed
+- Updated `ROADMAP.md` and `TODO.md` to record P5.1/S1 as `implemented` (awaiting sign-off to close P5.1).

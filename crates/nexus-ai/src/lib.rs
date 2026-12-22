@@ -1,13 +1,24 @@
-//! NEXUS Layer 4 module `ai` — foundation scaffold.
-//!
-//! Responsibility: Provider-neutral AI traits, model registry, RAG citations, and prompt-injection firewall.
-//!
-//! Status: scaffolded boundary only; runtime implementations are delivered in Stage 2+.
+//! NEXUS Layer 4 module `ai` — model registry, provider-neutral traits, consent gate & router.
+
+pub mod consent;
+pub mod providers;
+pub mod registry;
+pub mod router;
+
+pub use consent::{
+    ConsentChecker, ConsentGatedLlmRunner, ConsentGrant, ConsentScope, InMemoryConsentGate,
+};
+pub use providers::{
+    EmbeddingProvider, LlmRequest, LlmResponse, LlmRunner, OcrEngine, RerankCandidate,
+    RerankResult, Reranker, Transcriber, UnavailableLlmRunner, UnavailableReranker,
+};
+pub use registry::{ModelCapability, ModelLocality, ModelRegistry, ModelSpec, ModelStatus};
+pub use router::{RouteDecision, RouteRequest, required_cloud_scope, route_ai_task};
 
 /// Canonical module name matching `SYSTEM_ARCHITECTURE.md`.
 pub const MODULE_NAME: &str = "ai";
 
-/// Architectural DAG layer (0 = pure core .. 5 = bridge facade).
+/// Architectural DAG layer (4 = intelligence/editing/sync/workflows/plugins).
 pub const MODULE_LAYER: u8 = 4;
 
 #[cfg(test)]
