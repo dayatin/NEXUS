@@ -1,13 +1,19 @@
-//! NEXUS Layer 2 module `filesystem` — foundation scaffold.
-//!
-//! Responsibility: Storage root discovery, watchers, traversal guards, and safe atomic file operations.
-//!
-//! Status: scaffolded boundary only; runtime implementations are delivered in Stage 2+.
+//! NEXUS Layer 2 module `filesystem` — safe path guards, discovery, and atomic writes.
+
+pub mod atomic_ops;
+pub mod discovery;
+pub mod path_guard;
+
+pub use atomic_ops::{atomic_write_if_unchanged, file_mtime_ms};
+pub use discovery::{
+    DiscoveredEntry, DiscoveryOptions, DiscoveryReport, SkippedEntry, discover_root,
+};
+pub use path_guard::{resolve_within_root, validate_relative_path};
 
 /// Canonical module name matching `SYSTEM_ARCHITECTURE.md`.
 pub const MODULE_NAME: &str = "filesystem";
 
-/// Architectural DAG layer (0 = pure core .. 5 = bridge facade).
+/// Architectural DAG layer (2 = filesystem/metadata/indexing).
 pub const MODULE_LAYER: u8 = 2;
 
 #[cfg(test)]

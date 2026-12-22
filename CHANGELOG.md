@@ -186,3 +186,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `crates/nexus-jobs`: Pure-Rust bounded priority `JobScheduler` (queue backpressure `ResourceLimit`, pause/resume/cancel, `CancelToken` propagation, `DomainEvent` emission, `DiagnosticsSnapshot`) and deterministic adaptive `evaluate_policy` engine covering battery/thermal/RAM/disk-low (`<1 GB`)/cache-cap (`>85%`) thresholds from `BENCHMARK_BUDGETS.md` (zero new dependencies).
 #### Changed
 - Updated `ROADMAP.md` and `TODO.md` to record P2.3/S2 as `implemented` (awaiting sign-off to close P2.3 & Stage 2).
+
+#### Validated
+- **P2.3 / S2** marked `validated`, closing **Phase P2.3 and Stage 2** (commit `7684218`, 27/27 workspace + integration tests, zero warnings, 10 clean commits on `main`) with explicit user approval.
+
+### Stage 3 — P3.1 / S1 (2026-12-22)
+#### Added
+- `crates/nexus-filesystem`: Root-containment & path-traversal guards (`path_guard.rs` rejecting `..`, absolute/drive prefixes, `\0`, Windows reserved names, symlink escapes), bounded/cancellable/symlink-safe read-only directory discovery (`discovery.rs`), safe atomic write-to-temp/`sync_all`/rename with external-edit conflict detection (`atomic_ops.rs`), and integration tests (`tests/filesystem_integration.rs`). Zero new dependencies.
+#### Changed
+- Updated `ROADMAP.md` and `TODO.md` to record P3.1/S1 as `implemented` (awaiting sign-off).

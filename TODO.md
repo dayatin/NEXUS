@@ -37,7 +37,11 @@ Status labels: `planned` · `in progress` · `blocked` · `implemented` · `test
 
 ## Stage 2 — P2.3
 - [x] **P2.3/S1**: Canonical SQLite storage (`nexus-storage`), 18-table migrations, integrity checks & `search_outbox` (`validated` — commit `ccefdf0`, user sign-off)
-- [x] **P2.3/S2**: Bounded job scheduler (`nexus-jobs`), adaptive resource throttling hooks & diagnostics (`implemented` — awaiting sign-off to close P2.3 & Stage 2)
+- [x] **P2.3/S2**: Bounded job scheduler (`nexus-jobs`), adaptive resource throttling hooks & diagnostics (`validated` — commit `7684218`, **Phase P2.3 & Stage 2 closed** with user sign-off)
+
+## Stage 3 — P3.1
+- [x] **P3.1/S1**: Safe path guards, symlink-loop-safe discovery & atomic write primitives (`nexus-filesystem`) (`implemented` — awaiting sign-off)
+- [ ] **P3.1/S2**: Live watcher (`notify`), metadata/hashing (`nexus-metadata`) & indexer reconciliation (`nexus-indexer`) (`planned`)
 
 ## Environment Prerequisites (Flagged from S1 Inspection)
 - [ ] **ENV-01** (`blocked` for P0.2+): `I:` drive has **15.9 GB free** — decide alternate path or free space for Rust target cache, AI models, and 10 GB/100 GB benchmark fixtures (`C:` has 61.6 GB free).

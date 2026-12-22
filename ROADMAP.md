@@ -34,12 +34,13 @@ One subphase is executed at a time with explicit user approval before starting a
 | P2.1 | S2 | Reusable responsive components, keyboard shortcuts, a11y/RTL/200% text-scale verification | P2.1/S1 | `validated` |
 | P2.2 | S1 | 6-platform shell branding/metadata hardening, PWA manifest/WASM note & runtime capability detector | P2.1/S2 | `validated` |
 | P2.3 | S1 | Canonical SQLite storage (`nexus-storage`), 18-table migrations, integrity checks & `search_outbox` | P2.2/S1 | `validated` |
-| P2.3 | S2 | Bounded job scheduler (`nexus-jobs`), adaptive resource throttling hooks & diagnostics | P2.3/S1 | `implemented` |
+| P2.3 | S2 | Bounded job scheduler (`nexus-jobs`), adaptive resource throttling hooks & diagnostics | P2.3/S1 | `validated` |
 
 ## Stage 3 — Universal File Management
 | Phase | Scope | Depends On | Status |
 |---|---|---|---|
-| P3.1 | Storage roots, discovery, incremental watching, identity/reconciliation | P2.3 | `planned` |
+| P3.1 | S1 | Safe path guards, symlink-loop-safe discovery & atomic write primitives (`nexus-filesystem`) | P2.3/S2 | `implemented` |
+| P3.1 | S2 | Live watcher (`notify`), metadata/hashing (`nexus-metadata`) & indexer reconciliation (`nexus-indexer`) | P3.1/S1 | `planned` |
 | P3.2 | Browsing, metadata, safe ops, previews, duplicates, tags, smart collections | P3.1 | `planned` |
 | P3.3 | Metadata/full-text search, filters, ranking, multilingual & performance tuning | P3.1 | `planned` |
 
