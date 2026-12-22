@@ -4,6 +4,7 @@ pub mod archive_guard;
 pub mod extractors;
 pub mod pdf_header;
 pub mod providers;
+pub mod zip_preview;
 
 pub use archive_guard::{ArchiveEntryMeta, ArchiveLimits, validate_archive_entries};
 pub use extractors::{
@@ -15,6 +16,10 @@ pub use pdf_header::{
 };
 pub use providers::{
     OcrEngine, OcrResult, OfficeExtractor, PdfExtractor, PdfTable, UnavailableBackend,
+};
+pub use zip_preview::{
+    ArchiveEntrySummary, ArchiveListing, MAX_CD_READ_BYTES, MAX_PREVIEW_ENTRIES,
+    inspect_zip_central_directory, inspect_zip_file,
 };
 
 use nexus_filesystem::resolve_within_root;

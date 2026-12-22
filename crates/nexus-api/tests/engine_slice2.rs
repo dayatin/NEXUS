@@ -172,5 +172,155 @@ fn engine_slice2_search_tags_collections_duplicates_and_previews() {
         other => panic!("expected ImageHeader, got {other:?}"),
     }
 
+    let mut wav = vec![0u8; 44];
+    wav[0..4].copy_from_slice(b"RIFF");
+    wav[8..12].copy_from_slice(b"WAVE");
+    wav[12..16].copy_from_slice(b"fmt ");
+    wav[16..20].copy_from_slice(&16u32.to_le_bytes());
+    wav[20..22].copy_from_slice(&1u16.to_le_bytes());
+    wav[22..24].copy_from_slice(&1u16.to_le_bytes());
+    wav[24..28].copy_from_slice(&16_000u32.to_le_bytes());
+    wav[28..32].copy_from_slice(&32_000u32.to_le_bytes());
+    wav[36..40].copy_from_slice(b"data");
+    wav[40..44].copy_from_slice(&32_000u32.to_le_bytes());
+    fs::write(root.join("clip.wav"), &wav).expect("write wav");
+
+    let mut cd = vec![0u8; 46];
+    cd[0..4].copy_from_slice(b"PK\x01\x02");
+    cd[20..24].copy_from_slice(&10u32.to_le_bytes());
+    cd[24..28].copy_from_slice(&20u32.to_le_bytes());
+    cd[28..30].copy_from_slice(&5u16.to_le_bytes());
+    cd.extend_from_slice(b"a.txt");
+    let mut eocd = vec![0u8; 22];
+    eocd[0..4].copy_from_slice(b"PK\x05\x06");
+    eocd[12..16].copy_from_slice(&(cd.len() as u32).to_le_bytes());
+    cd.extend_from_slice(&eocd);
+    fs::write(root.join("bundle.zip"), &cd).expect("write zip");
+
+    fs::write(root.join("report.docx"), b"not-yet-supported").expect("write docx");
+
+    engine.index_root("r1", true, None).expect("reindex av/zip");
+    engine.sync_search_outbox(50).expect("sync av/zip");
+
+    let wav_id = engine
+        .exact_path_lookup("clip.wav")
+        .expect("wav")
+        .expect("id");
+    match engine.preview_file(wav_id, 64 * 1024).expect("wav preview") {
+        nexus_api::FilePreviewDto::AudioVideoHeader {
+            format,
+            duration_ms,
+            safe_for_decode,
+            ..
+        } => {
+            assert_eq!(format, "wav");
+            assert_eq!(duration_ms, Some(1_000));
+            assert!(safe_for_decode);
+        }
+        other => panic!("expected AudioVideoHeader, got {other:?}"),
+    }
+
+    let zip_id = engine
+        .exact_path_lookup("bundle.zip")
+        .expect("zip")
+        .expect("id");
+    match engine.preview_file(zip_id, 64 * 1024).expect("zip preview") {
+        nexus_api::FilePreviewDto::ArchiveListing {
+            format,
+            total_entries,
+            entries,
+            ..
+        } => {
+            assert_eq!(format, "zip");
+            assert_eq!(total_entries, 1);
+            assert_eq!(entries[0].path, "a.txt");
+        }
+        other => panic!("expected ArchiveListing, got {other:?}"),
+    }
+
+    let docx_id = engine
+        .exact_path_lookup("report.docx")
+        .expect("docx")
+        .expect("id");
+    assert_eq!(
+        engine.preview_file(docx_id, 64 * 1024).unwrap_err().code,
+        NexusErrorCode::ModelUnavailable
+    );
+
+    let mut wav = vec![0u8; 44];
+    wav[0..4].copy_from_slice(b"RIFF");
+    wav[8..12].copy_from_slice(b"WAVE");
+    wav[12..16].copy_from_slice(b"fmt ");
+    wav[16..20].copy_from_slice(&16u32.to_le_bytes());
+    wav[20..22].copy_from_slice(&1u16.to_le_bytes());
+    wav[22..24].copy_from_slice(&1u16.to_le_bytes());
+    wav[24..28].copy_from_slice(&16_000u32.to_le_bytes());
+    wav[28..32].copy_from_slice(&32_000u32.to_le_bytes());
+    wav[36..40].copy_from_slice(b"data");
+    wav[40..44].copy_from_slice(&32_000u32.to_le_bytes());
+    fs::write(root.join("clip.wav"), &wav).expect("write wav");
+
+    let mut cd = vec![0u8; 46];
+    cd[0..4].copy_from_slice(b"PK\x01\x02");
+    cd[20..24].copy_from_slice(&10u32.to_le_bytes());
+    cd[24..28].copy_from_slice(&20u32.to_le_bytes());
+    cd[28..30].copy_from_slice(&5u16.to_le_bytes());
+    cd.extend_from_slice(b"a.txt");
+    let mut eocd = vec![0u8; 22];
+    eocd[0..4].copy_from_slice(b"PK\x05\x06");
+    eocd[12..16].copy_from_slice(&(cd.len() as u32).to_le_bytes());
+    cd.extend_from_slice(&eocd);
+    fs::write(root.join("bundle.zip"), &cd).expect("write zip");
+
+    fs::write(root.join("report.docx"), b"not-yet-supported").expect("write docx");
+
+    engine.index_root("r1", true, None).expect("reindex av/zip");
+    engine.sync_search_outbox(50).expect("sync av/zip");
+
+    let wav_id = engine
+        .exact_path_lookup("clip.wav")
+        .expect("wav")
+        .expect("id");
+    match engine.preview_file(wav_id, 64 * 1024).expect("wav preview") {
+        nexus_api::FilePreviewDto::AudioVideoHeader {
+            format,
+            duration_ms,
+            safe_for_decode,
+            ..
+        } => {
+            assert_eq!(format, "wav");
+            assert_eq!(duration_ms, Some(1_000));
+            assert!(safe_for_decode);
+        }
+        other => panic!("expected AudioVideoHeader, got {other:?}"),
+    }
+
+    let zip_id = engine
+        .exact_path_lookup("bundle.zip")
+        .expect("zip")
+        .expect("id");
+    match engine.preview_file(zip_id, 64 * 1024).expect("zip preview") {
+        nexus_api::FilePreviewDto::ArchiveListing {
+            format,
+            total_entries,
+            entries,
+            ..
+        } => {
+            assert_eq!(format, "zip");
+            assert_eq!(total_entries, 1);
+            assert_eq!(entries[0].path, "a.txt");
+        }
+        other => panic!("expected ArchiveListing, got {other:?}"),
+    }
+
+    let docx_id = engine
+        .exact_path_lookup("report.docx")
+        .expect("docx")
+        .expect("id");
+    assert_eq!(
+        engine.preview_file(docx_id, 64 * 1024).unwrap_err().code,
+        NexusErrorCode::ModelUnavailable
+    );
+
     let _ = fs::remove_dir_all(&base);
 }

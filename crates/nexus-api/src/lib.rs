@@ -11,8 +11,8 @@ pub use engine::{
     IndexSummaryDto, MAX_PAGE_LIMIT, PageRequest, RootDto, RootPermissionDto, VolumeDto,
 };
 pub use slice2::{
-    CollectionDto, DuplicateGroupDto, FacetBucketDto, FilePreviewDto, OutboxSyncDto,
-    PreviewChunkDto, RichSearchHitDto, SearchFacetsDto, SearchHitDto, SearchPageDto,
+    ArchiveEntryDto, CollectionDto, DuplicateGroupDto, FacetBucketDto, FilePreviewDto,
+    OutboxSyncDto, PreviewChunkDto, RichSearchHitDto, SearchFacetsDto, SearchHitDto, SearchPageDto,
     SearchRequestDto, TextPreviewDto,
 };
 pub use slice3::{

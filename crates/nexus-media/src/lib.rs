@@ -1,6 +1,7 @@
 //! NEXUS Layer 3 module `media` — safety caps, dHash, waveforms, scenes & STT/decoder traits.
 
 pub mod algorithms;
+pub mod av_header;
 pub mod guards;
 pub mod image_header;
 pub mod providers;
@@ -8,6 +9,7 @@ pub mod providers;
 pub use algorithms::{
     compute_dhash_9x8, compute_waveform_peaks, detect_scene_boundaries, hamming_distance,
 };
+pub use av_header::{AvHeaderInfo, MAX_AV_HEADER_BYTES, inspect_av_file_header, parse_av_header};
 pub use guards::{MediaLimits, validate_duration_ms, validate_image_dimensions};
 pub use image_header::{
     ImageHeaderInfo, MAX_IMAGE_HEADER_BYTES, inspect_image_file_header, parse_image_header,

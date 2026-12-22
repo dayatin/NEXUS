@@ -922,3 +922,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Updated `ROADMAP.md`, `TODO.md`, `docs/PROJECT_STATUS.md`, and `docs/TEST_EVIDENCE.md`.
 #### Validated
 - **`S4-P4.2-01`** marked `VALIDATED` with explicit user approval (`cargo fmt --check`, `clippy -D warnings`, `cargo test -p nexus-media -p nexus-documents -p nexus-api` `17/17`).
+
+### Recovery Roadmap v2 — Stage 4 / `S4-P4.2-02` (2026-12-22)
+#### Added
+- `crates/nexus-media/src/av_header.rs` & `tests/av_header_integration.rs`: Pure-safe (`unsafe_code = "forbid"`, zero GPL codecs, zero new deps) `WAV`, `FLAC`, `OGG`, `MP3`, and `MP4`/`MOV` (`ftyp`/`mvhd`) header inspector enforcing `MediaLimits` duration caps (`EC-08`).
+- `crates/nexus-documents/src/zip_preview.rs` & `tests/zip_preview_integration.rs`: Pure-safe ZIP central-directory listing inspector reusing `validate_archive_entries` (`EC-09`) to block zip-slip, Unix symlinks, entry-count bombs, and decompression ratio bombs without extracting files.
+- `crates/nexus-api/src/slice2.rs` & `lib.rs`: Extended `FilePreviewDto` with `AudioVideoHeader` and `ArchiveListing` (`ArchiveEntryDto`) and wired them into `EngineSession::preview_file()`; kept `.docx`/unsupported formats honestly returning `ModelUnavailable`.
+- Updated `ROADMAP.md`, `TODO.md`, `docs/PROJECT_STATUS.md`, and `docs/TEST_EVIDENCE.md`.
+#### Validated
+- **`S4-P4.2-02`** marked `VALIDATED` and **Phase `P4.2` (`2/2`) closed** with explicit user approval (`cargo fmt --check`, `clippy -D warnings`, `cargo test -p nexus-media -p nexus-documents -p nexus-api` `19/19`).

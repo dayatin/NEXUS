@@ -157,5 +157,6 @@ Status labels: `planned` · `in progress` · `blocked` · `implemented` · `test
 - [x] **S4-P4.1-01**: Tantivy full-text search snippets, facets, offset pagination, bulk writer & cancel (`BUG-009`) (`VALIDATED` — user approved; `12/12` tests green)
 - [x] **S4-P4.1-02**: Filename-boosted ranking, hydrated Search UI & reproducible Tantivy benchmark (`VALIDATED` — **Phase `P4.1` closed** with user approval; `7/7` Rust + `25/25` Flutter green)
 - [x] **S4-P4.2-01**: Safe bounded Text/MD/PDF-header/image-header previews (`VALIDATED` — user approved; `17/17` tests green)
-- [ ] **S4-P4.2-02**: Safe audio/video header & ZIP central-directory archive previews (`IN_PROGRESS` — approved)
+- [x] **S4-P4.2-02**: Safe audio/video header & ZIP central-directory archive previews (`VALIDATED` — **Phase `P4.2` closed** with user approval; `19/19` tests green)
+- [ ] **S4-P4.3-01**: Runtime-probed PDF/OCR CLI adapters & pure-safe Office XML extractor (zero new deps) (`IN_PROGRESS` — approved)
 - [x] **BUG-008 fix (`nexus-search` + `nexus-indexer`)**: Preserve SQLite `chunks.text_excerpt` (1 MiB UTF-8-safe cap) during Tantivy `sync_outbox_batch` and `rebuild_from_store`, use real `now_ms`, and preserve `volume_uuid`/`sync_enabled`/`created_at_ms` during `index_storage_root` (`VALIDATED` — user approved; regression tests green)

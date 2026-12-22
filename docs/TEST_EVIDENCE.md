@@ -66,3 +66,6 @@
 | `TEST-RS-FMT-S4P4201` | `S4-P4.2-01` | `cargo fmt --all -- --check` | Pass | `0` | — | 2026-12-22 | Clean formatting |
 | `TEST-RS-CLIPPY-S4P4201` | `S4-P4.2-01` | `cargo clippy -p nexus-media -p nexus-documents -p nexus-api --all-targets -- -D warnings` | Pass | `0` | `5.17s` | 2026-12-22 | Zero warnings |
 | `TEST-RS-TEST-S4P4201` | `S4-P4.2-01` | `cargo test -p nexus-media -p nexus-documents -p nexus-api` | **`17/17` passed** (`5` media + `6` docs + `6` api) | `0` | `12.81s` build + `0.65s` run | 2026-12-22 | PNG/GIF/BMP/JPEG/WebP headers, pixel-flood flag, PDF header/encrypt/page heuristic, unified `preview_file` |
+| `TEST-RS-FMT-S4P4202` | `S4-P4.2-02` | `cargo fmt --all -- --check` | Pass | `0` | — | 2026-12-22 | Clean formatting after `engine_slice2.rs` fmt |
+| `TEST-RS-CLIPPY-S4P4202` | `S4-P4.2-02` | `cargo clippy -p nexus-media -p nexus-documents -p nexus-api --all-targets -- -D warnings` | Pass | `0` | `1.07s` | 2026-12-22 | Zero warnings |
+| `TEST-RS-TEST-S4P4202` | `S4-P4.2-02` | `cargo test -p nexus-media -p nexus-documents -p nexus-api` | **`19/19` passed** (`6` media + `7` docs + `6` api) | `0` | — | 2026-12-22 | Removed duplicate `pub use av_header` caught by `rustdoc`; doctests clean |

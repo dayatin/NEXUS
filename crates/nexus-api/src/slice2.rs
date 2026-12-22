@@ -218,7 +218,20 @@ pub struct PreviewChunkDto {
     pub untrusted: bool,
 }
 
-/// Serializable unified safe file preview dispatched honestly by MIME (`S4-P4.2-01`).
+/// Serializable safe archive entry summary (`S4-P4.2-02`, never extracted).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ArchiveEntryDto {
+    /// Validated archive-relative entry path.
+    pub path: String,
+    /// Compressed byte size.
+    pub compressed_bytes: u64,
+    /// Declared uncompressed byte size.
+    pub uncompressed_bytes: u64,
+    /// True when the entry is a directory.
+    pub is_dir: bool,
+}
+
+/// Serializable unified safe file preview dispatched honestly by MIME (`S4-P4.2-01/02`).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum FilePreviewDto {
@@ -255,6 +268,40 @@ pub enum FilePreviewDto {
         truncated: bool,
         /// Honest capability note.
         note: String,
+    },
+    /// Safe audio/video container header summary (no frame decode, zero GPL codecs).
+    AudioVideoHeader {
+        /// Canonical file ID.
+        file_id: u64,
+        /// Container format (`wav`, `flac`, `ogg`, `mp3`, `mp4`, `mov`).
+        format: String,
+        /// Media kind (`audio` or `video`).
+        media_kind: String,
+        /// Duration in milliseconds if parsed from header.
+        duration_ms: Option<u64>,
+        /// Audio sample rate in Hz if parsed.
+        sample_rate_hz: Option<u32>,
+        /// Audio channel count if parsed.
+        channels: Option<u16>,
+        /// True when duration passed `EC-08` limits.
+        safe_for_decode: bool,
+        /// Optional safety or capability note.
+        note: Option<String>,
+    },
+    /// Safe ZIP central-directory listing validated against zip-slip/symlinks/bombs (`EC-09`).
+    ArchiveListing {
+        /// Canonical file ID.
+        file_id: u64,
+        /// Archive format (`zip`).
+        format: String,
+        /// Total validated entries inside archive.
+        total_entries: usize,
+        /// Combined declared uncompressed bytes.
+        total_uncompressed_bytes: u64,
+        /// Bounded preview slice of validated entries.
+        entries: Vec<ArchiveEntryDto>,
+        /// True when entries were truncated at preview cap.
+        truncated: bool,
     },
 }
 
@@ -528,11 +575,49 @@ impl EngineSession {
                 note: info.note,
             });
         }
+        if matches!(ext.as_str(), "wav" | "flac" | "ogg" | "mp3" | "mp4" | "mov")
+            || file.mime.starts_with("audio/")
+            || file.mime.starts_with("video/")
+        {
+            let info =
+                nexus_media::inspect_av_file_header(&abs, &nexus_media::MediaLimits::default())?;
+            return Ok(FilePreviewDto::AudioVideoHeader {
+                file_id,
+                format: info.format,
+                media_kind: info.media_kind,
+                duration_ms: info.duration_ms,
+                sample_rate_hz: info.sample_rate_hz,
+                channels: info.channels,
+                safe_for_decode: info.safe_for_decode,
+                note: info.note,
+            });
+        }
+        if ext == "zip" || file.mime == "application/zip" {
+            let listing = nexus_documents::inspect_zip_file(
+                &abs,
+                &nexus_documents::ArchiveLimits::default(),
+            )?;
+            return Ok(FilePreviewDto::ArchiveListing {
+                file_id,
+                format: listing.format,
+                total_entries: listing.total_entries,
+                total_uncompressed_bytes: listing.total_uncompressed_bytes,
+                entries: listing
+                    .entries
+                    .into_iter()
+                    .map(|e| ArchiveEntryDto {
+                        path: e.path,
+                        compressed_bytes: e.compressed_bytes,
+                        uncompressed_bytes: e.uncompressed_bytes,
+                        is_dir: e.is_dir,
+                    })
+                    .collect(),
+                truncated: listing.truncated,
+            });
+        }
         Err(NexusError::new(
             NexusErrorCode::ModelUnavailable,
-            format!(
-                "preview backend for '.{ext}' is not yet available (scheduled S4-P4.2-02 / P4.3)"
-            ),
+            format!("preview backend for '.{ext}' is not yet available (scheduled P4.3)"),
             false,
         ))
     }

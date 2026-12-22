@@ -73,8 +73,8 @@ Master recovery & production roadmap (**Stages 0–11**) plus preserved historic
 | P4.1 | `S4-P4.1-01` | Filename/path, metadata & Tantivy full-text search with filters, facets & fuzzy matching | Stage 3 | Search | `VALIDATED` *(user approved; `BUG-009` resolved: snippets, `ext`/`root` facets, offset pagination, outbox coalescing, bulk writer & cancel; `12/12` search+api tests green)* |
 | P4.1 | `S4-P4.1-02` | Ranking tuning, progressive/cancellable UI results & reproducible benchmarks | `S4-P4.1-01` | Search + QA | `VALIDATED` *(Phase `P4.1` closed with user approval; `3.0×` filename boost, hydrated Search UI, `search_bench` measured; `7/7` Rust + `25/25` Flutter green)* |
 | P4.2 | `S4-P4.2-01` | Text, Markdown, PDF & image previews with safe bounds | `S4-P4.1-02` | Media + Flutter UI | `VALIDATED` *(user approved; pure-safe `image_header.rs`, `pdf_header.rs`, unified `preview_file`; `17/17` tests green)* |
-| P4.2 | `S4-P4.2-02` | Audio, video & secure archive previews; unsupported/malformed/oversized handling | `S4-P4.2-01` | Media + Security | `IN_PROGRESS` *(approved)* |
-| P4.3 | `S4-P4.3-01` | Native document/PDF structure & table extraction + OCR backend integration (SPDX-clean) | `S4-P4.2-02` | Document Editing + Platform | `NOT_STARTED` |
+| P4.2 | `S4-P4.2-02` | Audio, video & secure archive previews; unsupported/malformed/oversized handling | `S4-P4.2-01` | Media + Security | `VALIDATED` *(Phase `P4.2` closed with user approval; pure-safe `av_header.rs`, `zip_preview.rs`, extended `preview_file`; `19/19` tests green)* |
+| P4.3 | `S4-P4.3-01` | Native document/PDF structure & table extraction + OCR backend integration (SPDX-clean) | `S4-P4.2-02` | Document Editing + Platform | `IN_PROGRESS` *(approved — zero new deps; safe CLI adapters + stored Office XML)* |
 | P4.3 | `S4-P4.3-02` | Native image features/similarity, audio STT transcription, video scenes/timestamps & provenance | `S4-P4.3-01` | Media + AI | `NOT_STARTED` |
 
 ### STAGE 5 — Semantic Search and AI
