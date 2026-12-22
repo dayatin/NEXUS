@@ -1,13 +1,16 @@
 import 'package:flutter/material.dart';
+import 'core/bridge/bridge_bootstrap.dart';
 import 'core/contracts/nexus_repository.dart';
 import 'core/theme/nexus_theme.dart';
 import 'core/theme/theme_controller.dart';
 import 'features/shell/adaptive_shell.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final repository = await createNexusRepository();
   runApp(
     NexusApp(
-      repository: const UnlinkedEngineRepository(),
+      repository: repository,
       themeController: ThemeController(),
     ),
   );

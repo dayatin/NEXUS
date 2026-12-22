@@ -1,0 +1,93 @@
+import 'dart:convert';
+import 'package:flutter/foundation.dart';
+import '../contracts/nexus_contracts.dart';
+import '../contracts/nexus_repository.dart';
+import '../contracts/nexus_service_dtos.dart';
+import 'frb_generated/api.dart' as frb;
+import 'frb_generated/frb_generated.dart';
+import 'rust_bridge_json_codec.dart';
+
+/// Live native `NexusEngineRepository` backed by generated `flutter_rust_bridge` 2.13.0 bindings.
+class RustBridgeEngineRepository implements NexusEngineRepository {
+  const RustBridgeEngineRepository();
+
+  @override
+  bool get isEngineLinked => true;
+
+  Future<T> _guard<T>(Future<T> Function() body) async {
+    try {
+      return await body();
+    } on NexusError {
+      rethrow;
+    } catch (e) {
+      throw decodeBridgeError(e);
+    }
+  }
+
+  @override
+  Future<ContractInfo> getContractInfo() =>
+      _guard(() async => decodeContractInfoJson(await frb.getContractInfoJson()));
+
+  @override
+  Future<List<RootDto>> listRoots() =>
+      _guard(() async => decodeRootsJson(await frb.listRootsJson()));
+
+  @override
+  Future<DirPageDto> listDirectory(String rootId, String relDir, PageRequest page) =>
+      _guard(() async => decodeDirPageJson(await frb.listDirectoryJson(
+            rootId: rootId,
+            relDir: relDir,
+            limit: page.limit,
+            offset: page.offset,
+          )));
+
+  @override
+  Future<IndexSummaryDto> indexRoot(
+    String rootId, {
+    bool computeHashes = true,
+    String? opId,
+  }) =>
+      _guard(() async => decodeIndexSummaryJson(await frb.indexRootJson(
+            rootId: rootId,
+            computeHashes: computeHashes,
+            opId: opId,
+          )));
+
+  @override
+  Future<List<SearchHitDto>> searchFiles(SearchRequestDto request) =>
+      _guard(() async => decodeSearchHitsJson(await frb.searchFilesJson(
+            reqJson: jsonEncode(request.toJson()),
+          )));
+
+  @override
+  Future<StorageSummaryDto> getStorageSummary() =>
+      _guard(() async => decodeStorageSummaryJson(await frb.storageSummaryJson()));
+
+  @override
+  Future<List<CleanupRecDto>> getCleanupRecommendations({
+    int minLargeBytes = 1048576,
+    int staleBeforeMs = 0,
+    int limit = 50,
+  }) =>
+      _guard(() async => decodeCleanupRecsJson(await frb.cleanupRecommendationsJson(
+            minLargeBytes: BigInt.from(minLargeBytes),
+            staleBeforeMs: staleBeforeMs,
+            limit: limit,
+          )));
+
+  @override
+  Future<SyncStatusDto> getSyncStatus() =>
+      _guard(() async => decodeSyncStatusJson(await frb.syncStatusJson()));
+}
+
+/// Initializes the native Rust bridge library if bundled; otherwise falls back honestly
+/// to `UnlinkedEngineRepository` (zero crashes, zero fabricated data).
+Future<NexusEngineRepository> createNexusRepositoryImpl() async {
+  try {
+    await RustLib.init();
+    return const RustBridgeEngineRepository();
+  } catch (e) {
+    debugPrint('NEXUS native bridge unavailable; running unlinked honestly: $e');
+    return const UnlinkedEngineRepository();
+  }
+}

@@ -807,3 +807,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Honest remaining item: native `cdylib` link awaits MSVC (`ENV-02` / `windows-latest` CI) or explicit `.def` export list (`DEBT-007`).
 #### Validated
 - **`S2-P2.1-02`** marked `VALIDATED` and **Phase `P2.1` (`3/3`) closed** with explicit user approval; pushed generated FRB `2.13.0` bindings to `origin/main`.
+
+### Recovery Roadmap v2 — Stage 2 / `S2-P2.3-01` (2026-12-22)
+#### Added
+- `apps/nexus_app/lib/core/bridge/rust_bridge_json_codec.dart`: Pure-Dart JSON decoding & `NexusError` unwrapping helper.
+- `apps/nexus_app/lib/core/bridge/bridge_bootstrap{,_io,_web}.dart`: Web-safe conditional import bootstrapper returning live `RustBridgeEngineRepository` when native `nexus_frb_glue` loads, or honest `UnlinkedEngineRepository` on Web / when native DLL is absent.
+- `apps/nexus_app/test/bridge_codec_test.dart`: Codec, error unwrapping, and safe fallback unit tests.
+#### Changed
+- `apps/nexus_app/lib/main.dart`: Replaced hardcoded `const UnlinkedEngineRepository()` with `await createNexusRepository()` (`BUG-001` resolved at app wiring layer; native DLL execution awaits `DEBT-007` `cdylib`).
+- Updated `ROADMAP.md`, `TODO.md`, and `docs/PROJECT_STATUS.md`.
+#### Validated
+- **`S2-P2.3-01`** marked `VALIDATED` with explicit user approval (`flutter analyze` 0, `flutter test` `18/18`, `flutter build web --release` exit `0`).

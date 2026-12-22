@@ -25,3 +25,10 @@
 - `TEST-EVAL-LIVE`: Real LLM RAG/citation/injection evals, real OCR CER, real STT WER, real PDF/Office round-trips (`BUG-003`).
 - `TEST-FUZZ`: `cargo-fuzz` filesystem/archive/parser fuzzing (`S10-P10.2-01`).
 - `TEST-E2E-APP`: Connected app E2E flows (`storage→browse`, `scan→search`, `edit→recover`, `sync`) (`S10-P10.3-01`).
+
+## 3. Incremental Verification Log (Post-Stage 0)
+| Test ID | Subphase | Command | Result | Exit | Duration | Date | Scope / Caveat |
+|---|---|---|---|---:|---:|---|---|
+| `TEST-FL-ANALYZE-S2P2301` | `S2-P2.3-01` | `flutter analyze` | **`No issues found!`** | `0` | `4.4s` | 2026-12-22 | Includes `rust_bridge_json_codec.dart`, `bridge_bootstrap*.dart`, `main.dart`, `bridge_codec_test.dart` |
+| `TEST-FL-TEST-S2P2301` | `S2-P2.3-01` | `flutter test` | **`18/18` passed** | `0` | `12s` | 2026-12-22 | New `bridge_codec_test.dart` verifies JSON decode, `NexusError` unwrap, and honest unlinked fallback (`error code: 126` when `nexus_frb_glue.dll` absent) |
+| `TEST-FL-WEB-S2P2301` | `S2-P2.3-01` | `flutter build web --release` | **Built `build\web`** (Wasm dry run OK) | `0` | `57.8s` | 2026-12-22 | Confirms conditional import keeps Web build free of `dart:ffi`; Web stays honestly unlinked (`web: false`) |

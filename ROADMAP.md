@@ -54,8 +54,8 @@ Master recovery & production roadmap (**Stages 0–11**) plus preserved historic
 | P2.2 | `S2-P2.2-01` | Connect storage, filesystem, metadata, indexing, watchers, browse & safe-op APIs | `S2-P2.1-03` | Rust Core + Filesystem | `VALIDATED` *(user approved; pure-Rust `EngineSession` Slice 1)* |
 | P2.2 | `S2-P2.2-02` | Connect search, collections, tags, duplicates, previews & media APIs | `S2-P2.2-01` | Rust Core + Search + Media | `VALIDATED` *(user approved; pure-Rust `EngineSession` Slice 2)* |
 | P2.2 | `S2-P2.2-03` | Connect AI, semantic, knowledge, editing, workflows, sync & settings APIs | `S2-P2.2-02` | Rust Core + AI + Security | `VALIDATED` *(Phase `P2.2` closed — pure-Rust `nexus-api` complete)* |
-| P2.3 | `S2-P2.3-01` | Replace `UnlinkedEngineRepository` (`BUG-001`) with live `NexusEngineRepository` wiring | `S2-P2.2-03` | Flutter UI | `NOT_STARTED` |
-| P2.3 | `S2-P2.3-02` | Implement real loading/success/empty/error/permission/offline/unsupported states, progress, cancellation & navigation | `S2-P2.3-01` | Flutter UI + QA | `NOT_STARTED` |
+| P2.3 | `S2-P2.3-01` | Replace `UnlinkedEngineRepository` (`BUG-001`) with live `NexusEngineRepository` wiring | `S2-P2.2-03` | Flutter UI | `VALIDATED` *(user approved; `RustBridgeEngineRepository` + safe Web/native fallback wired; live native DLL execution awaits `DEBT-007` `cdylib`)* |
+| P2.3 | `S2-P2.3-02` | Implement real loading/success/empty/error/permission/offline/unsupported states, progress, cancellation & navigation | `S2-P2.3-01` | Flutter UI + QA | `IN_PROGRESS` *(approved)* |
 
 ### STAGE 3 — Filesystem and Storage
 | Phase | Subphase | Scope / Deliverable | Depends On | Owner | Status |
