@@ -84,8 +84,8 @@ Master recovery & production roadmap (**Stages 0–11**) plus preserved historic
 | P5.1 | `S5-P5.1-02` | Permission/modality filtering, recall/latency quality & scalability benchmarks | `S5-P5.1-01` | AI + QA | `VALIDATED` *(Phase `P5.1` closed with user approval; `hybrid_search_filtered` + `vector_bench` `recall@10=0.9750`, `p95=1.878 ms`; `14/14` tests green)* |
 | P5.2 | `S5-P5.2-01` | Model registry, native local inference backend & resource-aware routing | `S5-P5.1-02` | AI + Platform | `VALIDATED` *(user approved; `LoopbackLlmRunner` + `smallest_available_for` throttled routing; `12/12` ai tests green)* |
 | P5.2 | `S5-P5.2-02` | Consent-gated cloud AI, RAG, citation verifier, AI Workspace UI & privacy/hallucination/prompt-injection tests | `S5-P5.2-01` | AI + Security + Flutter UI | `VALIDATED` *(Phase `P5.2` closed with user approval; `DEBT-018` SQLite `consent_grants` + honest `NexusAiWorkspaceView`; `12/12` Rust + `26/26` Flutter green)* |
-| P5.3 | `S5-P5.3-01` | Knowledge graph ingestion/provenance & interactive relationship exploration UI | `S5-P5.2-02` | AI + Flutter UI | `IN_PROGRESS` *(approved — deterministic metadata KG + UI)* |
-| P5.3 | `S5-P5.3-02` | Explainable recommendations, classification, AI organization & confidence/approval controls | `S5-P5.3-01` | AI + QA | `NOT_STARTED` |
+| P5.3 | `S5-P5.3-01` | Knowledge graph ingestion/provenance & interactive relationship exploration UI | `S5-P5.2-02` | AI + Flutter UI | `VALIDATED` *(user approved; deterministic metadata KG `ingest.rs` + `kg_ingest_file` + honest `NexusKnowledgeGraphView`; `10/10` Rust + `27/27` Flutter + Web OK)* |
+| P5.3 | `S5-P5.3-02` | Explainable recommendations, classification, AI organization & confidence/approval controls | `S5-P5.3-01` | AI + QA | `IN_PROGRESS` *(approved — recommendations, excerpt classify, approval-gated tag org + UI)* |
 
 ### STAGE 6 — Editing
 | Phase | Subphase | Scope / Deliverable | Depends On | Owner | Status |

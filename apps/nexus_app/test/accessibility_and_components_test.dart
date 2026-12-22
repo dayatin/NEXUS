@@ -35,7 +35,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(Dialog), findsNothing);
-    expect(find.text('Scheduled: P5.2'), findsOneWidget);
+    expect(find.text('Engine unlinked'), findsOneWidget);
+    expect(find.text('Knowledge Graph'), findsWidgets);
   });
 
   testWidgets('RTL layout renders cleanly on desktop and compact mobile',

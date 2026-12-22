@@ -27,6 +27,7 @@ class _FakeLinkedRepository implements NexusEngineRepository {
       connected: false,
       statusMessage: 'Relay not configured.',
     ),
+    this.kgRelated = const [],
     this.failOnceWith,
   });
 
@@ -36,6 +37,7 @@ class _FakeLinkedRepository implements NexusEngineRepository {
   StorageSummaryDto storageSummary;
   List<CleanupRecDto> cleanupRecs;
   SyncStatusDto syncStatus;
+  List<RelatedFileDto> kgRelated;
   NexusError? failOnceWith;
   int listRootsCalls = 0;
   int searchCalls = 0;
@@ -205,6 +207,7 @@ class _FakeLinkedRepository implements NexusEngineRepository {
   }
 
   RagAnswerDto? ragAnswer;
+  double? lastKgMinConfidence;
 
   @override
   Future<RagAnswerDto> askRag(String question) async {
@@ -215,6 +218,17 @@ class _FakeLinkedRepository implements NexusEngineRepository {
       message: 'No local LLM model installed.',
       retryable: false,
     );
+  }
+
+  @override
+  Future<List<RelatedFileDto>> getKgRelatedFiles(
+    int fileId, {
+    double minConfidence = 0.5,
+    int limit = 25,
+  }) async {
+    lastKgMinConfidence = minConfidence;
+    _maybeFailOnce();
+    return kgRelated;
   }
 }
 
@@ -747,5 +761,44 @@ void main() {
     expect(find.text('Zero network egress'), findsOneWidget);
     expect(find.text('Summary grounded in source [1].'), findsOneWidget);
     expect(find.text('notes.md'), findsOneWidget);
+  });
+
+  testWidgets('Knowledge Graph explores related files and empty state',
+      (tester) async {
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final repo = _FakeLinkedRepository(
+      kgRelated: const [
+        RelatedFileDto(
+          fileId: 9,
+          sharedEntityCount: 3,
+          maxConfidence: 0.95,
+        ),
+      ],
+    );
+    await tester.pumpWidget(
+      NexusApp(
+        repository: repo,
+        themeController: ThemeController(ThemeMode.dark),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await _navigateTo(tester, NexusDestination.knowledgeGraph);
+    await tester.enterText(find.byType(TextField), '1');
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Explore'));
+    await tester.pumpAndSettle();
+
+    expect(repo.lastKgMinConfidence, 0.5);
+    expect(find.text('File ID #9'), findsOneWidget);
+    expect(find.textContaining('3 shared entities'), findsOneWidget);
+
+    repo.kgRelated = const [];
+    await tester.tap(find.widgetWithText(FilledButton, 'Explore'));
+    await tester.pumpAndSettle();
+    expect(find.text('No related files found'), findsOneWidget);
   });
 }

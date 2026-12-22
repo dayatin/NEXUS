@@ -27,6 +27,11 @@ abstract interface class NexusEngineRepository {
   });
   Future<SyncStatusDto> getSyncStatus();
   Future<RagAnswerDto> askRag(String question);
+  Future<List<RelatedFileDto>> getKgRelatedFiles(
+    int fileId, {
+    double minConfidence = 0.5,
+    int limit = 25,
+  });
 }
 
 /// Honest pre-link repository used before `flutter_rust_bridge` 2.13.0 native linking (`S2-P2.1-02`).
@@ -116,4 +121,12 @@ class UnlinkedEngineRepository implements NexusEngineRepository {
         message: 'Local AI model not linked in this build. Cloud AI stays OFF by default.',
         retryable: false,
       );
+
+  @override
+  Future<List<RelatedFileDto>> getKgRelatedFiles(
+    int fileId, {
+    double minConfidence = 0.5,
+    int limit = 25,
+  }) async =>
+      throw _unlinkedError;
 }

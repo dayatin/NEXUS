@@ -2092,3 +2092,172 @@ class _NexusAiWorkspaceViewState extends State<NexusAiWorkspaceView> {
     );
   }
 }
+
+/// Interactive relational-projection Knowledge Graph explorer (`S5-P5.3-01`).
+class NexusKnowledgeGraphView extends StatefulWidget {
+  const NexusKnowledgeGraphView({super.key, required this.repository});
+
+  final NexusEngineRepository repository;
+
+  @override
+  State<NexusKnowledgeGraphView> createState() =>
+      _NexusKnowledgeGraphViewState();
+}
+
+class _NexusKnowledgeGraphViewState extends State<NexusKnowledgeGraphView> {
+  final TextEditingController _fileIdController = TextEditingController();
+  double _minConfidence = 0.5;
+  bool _loading = false;
+  bool _hasQueried = false;
+  Object? _error;
+  List<RelatedFileDto> _related = const [];
+
+  @override
+  void dispose() {
+    _fileIdController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _explore() async {
+    final parsed = int.tryParse(_fileIdController.text.trim());
+    if (parsed == null || parsed <= 0 || _loading) return;
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final rows = await widget.repository.getKgRelatedFiles(
+        parsed,
+        minConfidence: _minConfidence,
+      );
+      if (!mounted) return;
+      setState(() {
+        _related = rows;
+        _hasQueried = true;
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = e;
+        _hasQueried = true;
+        _loading = false;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!widget.repository.isEngineLinked) {
+      return _unlinkedCard(
+        icon: Icons.hub_outlined,
+        title: 'Knowledge Graph',
+        description:
+            'Relational-projection graph exploration requires a linked Rust engine.',
+      );
+    }
+
+    final scheme = Theme.of(context).colorScheme;
+    final parsedValid = int.tryParse(_fileIdController.text.trim()) != null &&
+        (int.tryParse(_fileIdController.text.trim()) ?? 0) > 0;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.all(NexusTokens.spaceLg),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _fileIdController,
+                      keyboardType: TextInputType.number,
+                      onChanged: (_) => setState(() {}),
+                      onSubmitted: (_) => _explore(),
+                      decoration: const InputDecoration(
+                        prefixIcon: Icon(Icons.hub_outlined),
+                        labelText: 'Source File ID',
+                        hintText: 'e.g. 1',
+                        border: OutlineInputBorder(),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  FilledButton(
+                    onPressed: _loading || !parsedValid ? null : _explore,
+                    child: const Text('Explore'),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Text(
+                    'Min confidence: ${_minConfidence.toStringAsFixed(2)}',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                  Expanded(
+                    child: Slider(
+                      value: _minConfidence,
+                      min: 0.1,
+                      max: 1.0,
+                      divisions: 9,
+                      onChanged: (v) => setState(() => _minConfidence = v),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        if (_loading) const LinearProgressIndicator(),
+        const Divider(height: 1),
+        Expanded(
+          child: !_hasQueried
+              ? const NexusEmptyState(
+                  kind: NexusStateKind.empty,
+                  icon: Icons.hub_outlined,
+                  title: 'Explore file relationships',
+                  description:
+                      'Enter an indexed File ID to inspect factual metadata edges (format, folder, tags) meeting the confidence floor.',
+                )
+              : _error != null
+                  ? _errorCard(
+                      icon: Icons.hub_outlined,
+                      title: 'Graph query failed',
+                      error: _error!,
+                      onRetry: _explore,
+                    )
+                  : _related.isEmpty
+                      ? const NexusEmptyState(
+                          kind: NexusStateKind.empty,
+                          icon: Icons.hub_outlined,
+                          title: 'No related files found',
+                          description:
+                              'No ingested graph edges met the selected confidence threshold for this file.',
+                          badgeLabel: '0 links',
+                        )
+                      : ListView.separated(
+                          itemCount: _related.length,
+                          separatorBuilder: (_, _) => const Divider(height: 1),
+                          itemBuilder: (context, index) {
+                            final link = _related[index];
+                            return ListTile(
+                              leading: const Icon(Icons.link_outlined),
+                              title: Text('File ID #${link.fileId}'),
+                              subtitle: Text(
+                                '${link.sharedEntityCount} shared entities · '
+                                'max confidence ${link.maxConfidence.toStringAsFixed(2)}',
+                                style: TextStyle(color: scheme.onSurfaceVariant),
+                              ),
+                            );
+                          },
+                        ),
+        ),
+      ],
+    );
+  }
+}

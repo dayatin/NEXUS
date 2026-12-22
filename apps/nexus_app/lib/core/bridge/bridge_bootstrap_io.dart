@@ -126,6 +126,19 @@ class RustBridgeEngineRepository implements NexusEngineRepository {
             'No local LLM runtime installed or active cloud consent grant configured (ENV-05 / DEBT-018).',
         retryable: false,
       );
+
+  @override
+  Future<List<RelatedFileDto>> getKgRelatedFiles(
+    int fileId, {
+    double minConfidence = 0.5,
+    int limit = 25,
+  }) async =>
+      throw const NexusError(
+        code: NexusErrorCode.modelUnavailable,
+        message:
+            'Knowledge graph bridge endpoint pending FRB codegen refresh (DEBT-007).',
+        retryable: false,
+      );
 }
 
 /// Initializes the native Rust bridge library if bundled; otherwise falls back honestly

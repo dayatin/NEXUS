@@ -315,3 +315,42 @@ fn recommendations_fuse_kg_entities_tags_and_format() {
     assert_eq!(recs[1].file_id, f3);
     assert!(recs.iter().all(|r| r.file_id != f1));
 }
+
+#[test]
+fn metadata_kg_ingestion_links_files_by_folder_format_and_tags() {
+    use nexus_knowledge::ingest_file_metadata_projection;
+
+    let mut store = NexusStore::open_in_memory(1000).expect("store");
+    let root = RootId("root-meta".into());
+    store
+        .upsert_root(&StorageRootRecord {
+            id: root.clone(),
+            label: "Meta".into(),
+            canonical_uri: "file:///meta".into(),
+            volume_uuid: None,
+            availability: Availability::Online,
+            sync_enabled: false,
+            created_at_ms: 1000,
+        })
+        .expect("root");
+
+    let f1 = seed_file(&mut store, &root, "specs/one.md", "one.md");
+    let f2 = seed_file(&mut store, &root, "specs/two.md", "two.md");
+    store.attach_tag(f1, "roadmap", "manual", 1.0).expect("t1");
+    store.attach_tag(f2, "roadmap", "manual", 1.0).expect("t2");
+
+    // 3 edges each: has_format, in_folder, tagged_with.
+    assert_eq!(
+        ingest_file_metadata_projection(&mut store, f1, 2000).unwrap(),
+        3
+    );
+    assert_eq!(
+        ingest_file_metadata_projection(&mut store, f2, 2001).unwrap(),
+        3
+    );
+
+    let related = KnowledgeGraph::related_files(&store, f1, 0.9, 10).unwrap();
+    assert_eq!(related.len(), 1);
+    assert_eq!(related[0].file_id, f2);
+    assert_eq!(related[0].shared_entity_count, 3);
+}

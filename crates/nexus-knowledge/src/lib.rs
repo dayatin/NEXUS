@@ -1,7 +1,9 @@
 //! NEXUS Layer 4 module `knowledge` — relational-projection knowledge graph with provenance.
 
+pub mod ingest;
 pub mod recommend;
 
+pub use ingest::ingest_file_metadata_projection;
 pub use recommend::{FileRecommendation, RecommendationReason, recommend_related_files};
 
 use nexus_kernel::{FileId, NexusResult};

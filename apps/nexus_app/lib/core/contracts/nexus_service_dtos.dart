@@ -425,6 +425,24 @@ class RagAnswerDto {
   final List<String> injectionWarnings;
 }
 
+class RelatedFileDto {
+  const RelatedFileDto({
+    required this.fileId,
+    required this.sharedEntityCount,
+    required this.maxConfidence,
+  });
+
+  final int fileId;
+  final int sharedEntityCount;
+  final double maxConfidence;
+
+  factory RelatedFileDto.fromJson(Map<String, dynamic> json) => RelatedFileDto(
+        fileId: json['file_id'] as int,
+        sharedEntityCount: json['shared_entity_count'] as int,
+        maxConfidence: (json['max_confidence'] as num).toDouble(),
+      );
+}
+
 class SyncStatusDto {
   const SyncStatusDto({
     required this.configured,

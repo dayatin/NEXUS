@@ -982,3 +982,19 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Updated `ROADMAP.md`, `TODO.md`, `docs/PROJECT_STATUS.md`, and `docs/TEST_EVIDENCE.md`.
 #### Validated
 - **`S5-P5.2-02`** marked `VALIDATED` and **Phase `P5.2` (`2/2`) closed** with explicit user approval (`cargo fmt --check`, `clippy -D warnings`, `cargo test -p nexus-storage -p nexus-api` `12/12`, `flutter analyze` 0, `flutter test` `26/26`, `flutter build web --release` exit `0`).
+
+
+### Recovery Roadmap v2 — Stage 5 / `S5-P5.3-01` (2026-12-22)
+#### Added / Changed
+- `crates/nexus-knowledge/src/ingest.rs`, `lib.rs` & `tests/knowledge_integration.rs` (zero new deps, `unsafe_code = "forbid"`):
+  - Added deterministic `ingest_file_metadata_projection()` projecting factual SQLite file, `has_format`, `in_folder`, and `tagged_with` edges atomically into `kg_entities`/`kg_edges` with explicit confidence scores (never fabricating LLM-guessed relationships).
+  - Added integration test `metadata_kg_ingestion_links_files_by_folder_format_and_tags`.
+- `crates/nexus-api/src/slice3.rs`: Exposed `EngineSession::kg_ingest_file()` (caught and removed duplicate method definition during verification).
+- `apps/nexus_app/lib/core/contracts/nexus_service_dtos.dart`, `nexus_repository.dart`, `bridge_bootstrap_io.dart`: Added `RelatedFileDto` and `getKgRelatedFiles()` (honest `modelUnavailable` pending FRB refresh `DEBT-007`).
+- `apps/nexus_app/lib/features/views/connected_views.dart`, `nexus_view_body.dart`, `test/connected_views_test.dart`, `test/accessibility_and_components_test.dart`: Added honest `NexusKnowledgeGraphView` (`fileId` lookup, `minConfidence` slider `0.1–1.0`, empty/unlinked/error-retry states), added widget test, and updated `Ctrl+K` assertion.
+- Updated `ROADMAP.md`, `TODO.md`, `docs/PROJECT_STATUS.md`, and `docs/TEST_EVIDENCE.md` (`S5-P5.3-01` → `IMPLEMENTED`, awaiting user sign-off).
+#### Verification
+- `cargo fmt --all -- --check` (`0`), `cargo clippy -p nexus-knowledge -p nexus-api --all-targets -- -D warnings` (`0`, `1.69s`), `cargo test -p nexus-knowledge -p nexus-api` (`10/10` passed, `0`).
+- `flutter analyze` (`No issues found!`, `2.3s`), `flutter test` (`27/27` passed, `12s`), `flutter build web --release` (`Built build\web`, `53.8s`, Wasm dry run OK).
+#### Validated
+- **`S5-P5.3-01`** marked `VALIDATED` with explicit user approval (`cargo fmt --check`, `clippy -D warnings`, `cargo test -p nexus-knowledge -p nexus-api` `10/10`, `flutter analyze` 0, `flutter test` `27/27`, `flutter build web --release` exit `0`).

@@ -40,6 +40,8 @@ class NexusViewBody extends StatelessWidget {
       NexusDestination.search => NexusSearchView(repository: repository),
       NexusDestination.aiWorkspace =>
         NexusAiWorkspaceView(repository: repository),
+      NexusDestination.knowledgeGraph =>
+        NexusKnowledgeGraphView(repository: repository),
       NexusDestination.storageIntelligence =>
         NexusStorageView(repository: repository),
       NexusDestination.sync => NexusSyncView(repository: repository),

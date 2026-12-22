@@ -91,3 +91,9 @@
 | `TEST-FL-ANALYZE-S5P5202` | `S5-P5.2-02` | `flutter analyze` | **`No issues found!`** | `0` | `7.3s` | 2026-12-22 | Includes `NexusAiWorkspaceView` & RAG DTOs |
 | `TEST-FL-TEST-S5P5202` | `S5-P5.2-02` | `flutter test` | **`26/26` passed** | `0` | `~22s` | 2026-12-22 | Verified AI Workspace unavailable fallback, citations, zero-egress badge & injection warning banner |
 | `TEST-FL-WEB-S5P5202` | `S5-P5.2-02` | `flutter build web --release` | **Built `build\web`** (Wasm dry run OK) | `0` | `47.4s` | 2026-12-22 | Zero `dart:ffi` contamination |
+| `TEST-RS-FMT-S5P5301` | `S5-P5.3-01` | `cargo fmt --all -- --check` | Pass | `0` | — | 2026-12-22 | Clean formatting after removing duplicate `kg_ingest_file` in `slice3.rs` |
+| `TEST-RS-CLIPPY-S5P5301` | `S5-P5.3-01` | `cargo clippy -p nexus-knowledge -p nexus-api --all-targets -- -D warnings` | Pass | `0` | `1.69s` | 2026-12-22 | Zero warnings; `unsafe_code = "forbid"` preserved |
+| `TEST-RS-TEST-S5P5301` | `S5-P5.3-01` | `cargo test -p nexus-knowledge -p nexus-api` | **`10/10` passed** (`4` knowledge + `6` api) | `0` | `5.79s` build + `1.02s` run | 2026-12-22 | Includes `metadata_kg_ingestion_links_files_by_folder_format_and_tags` |
+| `TEST-FL-ANALYZE-S5P5301` | `S5-P5.3-01` | `flutter analyze` | **`No issues found!`** | `0` | `2.3s` | 2026-12-22 | Includes `NexusKnowledgeGraphView`, `RelatedFileDto`, `getKgRelatedFiles` |
+| `TEST-FL-TEST-S5P5301` | `S5-P5.3-01` | `flutter test` | **`27/27` passed** | `0` | `12s` | 2026-12-22 | Added KG exploration & empty-state test; updated `Ctrl+K` assertion |
+| `TEST-FL-WEB-S5P5301` | `S5-P5.3-01` | `flutter build web --release` | **Built `build\web`** (Wasm dry run OK) | `0` | `53.8s` | 2026-12-22 | Zero `dart:ffi` contamination |

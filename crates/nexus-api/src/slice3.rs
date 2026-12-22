@@ -167,6 +167,11 @@ impl EngineSession {
         ))
     }
 
+    /// Atomically ingest factual metadata entities/edges (format, folder, tags) into the KG (`S5-P5.3-01`).
+    pub fn kg_ingest_file(&mut self, file_id: u64) -> NexusResult<usize> {
+        nexus_knowledge::ingest_file_metadata_projection(&mut self.store, FileId(file_id), now_ms())
+    }
+
     /// Query related indexed files sharing high-confidence entities in the SQLite knowledge graph.
     pub fn kg_related_files(
         &self,
