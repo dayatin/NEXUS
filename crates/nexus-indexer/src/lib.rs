@@ -1,4 +1,8 @@
-//! NEXUS Layer 2 module `indexer` — incremental discovery, metadata, SQLite & outbox reconciliation.
+//! NEXUS Layer 2 module `indexer` — incremental discovery, live watching, SQLite & outbox reconciliation.
+
+pub mod watcher;
+
+pub use watcher::{DEFAULT_WATCH_QUEUE_CAP, RootWatcher};
 
 use nexus_domain::Availability;
 use nexus_events::{DomainEvent, EventBus};

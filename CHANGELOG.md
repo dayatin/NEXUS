@@ -422,3 +422,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Root `Cargo.toml` (`[workspace.package] license = "Apache-2.0"`), all 20 `crates/nexus-*/Cargo.toml` (`license.workspace = true`), `README.md`, and `TODO.md` (`ENV-06`/`OQ-07` resolved).
 #### Verified
 - `cargo deny check`: **`advisories ok, bans ok, licenses ok, sources ok` (`DENY_EXIT=0`)**.
+
+### Post-P9.2 — `P3.1-follow-up` Live OS Watcher (`notify 9.0.1`) (2026-12-22)
+#### Added
+- `crates/nexus-indexer/src/watcher.rs`: Bounded, debounced `RootWatcher` wrapping `notify::RecommendedWatcher` (`9.0.1`, `CC0-1.0`), feeding live filesystem bursts straight into `index_storage_root` without mutating user originals.
+- `crates/nexus-indexer/tests/watcher_integration.rs`: Live end-to-end test verifying creation detection & incremental SQLite indexing (`0.12s`).
+#### Changed
+- Root `Cargo.toml`, `Cargo.lock`, `crates/nexus-indexer/Cargo.toml`, `crates/nexus-indexer/src/lib.rs`, `deny.toml` (added permissive `CC0-1.0` and `BSL-1.0` for `notify` / `xxhash-rust`), and `TODO.md`.
