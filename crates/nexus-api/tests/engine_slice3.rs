@@ -1,0 +1,113 @@
+//! Integration tests for `nexus-api` `EngineSession` Slice 3 (`S2-P2.2-03`).
+
+use nexus_api::EngineSession;
+use nexus_kernel::NexusErrorCode;
+use std::fs;
+use std::path::PathBuf;
+use std::time::{SystemTime, UNIX_EPOCH};
+
+fn temp_dir(tag: &str) -> PathBuf {
+    let nanos = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .expect("clock")
+        .as_nanos();
+    let dir = std::env::temp_dir().join(format!("nexus-api-{tag}-{nanos}"));
+    fs::create_dir_all(&dir).expect("mkdir");
+    dir
+}
+
+#[test]
+fn engine_slice3_classify_storage_editors_formats_and_honest_ai_sync() {
+    let base = temp_dir("slice3");
+    let root = base.join("ws");
+    fs::create_dir_all(&root).expect("mkdir");
+    let note_path = root.join("invoice_2026.md");
+    fs::write(&note_path, "# Invoice\nOriginal content").expect("write md");
+    fs::write(root.join("dup1.txt"), "same-data").expect("dup1");
+    fs::write(root.join("dup2.txt"), "same-data").expect("dup2");
+    fs::write(root.join("doc.pdf"), b"%PDF-1.4").expect("pdf");
+
+    let mut engine = EngineSession::open_in_memory().expect("open");
+    engine.open_search_in_ram().expect("search");
+    engine.add_root("r1", "Workspace", &root).expect("root");
+    assert_eq!(engine.index_root("r1", true, None).expect("idx").indexed, 4);
+    engine.sync_search_outbox(50).expect("sync");
+
+    let md_id = engine
+        .exact_path_lookup("invoice_2026.md")
+        .expect("lookup")
+        .expect("id");
+    let pdf_id = engine
+        .exact_path_lookup("doc.pdf")
+        .expect("lookup")
+        .expect("id");
+
+    // Deterministic classification
+    let tags = engine.classify_indexed_file(md_id).expect("classify");
+    assert!(!tags.is_empty());
+
+    // Storage summary + dry-run cleanup recommendations
+    let summary = engine.storage_summary().expect("summary");
+    assert_eq!(summary.total_active_files, 4);
+    assert_eq!(summary.reclaimable_duplicate_bytes, 9);
+    let recs = engine
+        .cleanup_recommendations(1, i64::MAX, 20)
+        .expect("recs");
+    assert!(recs.iter().all(|r| r.requires_approval && r.dry_run));
+
+    // Knowledge graph query works cleanly (empty graph when no entities ingested)
+    assert!(
+        engine
+            .kg_related_files(md_id, 0.5, 10)
+            .expect("kg")
+            .is_empty()
+    );
+
+    // Format support registry honesty
+    let fmts = engine.supported_edit_formats();
+    assert!(
+        fmts.iter()
+            .any(|f| f.format_id == "md" && f.current_tier == "full_round_trip")
+    );
+    assert!(
+        fmts.iter()
+            .any(|f| f.format_id == "pdf" && f.current_tier == "read_only")
+    );
+
+    // Edit session open -> edit -> undo -> redo -> save
+    let s0 = engine.open_edit_session("s1", md_id).expect("open edit");
+    assert!(!s0.is_dirty);
+    let s1 = engine
+        .apply_edit_text("s1", "# Invoice\nUpdated content")
+        .expect("apply");
+    assert!(s1.is_dirty && s1.can_undo);
+    let s2 = engine.undo_edit("s1").expect("undo");
+    assert!(s2.content.contains("Original"));
+    let s3 = engine.redo_edit("s1").expect("redo");
+    assert!(s3.content.contains("Updated"));
+    let s4 = engine.save_edit_session("s1", "r1").expect("save");
+    assert!(!s4.is_dirty);
+    assert_eq!(
+        fs::read_to_string(&note_path).expect("read"),
+        "# Invoice\nUpdated content"
+    );
+
+    // Binary editor honestly refused
+    let err = engine
+        .open_edit_session("s-pdf", pdf_id)
+        .expect_err("pdf readonly");
+    assert_eq!(err.code, NexusErrorCode::ModelUnavailable);
+
+    // Honest AI & Sync status (never fake success!)
+    assert_eq!(
+        engine
+            .ask_rag_honest("what is in invoice?")
+            .expect_err("no llm")
+            .code,
+        NexusErrorCode::ModelUnavailable
+    );
+    let sync = engine.sync_status();
+    assert!(!sync.configured && !sync.connected);
+
+    let _ = fs::remove_dir_all(&base);
+}

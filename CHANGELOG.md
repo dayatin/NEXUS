@@ -755,3 +755,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `crates/nexus-api/src/{engine,lib}.rs`, `ROADMAP.md`, `TODO.md`, `docs/PROJECT_STATUS.md`.
 #### Validated
 - **`S2-P2.2-02`** marked `VALIDATED` with explicit user approval.
+
+### Recovery Roadmap v2 — Stage 2 / `S2-P2.2-03` (2026-12-22)
+#### Added
+- `crates/nexus-api/src/slice3.rs`: Deterministic `classify_indexed_file`, honest `ModelUnavailable` `ask_rag_honest`, `kg_related_files`, `storage_summary`, `large_files`, `cleanup_recommendations` (`requires_approval=true`, `dry_run=true`), `supported_edit_formats`, full UTF-8 `EditSession` lifecycle (`open_edit_session`, `apply_edit_text`, `undo_edit`, `redo_edit`, `save_edit_session`), and honest `sync_status`.
+- `crates/nexus-api/tests/engine_slice3.rs`: End-to-end integration tests verifying all Slice 3 APIs, dry-run invariants, round-trip file save, binary `ReadOnly` rejection, and honest AI/sync status.
+#### Changed
+- `crates/nexus-api/src/{engine,lib}.rs`, `ROADMAP.md`, `TODO.md`, `docs/PROJECT_STATUS.md` (all 3 pure-Rust `P2.2` slices delivered; awaiting approval to close `P2.2` and begin `S2-P2.1-02` FRB codegen).
+#### Validated
+- **`S2-P2.2-03`** marked `VALIDATED` and **Phase `P2.2` (`3/3` pure-Rust `nexus-api` slices) closed** with explicit user approval (`BUG-002` resolved in pure Rust).

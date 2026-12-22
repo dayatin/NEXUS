@@ -3,11 +3,13 @@
 
 use crate::{ContractInfo, get_contract_info};
 use nexus_domain::{Availability, FileRef, JobStatus};
+use nexus_editor::EditSession;
 use nexus_filesystem::path_guard::resolve_within_root;
 use nexus_filesystem::{safe_copy, safe_move, safe_rename};
 use nexus_indexer::{IndexOptions, index_storage_root};
 use nexus_jobs::{DiagnosticsSnapshot, JobScheduler};
 use nexus_kernel::{CancelToken, FileId, NexusError, NexusErrorCode, NexusResult, RootId};
+use nexus_editor::EditSession;
 use nexus_search::NexusSearchIndex;
 use nexus_storage::NexusStore;
 use nexus_storage::collections::{BrowseFilter, BrowseSort};
@@ -204,6 +206,7 @@ impl From<DiagnosticsSnapshot> for DiagnosticsDto {
 pub struct EngineSession {
     pub(crate) store: NexusStore,
     pub(crate) search_index: Option<NexusSearchIndex>,
+    pub(crate) edit_sessions: HashMap<String, EditSession>,
     scheduler: JobScheduler,
     cancel_tokens: HashMap<String, CancelToken>,
     next_job_seq: u64,
@@ -216,6 +219,7 @@ impl EngineSession {
         Ok(Self {
             store,
             search_index: None,
+            edit_sessions: HashMap::new(),
             scheduler: JobScheduler::new(128),
             cancel_tokens: HashMap::new(),
             next_job_seq: 1,
@@ -228,6 +232,7 @@ impl EngineSession {
         Ok(Self {
             store,
             search_index: None,
+            edit_sessions: HashMap::new(),
             scheduler: JobScheduler::new(128),
             cancel_tokens: HashMap::new(),
             next_job_seq: 1,

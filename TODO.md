@@ -144,4 +144,4 @@ Status labels: `planned` · `in progress` · `blocked` · `implemented` · `test
 - [ ] **S2-P2.1-02**: Generate pinned `flutter_rust_bridge` 2.13.0 bindings & resolve `cdylib` linking/exports (`READY` — queued after pure-Rust `nexus-api` slices)
 - [x] **S2-P2.2-01**: Pure-Rust `nexus-api` `EngineSession` Slice 1 (`VALIDATED` — user approved; roots, index, safe paginated `list_directory`, browse, stat, rename/copy/move, cancel, jobs, diagnostics, audit log + `engine_slice1.rs`)
 - [x] **S2-P2.2-02**: Pure-Rust `nexus-api` Slice 2 — search, collections, tags, duplicates & text previews (`VALIDATED` — user approved; `slice2.rs` + `engine_slice2.rs`)
-- [ ] **S2-P2.2-03**: Pure-Rust `nexus-api` Slice 3 — AI, semantic, knowledge, editors, workflows, sync, storage & settings APIs (`READY` — awaiting explicit approval)
+- [x] **S2-P2.2-03**: Pure-Rust `nexus-api` Slice 3 — AI classify/honest RAG, KG, storage analytics, UTF-8 editor sessions, format registry & honest sync status (`VALIDATED` — **Phase `P2.2` closed** with user approval; `slice3.rs` + `engine_slice3.rs`)

@@ -4,6 +4,7 @@
 
 pub mod engine;
 pub mod slice2;
+pub mod slice3;
 
 pub use engine::{
     AuditDto, BrowseRequest, DiagnosticsDto, DirEntryDto, DirPageDto, EngineSession, FileOpDto,
@@ -12,6 +13,10 @@ pub use engine::{
 pub use slice2::{
     CollectionDto, DuplicateGroupDto, OutboxSyncDto, PreviewChunkDto, SearchHitDto,
     SearchRequestDto, TextPreviewDto,
+};
+pub use slice3::{
+    CleanupRecDto, EditSessionDto, ExtensionUsageDto, FormatSupportDto, RelatedFileDto,
+    RootUsageDto, StorageSummaryDto, SyncStatusDto, TagSuggestionDto,
 };
 
 use nexus_kernel::API_VERSION;
