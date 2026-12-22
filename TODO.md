@@ -25,8 +25,12 @@ Status labels: `planned` · `in progress` · `blocked` · `implemented` · `test
 - [x] **P1.2/S2**: Repository governance docs (`CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`) & GitHub issue/PR templates (`validated` — commit `9d32762`, **Phase P1.2 closed** with user sign-off)
 
 ## Stage 1 — P1.3
-- [x] **P1.3/S1**: GitHub Actions workflows (CI, security/audit, perf, selective/all-platform build matrix, release), `deny.toml`, `GITHUB_POLICIES.md` & local validation (`implemented` — awaiting sign-off)
+- [x] **P1.3/S1**: GitHub Actions workflows (CI, security/audit, perf, selective/all-platform build matrix, release), `deny.toml`, `GITHUB_POLICIES.md` & local validation (`validated` — commit `108e76f`, user sign-off)
 - [ ] **P1.3/S2**: GitHub remote repo creation, branch/security policies & live Actions run (`blocked` — awaiting remote URL / `gh` CLI)
+
+## Stage 2 — P2.1
+- [x] **P2.1/S1**: Material 3 design tokens, theme switcher, responsive 3-breakpoint shell & 16 honest view routes (`implemented` — awaiting sign-off)
+- [ ] **P2.1/S2**: Reusable responsive components, keyboard shortcuts, a11y/RTL/200% text-scale verification (`planned`)
 
 ## Environment Prerequisites (Flagged from S1 Inspection)
 - [ ] **ENV-01** (`blocked` for P0.2+): `I:` drive has **15.9 GB free** — decide alternate path or free space for Rust target cache, AI models, and 10 GB/100 GB benchmark fixtures (`C:` has 61.6 GB free).

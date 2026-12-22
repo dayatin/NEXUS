@@ -132,3 +132,29 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `docs/engineering/GITHUB_POLICIES.md`: Branch protection, security settings, protected signing secrets, and P1.3/S2 live validation checklist.
 #### Changed
 - Updated `ROADMAP.md` and `TODO.md` to record P1.3/S1 as `implemented` (awaiting sign-off; live remote run remains `blocked` until remote/`gh` provided).
+
+#### Validated
+- **P1.3 / S1** marked `validated` (commit `108e76f`, 5 workflows, selective matrix tests, `deny.toml`) with explicit user approval. **P1.3 / S2** remains honestly `blocked` awaiting GitHub remote / `gh` CLI.
+
+### Stage 2 — P2.1 / S1 (2026-12-22)
+#### Added
+- `apps/nexus_app/lib/core/theme/`: Material 3 light/dark `ThemeData`, `NexusSemanticColors` extension, `NexusTokens`, and live `ThemeController`.
+- `apps/nexus_app/lib/core/navigation/nexus_destinations.dart`: Grouped canonical enum of all 16 required views (`Core`, `Library`, `Intelligence`, `System`).
+- `apps/nexus_app/lib/features/shell/adaptive_shell.dart`: 3-breakpoint shell (`<600` bottom `NavigationBar` + More sheet, `600–1024` `NavigationRail` + drawer, `>1024` collapsible grouped sidebar) with live theme toggle & honest engine status chip.
+- `apps/nexus_app/lib/features/views/nexus_view_body.dart`: Honest views for all 16 destinations (real contract handshake on Home, live theme controls & default-OFF privacy status on Settings, honest planned/no-mock-data cards elsewhere).
+- `apps/nexus_app/test/adaptive_shell_test.dart`: Desktop/tablet/mobile breakpoint, all-16-views, zero-overflow, and live theme-switch widget tests.
+#### Changed
+- Updated `main.dart`, `test/widget_test.dart`, `ROADMAP.md`, and `TODO.md` to record P2.1/S1 as `implemented` (awaiting sign-off).
+
+#### Validated
+- **P1.3 / S1** marked `validated` (commit `108e76f`, 5 workflows, selective matrix tests, `deny.toml`) with explicit user approval. **P1.3 / S2** remains honestly `blocked` awaiting GitHub remote / `gh` CLI.
+
+### Stage 2 — P2.1 / S1 (2026-12-22)
+#### Added
+- `apps/nexus_app/lib/core/theme/`: Material 3 light/dark `ThemeData`, `NexusSemanticColors` extension, `NexusTokens`, and live `ThemeController`.
+- `apps/nexus_app/lib/core/navigation/nexus_destinations.dart`: Grouped canonical enum of all 16 required views (`Core`, `Library`, `Intelligence`, `System`).
+- `apps/nexus_app/lib/features/shell/adaptive_shell.dart`: 3-breakpoint shell (`<600` bottom `NavigationBar` + More sheet, `600–1024` `NavigationRail` + drawer, `>1024` collapsible grouped sidebar) with live theme toggle & honest engine status chip.
+- `apps/nexus_app/lib/features/views/nexus_view_body.dart`: Honest views for all 16 destinations (real contract handshake on Home, live theme controls & default-OFF privacy status on Settings, honest planned/no-mock-data cards elsewhere).
+- `apps/nexus_app/test/adaptive_shell_test.dart`: Desktop/tablet/mobile breakpoint, all-16-views, zero-overflow, and live theme-switch widget tests.
+#### Changed
+- Updated `main.dart`, `test/widget_test.dart`, `ROADMAP.md`, and `TODO.md` to record P2.1/S1 as `implemented` (awaiting sign-off).
