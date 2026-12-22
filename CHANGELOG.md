@@ -358,3 +358,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 #### Validated
 - **P7.2 / S1** marked `validated` and **Phase P7.2** closed (commit `596250c`, 20/20 crates + 16 integration suites green, zero warnings, zero new external crates, 27 clean commits on `main`) with explicit user approval.
+
+### Stage 7 — P7.3 / S1 (2026-12-22)
+#### Added
+- `crates/nexus-storage/src/analytics.rs`: Read-only `storage_summary` (per-root, per-extension, offline/missing, reclaimable duplicate bytes), `large_files`, `stale_files`, and non-destructive `cleanup_recommendations` (`requires_approval = true`, `dry_run = true`).
+- `crates/nexus-storage/tests/analytics_integration.rs`: Integration test verifying analytics math and read-only invariants. Zero changes to `Cargo.toml` or `Cargo.lock`.
+#### Changed
+- Updated `crates/nexus-storage/src/lib.rs`, `ROADMAP.md`, and `TODO.md` to record P7.3/S1 as `implemented` (awaiting sign-off to close P7.3 & Stage 7).
