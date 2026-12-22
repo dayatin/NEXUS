@@ -78,7 +78,7 @@ One subphase is executed at a time with explicit user approval before starting a
 | Phase | Scope | Depends On | Status |
 |---|---|---|---|
 | P8.1 | S1 | Safe workflow engine, default dry-run, approval gates, `EC-16` untrusted firewall & audit log (`nexus-workflows`) | P5.3, P7.1 | `validated` |
-| P8.2 | S1 | Signed versioned plugin manifests, SPDX/API gates & deny-by-default capability broker (`nexus-plugins`) | P7.2, P8.1 | `implemented` |
+| P8.2 | S1 | Signed versioned plugin manifests, SPDX/API gates & deny-by-default capability broker (`nexus-plugins`) | P7.2, P8.1 | `validated` |
 
 ## Stage 9 — Production Readiness
 | Phase | Scope | Depends On | Status |

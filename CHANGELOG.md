@@ -387,3 +387,6 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `crates/nexus-plugins/tests/plugins_integration.rs`: End-to-end verification of untrusted publisher, tampered manifest, banned AGPL license, API mismatch, default-deny, undeclared grant refusal, and revocation. **All 20/20 modules in NEXUS's acyclic DAG are now implemented and tested!** Zero changes to `Cargo.toml` or `Cargo.lock`.
 #### Changed
 - Updated `crates/nexus-plugins/src/lib.rs`, `ROADMAP.md`, and `TODO.md` to record P8.2/S1 as `implemented` (awaiting sign-off to close P8.2 & Stage 8).
+
+#### Validated
+- **P8.2 / S1** marked `validated`, closing **Phase P8.2 and Stage 8** (commit `8535de5`, **20/20 DAG modules implemented**, 19 integration suites green, zero warnings, zero `Cargo.lock` changes, 30 clean commits on `main`) with explicit user approval.
