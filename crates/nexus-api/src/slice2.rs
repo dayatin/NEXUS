@@ -5,7 +5,10 @@ use crate::engine::{EngineSession, MAX_PAGE_LIMIT};
 use nexus_documents::{ExtractionLimits, extract_text_document};
 use nexus_domain::{CollectionKind, FileRef};
 use nexus_kernel::{CancelToken, FileId, NexusError, NexusErrorCode, NexusResult, RootId};
-use nexus_search::{NexusSearchIndex, OutboxSyncStats, SearchHit, SearchQuery};
+use nexus_search::{
+    FacetBucket, NexusSearchIndex, OutboxSyncStats, SearchFacets, SearchHit, SearchHitRich,
+    SearchPage, SearchQuery,
+};
 use nexus_storage::collections::{CollectionRecord, SmartCollectionRule};
 use serde::{Deserialize, Serialize};
 use std::path::Path;
@@ -28,6 +31,105 @@ pub struct SearchRequestDto {
     pub fuzzy: bool,
     /// Maximum hits (`1..=500`).
     pub limit: usize,
+    /// Zero-based pagination offset (`BUG-009`).
+    #[serde(default)]
+    pub offset: usize,
+}
+
+/// Serializable facet bucket count (`ext` or `root_id`).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct FacetBucketDto {
+    /// Facet value string.
+    pub value: String,
+    /// Matching document count.
+    pub count: usize,
+}
+
+impl From<FacetBucket> for FacetBucketDto {
+    fn from(b: FacetBucket) -> Self {
+        Self {
+            value: b.value,
+            count: b.count,
+        }
+    }
+}
+
+/// Serializable facet summary returned by [`EngineSession::search_files_page`].
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SearchFacetsDto {
+    /// Extension counts.
+    pub by_ext: Vec<FacetBucketDto>,
+    /// Root ID counts.
+    pub by_root: Vec<FacetBucketDto>,
+    /// True if matching docs exceeded the facet scan cap.
+    pub truncated: bool,
+}
+
+impl From<SearchFacets> for SearchFacetsDto {
+    fn from(f: SearchFacets) -> Self {
+        Self {
+            by_ext: f.by_ext.into_iter().map(FacetBucketDto::from).collect(),
+            by_root: f.by_root.into_iter().map(FacetBucketDto::from).collect(),
+            truncated: f.truncated,
+        }
+    }
+}
+
+/// Serializable hydrated search hit with snippet and canonical metadata (`BUG-009`).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct RichSearchHitDto {
+    /// Canonical file ID.
+    pub file_id: u64,
+    /// Display filename.
+    pub display_name: String,
+    /// Root-relative path.
+    pub rel_path: String,
+    /// Owning storage root ID.
+    pub root_id: String,
+    /// Lowercase extension without leading dot.
+    pub ext: String,
+    /// Plain-text UTF-8 excerpt (untrusted data).
+    pub snippet: Option<String>,
+    /// BM25 relevance score.
+    pub score: f32,
+}
+
+impl From<SearchHitRich> for RichSearchHitDto {
+    fn from(h: SearchHitRich) -> Self {
+        Self {
+            file_id: h.file_id.0,
+            display_name: h.display_name,
+            rel_path: h.rel_path,
+            root_id: h.root_id.0,
+            ext: h.ext,
+            snippet: h.snippet,
+            score: h.score,
+        }
+    }
+}
+
+/// Serializable paginated, faceted, snippet-hydrated search response (`BUG-009`).
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct SearchPageDto {
+    /// Hydrated hits in the requested page window.
+    pub hits: Vec<RichSearchHitDto>,
+    /// Total live matching documents across all pages.
+    pub total_hits: usize,
+    /// Facet counts across matching documents.
+    pub facets: SearchFacetsDto,
+    /// True when aborted cooperatively.
+    pub cancelled: bool,
+}
+
+impl From<SearchPage> for SearchPageDto {
+    fn from(p: SearchPage) -> Self {
+        Self {
+            hits: p.hits.into_iter().map(RichSearchHitDto::from).collect(),
+            total_hits: p.total_hits,
+            facets: SearchFacetsDto::from(p.facets),
+            cancelled: p.cancelled,
+        }
+    }
 }
 
 /// Serializable search hit referencing canonical SQLite `FileId`.
@@ -175,6 +277,7 @@ impl EngineSession {
             min_size_bytes: req.min_size_bytes,
             fuzzy: req.fuzzy,
             limit: req.limit.clamp(1, MAX_PAGE_LIMIT),
+            offset: req.offset,
         };
         Ok(self
             .require_search()?
@@ -182,6 +285,29 @@ impl EngineSession {
             .into_iter()
             .map(SearchHitDto::from)
             .collect())
+    }
+
+    /// Execute a paginated, faceted, snippet-hydrated, cancellable search (`BUG-009`).
+    pub fn search_files_page(
+        &self,
+        req: &SearchRequestDto,
+        cancel: &CancelToken,
+    ) -> NexusResult<SearchPageDto> {
+        let q = SearchQuery {
+            text: req.text.clone(),
+            root_id: req.root_id.as_deref().map(|s| RootId(s.to_owned())),
+            ext: req.ext.clone(),
+            tag: req.tag.clone(),
+            min_size_bytes: req.min_size_bytes,
+            fuzzy: req.fuzzy,
+            limit: req.limit.clamp(1, MAX_PAGE_LIMIT),
+            offset: req.offset,
+        };
+        Ok(SearchPageDto::from(self.require_search()?.search_page(
+            &q,
+            &self.store,
+            cancel,
+        )?))
     }
 
     /// Exact untokenized lookup by root-relative path (`_`-safe).

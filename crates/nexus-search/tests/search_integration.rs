@@ -200,3 +200,216 @@ fn bug_008_outbox_sync_and_rebuild_preserve_chunk_body_text() {
     assert_eq!(hits_after.len(), 1);
     assert_eq!(hits_after[0].file_id, fid);
 }
+
+#[test]
+fn bug_009_search_page_facets_snippets_pagination_coalescing_and_cancel() {
+    use nexus_kernel::CancelToken;
+    use nexus_search::FacetBucket;
+
+    let mut store = NexusStore::open_in_memory(1_000).expect("store");
+    for (id, label) in [("r1", "Work"), ("r2", "Archive")] {
+        store
+            .upsert_root(&StorageRootRecord {
+                id: RootId(id.into()),
+                label: label.into(),
+                canonical_uri: format!("/{id}"),
+                volume_uuid: None,
+                availability: Availability::Online,
+                sync_enabled: false,
+                created_at_ms: 1_000,
+            })
+            .expect("root");
+    }
+
+    let entries = [
+        ("r1", "a.md", "md", "text/markdown", "common_beacon one"),
+        ("r1", "b.md", "md", "text/markdown", "common_beacon two"),
+        ("r2", "c.txt", "txt", "text/plain", "common_beacon three"),
+    ];
+    let mut ids = Vec::new();
+    for (i, (rid, name, ext, mime, body)) in entries.into_iter().enumerate() {
+        let (fid, _) = store
+            .upsert_file(
+                &UpsertFileInput {
+                    root_id: RootId(rid.into()),
+                    rel_path: name.into(),
+                    display_name: name.into(),
+                    ext: ext.into(),
+                    mime: mime.into(),
+                    size_bytes: 100 + i as u64,
+                    mtime_ms: 1_000 + i as i64,
+                    ctime_ms: None,
+                    availability: Availability::Online,
+                },
+                1_000 + i as i64,
+            )
+            .expect("upsert");
+        store
+            .insert_chunk(
+                fid,
+                "text",
+                r#"{"line_start":1,"line_end":1}"#,
+                Some(body),
+                b"abcd",
+                1,
+            )
+            .expect("chunk");
+        ids.push(fid);
+    }
+
+    // Duplicate mutation to ids[0] should coalesce cleanly in one outbox batch.
+    store
+        .upsert_file(
+            &UpsertFileInput {
+                root_id: RootId("r1".into()),
+                rel_path: "a.md".into(),
+                display_name: "a.md".into(),
+                ext: "md".into(),
+                mime: "text/markdown".into(),
+                size_bytes: 150,
+                mtime_ms: 1_500,
+                ctime_ms: None,
+                availability: Availability::Online,
+            },
+            1_500,
+        )
+        .expect("re-upsert");
+
+    let idx = NexusSearchIndex::open_in_ram().expect("ram");
+    let stats = idx
+        .sync_outbox_batch_cancellable(&mut store, 50, &CancelToken::new())
+        .expect("sync");
+    assert_eq!(
+        stats.upserted, 3,
+        "duplicate file_id must coalesce to 1 write"
+    );
+    assert_eq!(
+        stats.processed, 4,
+        "all 4 outbox seqs must be marked processed"
+    );
+    assert!(!stats.cancelled);
+
+    // Page 1 (limit=2, offset=0) & Page 2 (limit=2, offset=2)
+    let p1 = idx
+        .search_page(
+            &SearchQuery {
+                text: "common_beacon".into(),
+                limit: 2,
+                offset: 0,
+                ..SearchQuery::default()
+            },
+            &store,
+            &CancelToken::new(),
+        )
+        .expect("page 1");
+    assert!(!p1.cancelled);
+    assert_eq!(p1.total_hits, 3);
+    assert_eq!(p1.hits.len(), 2);
+    assert!(
+        p1.hits
+            .iter()
+            .all(|h| h.snippet.as_deref().unwrap_or("").contains("common_beacon"))
+    );
+    assert_eq!(
+        p1.facets.by_ext,
+        vec![
+            FacetBucket {
+                value: "md".into(),
+                count: 2
+            },
+            FacetBucket {
+                value: "txt".into(),
+                count: 1
+            },
+        ]
+    );
+    assert_eq!(
+        p1.facets.by_root,
+        vec![
+            FacetBucket {
+                value: "r1".into(),
+                count: 2
+            },
+            FacetBucket {
+                value: "r2".into(),
+                count: 1
+            },
+        ]
+    );
+
+    let p2 = idx
+        .search_page(
+            &SearchQuery {
+                text: "common_beacon".into(),
+                limit: 2,
+                offset: 2,
+                ..SearchQuery::default()
+            },
+            &store,
+            &CancelToken::new(),
+        )
+        .expect("page 2");
+    assert_eq!(p2.total_hits, 3);
+    assert_eq!(p2.hits.len(), 1);
+    assert!(!p1.hits.iter().any(|h| h.file_id == p2.hits[0].file_id));
+
+    // Pre-cancelled search_page returns immediately with cancelled=true.
+    let cancel = CancelToken::new();
+    cancel.cancel();
+    let cancelled_page = idx
+        .search_page(
+            &SearchQuery {
+                text: "common_beacon".into(),
+                limit: 10,
+                ..SearchQuery::default()
+            },
+            &store,
+            &cancel,
+        )
+        .expect("cancelled search");
+    assert!(cancelled_page.cancelled);
+    assert!(cancelled_page.hits.is_empty());
+
+    // Pre-cancelled rebuild preserves existing index docs cleanly.
+    let rebuild_err = idx
+        .rebuild_from_store_cancellable(&store, &cancel)
+        .expect_err("cancelled rebuild");
+    assert_eq!(rebuild_err.code, nexus_kernel::NexusErrorCode::Cancelled);
+    assert_eq!(idx.doc_count().expect("docs intact"), 3);
+}
+
+#[test]
+fn bulk_upsert_documents_commits_single_batch() {
+    use nexus_domain::FileRef;
+    use nexus_kernel::{CancelToken, FileId};
+
+    let f1 = FileRef {
+        id: FileId(10),
+        root_id: RootId("r1".into()),
+        rel_path: "one.txt".into(),
+        display_name: "one.txt".into(),
+        ext: "txt".into(),
+        mime: "text/plain".into(),
+        size_bytes: 10,
+        mtime_ms: 1,
+        content_hash: None,
+        availability: Availability::Online,
+        tags: Vec::new(),
+    };
+    let f2 = FileRef {
+        id: FileId(11),
+        rel_path: "two.md".into(),
+        display_name: "two.md".into(),
+        ext: "md".into(),
+        ..f1.clone()
+    };
+    let idx = NexusSearchIndex::open_in_ram().expect("ram");
+    let written = idx
+        .bulk_upsert_documents(
+            &[(&f1, "hello bulk one"), (&f2, "hello bulk two")],
+            &CancelToken::new(),
+        )
+        .expect("bulk");
+    assert_eq!(written, 2);
+    assert_eq!(idx.doc_count().expect("count"), 2);
+}

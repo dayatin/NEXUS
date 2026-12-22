@@ -53,3 +53,6 @@
 | `TEST-FL-ANALYZE-S3P3302` | `S3-P3.3-02` | `flutter analyze` | **`No issues found!`** | `0` | `3.0s` | 2026-12-22 | Includes `FileOpDto`, safe file ops, multi-select, undo, `_DestinationPromptDialog` |
 | `TEST-FL-TEST-S3P3302` | `S3-P3.3-02` | `flutter test` | **`25/25` passed** | `0` | `~11s` | 2026-12-22 | Verified rename+undo, non-destructive copy, conflict error, multi-select batch move+undo & codec |
 | `TEST-FL-WEB-S3P3302` | `S3-P3.3-02` | `flutter build web --release` | **Built `build\web`** (Wasm dry run OK) | `0` | `40.6s` | 2026-12-22 | Zero `dart:ffi` contamination |
+| `TEST-RS-FMT-S4P4101` | `S4-P4.1-01` | `cargo fmt --all -- --check` | Pass | `0` | — | 2026-12-22 | Clean formatting |
+| `TEST-RS-CLIPPY-S4P4101` | `S4-P4.1-01` | `cargo clippy -p nexus-search -p nexus-api --all-targets -- -D warnings` | Pass | `0` | `7.38s` | 2026-12-22 | Zero warnings after `explicit_counter_loop` fix |
+| `TEST-RS-TEST-S4P4101` | `S4-P4.1-01` | `cargo test -p nexus-search -p nexus-api` | **`12/12` passed** (`6` search + `6` api) | `0` | `13.90s` build + `1.15s` run | 2026-12-22 | Verified snippets, facets, offset pagination, outbox coalescing, bulk writer & cancel |

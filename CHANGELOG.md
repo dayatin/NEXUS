@@ -889,3 +889,16 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Updated `ROADMAP.md`, `TODO.md`, `docs/PROJECT_STATUS.md`, and `docs/TEST_EVIDENCE.md`.
 #### Validated
 - **`S3-P3.3-02`** marked `VALIDATED`; **Phase `P3.3` (`2/2`)** and **Stage 3 (`Filesystem and Storage`) closed** with explicit user approval (`flutter analyze` 0, `flutter test` `25/25`, `flutter build web --release` exit `0`).
+
+### Recovery Roadmap v2 — Stage 4 / `S4-P4.1-01` (2026-12-22)
+#### Fixed (`BUG-009`)
+- `crates/nexus-search/src/lib.rs`:
+  - Added `offset` pagination to `SearchQuery` (`search()` and `search_page()`), exact `total_hits`, `SearchFacets` (`by_ext`, `by_root`, bounded `MAX_FACET_SCAN_DOCS = 20_000`), plain-text UTF-8 `build_plain_snippet()` (zero HTML injection, bounded `200` chars), and hydrated `SearchHitRich`.
+  - Added `bulk_upsert_documents()` (single writer/commit), `sync_outbox_batch_cancellable()` (coalescing duplicate `file_id` mutations per batch), and `rebuild_from_store_cancellable()` (aborts before commit so existing index stays intact).
+- `crates/nexus-api/src/slice2.rs` & `lib.rs`: Added `offset` (`#[serde(default)]`) to `SearchRequestDto`, plus `FacetBucketDto`, `SearchFacetsDto`, `RichSearchHitDto`, `SearchPageDto`, and `EngineSession::search_files_page()`.
+#### Added / Verified
+- `crates/nexus-search/tests/search_integration.rs`: Added `bug_009_search_page_facets_snippets_pagination_coalescing_and_cancel` and `bulk_upsert_documents_commits_single_batch`.
+- `crates/nexus-api/tests/engine_slice2.rs`: Verified `search_files_page()` returns hydrated metadata and facets.
+- Updated `ROADMAP.md`, `TODO.md`, `docs/PROJECT_STATUS.md`, and `docs/TEST_EVIDENCE.md`.
+#### Validated
+- **`S4-P4.1-01`** marked `VALIDATED` with explicit user approval (`cargo fmt --check`, `clippy -D warnings`, `cargo test -p nexus-search -p nexus-api` `12/12`).

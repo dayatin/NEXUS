@@ -54,6 +54,23 @@ fn engine_slice2_search_tags_collections_duplicates_and_previews() {
     assert_eq!(hits.len(), 1);
     assert_eq!(hits[0].file_id, exact);
 
+    let page = engine
+        .search_files_page(
+            &SearchRequestDto {
+                text: "alpha".to_owned(),
+                limit: 10,
+                offset: 0,
+                ..SearchRequestDto::default()
+            },
+            &nexus_kernel::CancelToken::new(),
+        )
+        .expect("search_files_page");
+    assert_eq!(page.total_hits, 1);
+    assert_eq!(page.hits.len(), 1);
+    assert_eq!(page.hits[0].display_name, "alpha_report.md");
+    assert_eq!(page.facets.by_ext[0].value, "md");
+    assert_eq!(page.facets.by_ext[0].count, 1);
+
     // Tags + collections + smart collection
     engine.add_tag("finance", Some("teal")).expect("add tag");
     engine.attach_tag(exact, "finance").expect("attach");
