@@ -462,3 +462,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 #### Fixed
 - Split `build-matrix.yml` uploads into flat top-level artifacts so extracting the GitHub Actions download zip shows `nexus_app.exe` (Windows Release), `index.html` (Web), or the single `.apk`/`.tar.gz`/`.zip` immediately at the root — zero `payload/<nested>.zip` double-nesting!
 - Excluded `*.pdb` debug symbols from Windows portable app payloads, emitted optional Inno Setup `*-setup.exe` as its own top-level artifact, moved `metadata.json`/`manifest.txt`/`SHA256SUMS.txt`/`sbom.cdx.json`/`logs/` into `*-meta`, and suffixed Windows `debug` artifacts with `-NOT-PORTABLE` (warning clearly about `MSVCP140D.dll`/`VCRUNTIME140D.dll`/`VCRUNTIME140_1D.dll`/`ucrtbased.dll`).
+
+### Post-P9.2 — Fix Flattened Windows `data/` Directory (Immediate Launch Failure `ExitCode=1`) (2026-12-22)
+#### Fixed
+- Replaced PowerShell `Get-ChildItem -Path (Join-Path $winDir "*") -Exclude "*.pdb" | Copy-Item -Destination "out/app" -Recurse -Force` in `.github/workflows/build-matrix.yml` (which flattened `data/` contents — `app.so`, `icudtl.dat`, `flutter_assets/` — directly into `out/app/`, causing both the portable zip and Inno Setup installer to exit immediately with code `1`) with an explicit per-item `ForEach-Object` copy preserving `out/app/data/`.
+- Added fail-fast Windows bundle layout assertions verifying `nexus_app.exe`, `flutter_windows.dll`, `data/icudtl.dat`, `data/flutter_assets` (plus `data/app.so` and Release VC++ CRT DLLs on `release`), and asserting `app.so`/`icudtl.dat`/`flutter_assets` are never dumped at the root of `out/app/`.

@@ -299,9 +299,41 @@ jobs:
 
           # Stage flat directly into out/app/ (NO nested zip, NO nested Debug/Release folder!).
           # Exclude debug symbol *.pdb files from portable app payload.
-          Get-ChildItem -Path (Join-Path $winDir "*") -Exclude "*.pdb" | Copy-Item -Destination "out/app" -Recurse -Force
+          # IMPORTANT: Copy each child to an explicit destination path (out/app/<name>) so
+          # PowerShell does NOT flatten the data/ directory (app.so, icudtl.dat, flutter_assets/).
+          Get-ChildItem -Path $winDir | Where-Object { $_.Extension -ne ".pdb" } | ForEach-Object {
+            Copy-Item -LiteralPath $_.FullName -Destination (Join-Path "out/app" $_.Name) -Recurse -Force
+          }
+
+          # Fail-fast layout verification so neither the portable zip nor installer can ship broken.
+          $requiredPaths = @(
+            "out/app/nexus_app.exe",
+            "out/app/flutter_windows.dll",
+            "out/app/data/icudtl.dat",
+            "out/app/data/flutter_assets"
+          )
+          if ("${{ inputs.build_type }}" -eq "release") {
+            $requiredPaths += @(
+              "out/app/data/app.so",
+              "out/app/vcruntime140.dll",
+              "out/app/vcruntime140_1.dll",
+              "out/app/msvcp140.dll"
+            )
+          }
+          $missingLayout = $requiredPaths | Where-Object { -not (Test-Path -LiteralPath $_) }
+          if ($missingLayout.Count -gt 0) {
+            throw "Windows bundle layout check failed; missing: $($missingLayout -join ', ')"
+          }
+          foreach ($shouldBeInData in @("app.so", "icudtl.dat", "flutter_assets")) {
+            if (Test-Path -LiteralPath (Join-Path "out/app" $shouldBeInData)) {
+              throw "Windows bundle layout check failed; '$shouldBeInData' was flattened into out/app/ instead of out/app/data/"
+            }
+          }
+
           Write-Host "Staged flat Windows app folder:"
           Get-ChildItem "out/app" | Select-Object Name, Length
+          Write-Host "Staged out/app/data folder:"
+          Get-ChildItem "out/app/data" | Select-Object Name, Length
 
           # For Release builds, also compile an Inno Setup per-user installer when ISCC is available.
           if ("${{ inputs.build_type }}" -eq "release") {
