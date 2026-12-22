@@ -457,3 +457,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Android**: Renamed APK cleanly to `${ARTIFACT_NAME}.apk` and updated `metadata.json` honesty noting CI release APKs use Flutter's debug keystore until production keystore signing is configured.
 - **Web/PWA**: Archived `build/web` into `${ARTIFACT_NAME}.zip` with `LAUNCH_README.txt` explaining local HTTP serving (since `file://` blocks ES modules / service workers).
 - Added explicit `portable` field and platform-specific `LAUNCH_README.txt` / honest `installability_note` in `.github/workflows/build-matrix.yml`.
+
+### Post-P9.2 — Flatten CI Artifacts (Eliminate Nested Zip / `payload/` Folder) (2026-12-22)
+#### Fixed
+- Split `build-matrix.yml` uploads into flat top-level artifacts so extracting the GitHub Actions download zip shows `nexus_app.exe` (Windows Release), `index.html` (Web), or the single `.apk`/`.tar.gz`/`.zip` immediately at the root — zero `payload/<nested>.zip` double-nesting!
+- Excluded `*.pdb` debug symbols from Windows portable app payloads, emitted optional Inno Setup `*-setup.exe` as its own top-level artifact, moved `metadata.json`/`manifest.txt`/`SHA256SUMS.txt`/`sbom.cdx.json`/`logs/` into `*-meta`, and suffixed Windows `debug` artifacts with `-NOT-PORTABLE` (warning clearly about `MSVCP140D.dll`/`VCRUNTIME140D.dll`/`VCRUNTIME140_1D.dll`/`ucrtbased.dll`).

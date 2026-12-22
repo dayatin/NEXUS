@@ -131,15 +131,22 @@ jobs:
       - name: Prepare artifact staging directory
         shell: bash
         run: |
-          mkdir -p out/payload out/logs
+          mkdir -p out/app out/meta/logs
           SHORT_SHA="${GITHUB_SHA::7}"
-          echo "ARTIFACT_NAME=nexus-${{ matrix.platform }}-${{ matrix.arch }}-${{ inputs.build_type }}-${SHORT_SHA}" >> "$GITHUB_ENV"
+          BASE_NAME="nexus-${{ matrix.platform }}-${{ matrix.arch }}-${{ inputs.build_type }}-${SHORT_SHA}"
+          if [ "${{ matrix.platform }}" = "windows" ] && [ "${{ inputs.build_type }}" = "debug" ]; then
+            echo "ARTIFACT_NAME=${BASE_NAME}-NOT-PORTABLE" >> "$GITHUB_ENV"
+          else
+            echo "ARTIFACT_NAME=${BASE_NAME}" >> "$GITHUB_ENV"
+          fi
+          echo "META_ARTIFACT_NAME=${BASE_NAME}-meta" >> "$GITHUB_ENV"
+          echo "SETUP_ARTIFACT_NAME=${BASE_NAME}-setup" >> "$GITHUB_ENV"
 
       - name: Run Rust workspace tests (log captured)
         shell: bash
         run: |
           set -o pipefail
-          cargo test --workspace 2>&1 | tee out/logs/rust-test.log
+          cargo test --workspace 2>&1 | tee out/meta/logs/rust-test.log
 
       - name: Build Flutter target (${{ matrix.platform }}/${{ matrix.arch }}/${{ inputs.build_type }})
         shell: bash
@@ -147,38 +154,37 @@ jobs:
         run: |
           set -o pipefail
           flutter pub get
-          flutter analyze 2>&1 | tee ../../out/logs/flutter-analyze.log
-          flutter test 2>&1 | tee ../../out/logs/flutter-test.log
+          flutter analyze 2>&1 | tee ../../out/meta/logs/flutter-analyze.log
+          flutter test 2>&1 | tee ../../out/meta/logs/flutter-test.log
           BT="--${{ inputs.build_type }}"
           case "${{ matrix.platform }}" in
             windows)
-              flutter build windows "$BT" 2>&1 | tee ../../out/logs/flutter-build.log
+              flutter build windows "$BT" 2>&1 | tee ../../out/meta/logs/flutter-build.log
               if [ "${{ inputs.build_type }}" = "release" ]; then
                 WIN_DIR="build/windows/x64/runner/Release"
-                cat > ../../out/LAUNCH_README.txt <<'RDEOF'
+                cat > ../../out/app/LAUNCH_README.txt <<'RDEOF'
           NEXUS — Windows x64 Portable Release
-          1. Extract the entire zip archive to any folder.
-          2. Double-click nexus_app.exe to launch (VC++ Release runtime DLLs are bundled alongside the exe).
-          3. If an installer (*-setup.exe) is present, run it for a per-user install (no admin required).
+          1. Extract this zip folder anywhere.
+          2. Double-click nexus_app.exe right here (VC++ Release runtime DLLs are bundled alongside the exe).
           Note: Unsigned CI build — Windows SmartScreen may show an "Unknown publisher" prompt until Authenticode signing is configured.
           RDEOF
               else
                 WIN_DIR="build/windows/x64/runner/Debug"
-                cat > ../../out/NOT_PORTABLE_DEBUG_BUILD.txt <<'RDEOF'
-          WARNING: DEBUG BUILD — NOT PORTABLE FOR END USERS!
-          MSVC Debug builds link to MSVCP140D.dll / VCRUNTIME140D.dll / ucrtbased.dll, which Microsoft prohibits redistributing and are absent on machines without Visual Studio.
-          Re-run Platform Build Matrix with build_type=release for a self-contained portable Windows app + installer.
+                cat > ../../out/app/00_NOT_PORTABLE_DEBUG_BUILD.txt <<'RDEOF'
+          WARNING: DEBUG BUILD — WILL NOT LAUNCH WITHOUT VISUAL STUDIO!
+          MSVC Debug builds link to MSVCP140D.dll / VCRUNTIME140D.dll / VCRUNTIME140_1D.dll / ucrtbased.dll, which Microsoft prohibits redistributing.
+          To get a working portable Windows app, re-run Platform Build Matrix with build_type=release.
           RDEOF
               fi
               echo "WIN_BUILD_DIR=$WIN_DIR" >> "$GITHUB_ENV"
               ;;
             linux)
-              flutter build linux "$BT" 2>&1 | tee ../../out/logs/flutter-build.log
+              flutter build linux "$BT" 2>&1 | tee ../../out/meta/logs/flutter-build.log
               LINUX_DIR="build/linux/x64/${{ inputs.build_type }}/bundle"
-              ldd "$LINUX_DIR/nexus_app" 2>&1 | tee ../../out/logs/linux-ldd.log || true
+              ldd "$LINUX_DIR/nexus_app" 2>&1 | tee ../../out/meta/logs/linux-ldd.log || true
               # Preserve +x executable bits and symlinks inside tar.gz (upload-artifact strips them otherwise).
-              tar -czf "../../out/payload/${ARTIFACT_NAME}.tar.gz" -C "$LINUX_DIR" .
-              cat > ../../out/LAUNCH_README.txt <<'RDEOF'
+              tar -czf "../../out/app/${ARTIFACT_NAME}.tar.gz" -C "$LINUX_DIR" .
+              cat > ../../out/app/LAUNCH_README.txt <<'RDEOF'
           NEXUS — Linux x64 Portable Bundle
           1. Extract: tar -xzf nexus-linux-x64-*.tar.gz -C nexus && cd nexus
           2. Run: ./nexus_app
@@ -186,7 +192,7 @@ jobs:
           RDEOF
               ;;
             macos)
-              flutter build macos "$BT" 2>&1 | tee ../../out/logs/flutter-build.log
+              flutter build macos "$BT" 2>&1 | tee ../../out/meta/logs/flutter-build.log
               if [ "${{ inputs.build_type }}" = "release" ]; then
                 MAC_DIR="build/macos/Build/Products/Release"
               else
@@ -198,10 +204,10 @@ jobs:
                 exit 1
               fi
               # Use Apple's ditto so framework symlinks and executable permissions stay intact.
-              ditto -c -k --keepParent "$APP_PATH" "../../out/payload/${ARTIFACT_NAME}.zip"
-              cat > ../../out/LAUNCH_README.txt <<'RDEOF'
+              ditto -c -k --keepParent "$APP_PATH" "../../out/app/${ARTIFACT_NAME}.zip"
+              cat > ../../out/app/LAUNCH_README.txt <<'RDEOF'
           NEXUS — macOS Bundle (Unsigned CI Build)
-          1. Unzip the archive to reveal nexus_app.app (keep framework structure intact).
+          1. Unzip to reveal nexus_app.app (keep framework structure intact).
           2. Unsigned CI output triggers Gatekeeper until Apple Developer ID signing + notarization are configured.
              For local testing: xattr -dr com.apple.quarantine nexus_app.app && open nexus_app.app
           RDEOF
@@ -212,14 +218,14 @@ jobs:
               else
                 ABI="android-x64"
               fi
-              flutter build apk "$BT" --target-platform "$ABI" 2>&1 | tee ../../out/logs/flutter-build.log
+              flutter build apk "$BT" --target-platform "$ABI" 2>&1 | tee ../../out/meta/logs/flutter-build.log
               APK_SRC=$(find build/app/outputs/flutter-apk -maxdepth 1 -name '*.apk' | head -n 1)
               if [ -z "$APK_SRC" ]; then
                 echo "::error::No APK found in build/app/outputs/flutter-apk"
                 exit 1
               fi
-              cp "$APK_SRC" "../../out/payload/${ARTIFACT_NAME}.apk"
-              cat > ../../out/LAUNCH_README.txt <<'RDEOF'
+              cp "$APK_SRC" "../../out/app/${ARTIFACT_NAME}.apk"
+              cat > ../../out/app/LAUNCH_README.txt <<'RDEOF'
           NEXUS — Android APK
           Install via: adb install -r nexus-android-*.apk (or open the APK on device with "Install unknown apps" enabled).
           Note: CI release APKs are currently signed with Flutter's debug keystore for smoke testing — NOT production Play Store signed.
@@ -227,32 +233,31 @@ jobs:
               ;;
             ios)
               # Unsigned CI output only — NOT installable on stock iOS devices without Apple signing.
-              flutter build ios "$BT" --no-codesign 2>&1 | tee ../../out/logs/flutter-build.log
+              flutter build ios "$BT" --no-codesign 2>&1 | tee ../../out/meta/logs/flutter-build.log
               IOS_APP=$(find build/ios/iphoneos -maxdepth 1 -name '*.app' | head -n 1)
               if [ -z "$IOS_APP" ]; then
                 echo "::error::No iOS .app bundle found under build/ios/iphoneos"
                 exit 1
               fi
-              ditto -c -k --keepParent "$IOS_APP" "../../out/payload/${ARTIFACT_NAME}.zip"
-              cat > ../../out/LAUNCH_README.txt <<'RDEOF'
+              ditto -c -k --keepParent "$IOS_APP" "../../out/app/${ARTIFACT_NAME}.zip"
+              cat > ../../out/app/LAUNCH_README.txt <<'RDEOF'
           NEXUS — iOS Unsigned .app Archive
           NOT directly installable on stock iOS devices. Requires Apple Developer signing/provisioning (Xcode, TestFlight, or enterprise cert).
           RDEOF
               ;;
             web)
-              flutter build web --${{ inputs.build_type }} 2>&1 | tee ../../out/logs/flutter-build.log
-              (cd build/web && zip -rq "../../../../out/payload/${ARTIFACT_NAME}.zip" .)
-              cat > ../../out/LAUNCH_README.txt <<'RDEOF'
+              flutter build web --${{ inputs.build_type }} 2>&1 | tee ../../out/meta/logs/flutter-build.log
+              cp -r build/web/* ../../out/app/
+              cat > ../../out/app/LAUNCH_README.txt <<'RDEOF'
           NEXUS — Web / PWA Static Bundle
           Do NOT open index.html directly via file:// (browsers block ES modules & service workers).
-          1. Unzip to a folder.
-          2. Serve locally: python3 -m http.server 8080  (or: npx serve .)
-          3. Open http://localhost:8080
+          Serve locally: python3 -m http.server 8080  (or: npx serve .)
+          Open http://localhost:8080
           RDEOF
               ;;
           esac
 
-      - name: Bundle VC++ Release runtime, verify portability & build Windows installer
+      - name: Bundle VC++ Release runtime, stage flat Windows app & build installer
         if: matrix.platform == 'windows'
         shell: pwsh
         run: |
@@ -290,14 +295,13 @@ jobs:
             if (-not (Test-Path (Join-Path $winDir "data\app.so"))) {
               throw "Missing AOT snapshot data\app.so in Windows Release bundle!"
             }
-            Write-Host "Windows Release portable bundle verified:"
-            Get-ChildItem $winDir | Select-Object Name, Length
           }
 
-          # Create a single clean portable zip (no nested Debug/ or Release/ wrapper folder).
-          $zipPath = "out/payload/$($env:ARTIFACT_NAME).zip"
-          Compress-Archive -Path (Join-Path $winDir "*") -DestinationPath $zipPath -Force
-          Write-Host "Created portable archive: $zipPath"
+          # Stage flat directly into out/app/ (NO nested zip, NO nested Debug/Release folder!).
+          # Exclude debug symbol *.pdb files from portable app payload.
+          Get-ChildItem -Path (Join-Path $winDir "*") -Exclude "*.pdb" | Copy-Item -Destination "out/app" -Recurse -Force
+          Write-Host "Staged flat Windows app folder:"
+          Get-ChildItem "out/app" | Select-Object Name, Length
 
           # For Release builds, also compile an Inno Setup per-user installer when ISCC is available.
           if ("${{ inputs.build_type }}" -eq "release") {
@@ -307,16 +311,17 @@ jobs:
               if (Test-Path $fallback) { $iscc = $fallback }
             }
             if ($iscc) {
-              $setupBase = "$($env:ARTIFACT_NAME)-setup"
-              $absWinDir = (Resolve-Path $winDir).Path
-              $absOutDir = (Resolve-Path "out/payload").Path
-              & $iscc "/DMyAppVersion=0.1.0" "/DSourceDir=$absWinDir" "/DOutputDir=$absOutDir" "/DOutputBaseFilename=$setupBase" "apps/nexus_app/windows/installer/nexus.iss"
+              New-Item -ItemType Directory -Force -Path "out/setup" | Out-Null
+              $absAppDir = (Resolve-Path "out/app").Path
+              $absSetupDir = (Resolve-Path "out/setup").Path
+              & $iscc "/DMyAppVersion=0.1.0" "/DSourceDir=$absAppDir" "/DOutputDir=$absSetupDir" "/DOutputBaseFilename=$($env:SETUP_ARTIFACT_NAME)" "apps/nexus_app/windows/installer/nexus.iss"
               if ($LASTEXITCODE -ne 0) {
                 throw "Inno Setup compilation failed with exit code $LASTEXITCODE"
               }
-              Write-Host "Created Windows installer: out/payload/$setupBase.exe"
+              echo "HAS_WINDOWS_SETUP=true" >> $env:GITHUB_ENV
+              Write-Host "Created Windows installer: out/setup/$($env:SETUP_ARTIFACT_NAME).exe"
             } else {
-              Write-Host "Inno Setup (ISCC.exe) not available on runner; portable zip emitted."
+              Write-Host "Inno Setup (ISCC.exe) not available on runner; flat portable zip emitted."
             }
           }
 
@@ -325,7 +330,7 @@ jobs:
         with:
           path: .
           format: cyclonedx-json
-          output-file: out/sbom.cdx.json
+          output-file: out/meta/sbom.cdx.json
           upload-artifact: false
 
       - name: Write metadata, manifest & SHA-256 checksums
@@ -334,7 +339,7 @@ jobs:
           PORTABLE=true
           if [ "${{ matrix.platform }}" = "windows" ] && [ "${{ inputs.build_type }}" = "debug" ]; then
             PORTABLE=false
-            NOTE="NOT PORTABLE DEBUG BUILD: Requires MSVC Debug CRT (MSVCP140D.dll) from Visual Studio. Use build_type=release for portable exe + installer."
+            NOTE="NOT PORTABLE DEBUG BUILD: Requires MSVC Debug CRT (MSVCP140D.dll / VCRUNTIME140D.dll / VCRUNTIME140_1D.dll / ucrtbased.dll) from Visual Studio. Use build_type=release for portable exe + installer."
           elif [ "${{ matrix.platform }}" = "ios" ]; then
             PORTABLE=false
             NOTE="UNSIGNED CI BUILD: NOT directly installable on stock iOS devices without Apple Developer signing."
@@ -345,7 +350,7 @@ jobs:
           else
             NOTE="Portable checksum-verified CI build; no OS code-signing gate required for this artifact type."
           fi
-          cat > out/metadata.json <<EOF
+          cat > out/meta/metadata.json <<EOF
           {
             "version": "0.1.0",
             "commit": "${GITHUB_SHA}",
@@ -359,17 +364,36 @@ jobs:
             "installability_note": "${NOTE}"
           }
           EOF
-          find out/payload -type f | sort > out/manifest.txt
-          find out -type f ! -name 'SHA256SUMS.txt' | sort | xargs sha256sum > out/SHA256SUMS.txt
+          find out/app -type f | sort > out/meta/manifest.txt
+          find out/app out/meta -type f ! -name 'SHA256SUMS.txt' | sort | xargs sha256sum > out/meta/SHA256SUMS.txt
           echo "### ${{ matrix.platform }} / ${{ matrix.arch }} (${{ inputs.build_type }})" >> "$GITHUB_STEP_SUMMARY"
-          echo "- **Artifact**: \`${ARTIFACT_NAME}\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **App Artifact**: \`${ARTIFACT_NAME}\` (flat root — extract and launch directly)" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **Metadata/Logs/SBOM Artifact**: \`${META_ARTIFACT_NAME}\`" >> "$GITHUB_STEP_SUMMARY"
           echo "- **Portable**: \`${PORTABLE}\` · **Signed**: \`false\` — ${NOTE}" >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Upload separate platform artifact
+      - name: Upload flat app artifact
         if: ${{ inputs.upload_artifacts }}
         uses: actions/upload-artifact@v4
         with:
           name: ${{ env.ARTIFACT_NAME }}
-          path: out/
+          path: out/app/
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload Windows setup installer artifact
+        if: ${{ inputs.upload_artifacts && env.HAS_WINDOWS_SETUP == 'true' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.SETUP_ARTIFACT_NAME }}
+          path: out/setup/
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload build metadata, logs, checksums & SBOM artifact
+        if: ${{ inputs.upload_artifacts }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.META_ARTIFACT_NAME }}
+          path: out/meta/
           if-no-files-found: error
           retention-days: 14
