@@ -3,6 +3,7 @@ name = "nexus-events"
 version.workspace = true
 edition.workspace = true
 publish.workspace = true
+license.workspace = true
 description = "NEXUS Layer 0 typed domain events and event-bus trait (wasm32-clean)."
 
 [dependencies]

@@ -3,6 +3,7 @@ name = "nexus-domain"
 version.workspace = true
 edition.workspace = true
 publish.workspace = true
+license.workspace = true
 description = "NEXUS Layer 0 pure domain entities and value objects (wasm32-clean)."
 
 [dependencies]

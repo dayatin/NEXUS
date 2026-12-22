@@ -414,3 +414,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 #### Validated
 - **P9.2 / S1** marked `validated` (commit `147d9d2`), closing all executable local Stages 0–9 foundations (`v0.1.0` pre-release; **NOT** tagged, signed, or `released`). `P1.3/S2`, `P9.2/S2`, `OQ-07`, and `ENV-01..05` remain honestly open/blocked awaiting user/external inputs.
+
+### Post-P9.2 — `OQ-07` License Resolution (2026-12-22)
+#### Added
+- `LICENSE`: Verbatim Apache License, Version 2.0 (recommended open-core license allowing future optional commercial/paid extensions outside this workspace).
+#### Changed
+- Root `Cargo.toml` (`[workspace.package] license = "Apache-2.0"`), all 20 `crates/nexus-*/Cargo.toml` (`license.workspace = true`), `README.md`, and `TODO.md` (`ENV-06`/`OQ-07` resolved).
+#### Verified
+- `cargo deny check`: **`advisories ok, bans ok, licenses ok, sources ok` (`DENY_EXIT=0`)**.

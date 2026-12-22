@@ -3,6 +3,7 @@ name = "nexus-documents"
 version.workspace = true
 edition.workspace = true
 publish.workspace = true
+license.workspace = true
 description = "NEXUS Layer 3 foundation scaffold: Document extraction, PDF structure/tables, and OCR orchestration boundaries."
 
 [dependencies]

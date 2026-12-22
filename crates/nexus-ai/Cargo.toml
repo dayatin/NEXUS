@@ -3,6 +3,7 @@ name = "nexus-ai"
 version.workspace = true
 edition.workspace = true
 publish.workspace = true
+license.workspace = true
 description = "NEXUS Layer 4 foundation scaffold: Provider-neutral AI traits, model registry, RAG citations, and prompt-injection firewall."
 
 [dependencies]

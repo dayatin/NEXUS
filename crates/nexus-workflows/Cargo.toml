@@ -3,6 +3,7 @@ name = "nexus-workflows"
 version.workspace = true
 edition.workspace = true
 publish.workspace = true
+license.workspace = true
 description = "NEXUS Layer 4 foundation scaffold: Event triggers, conditions, dry-run previews, approval gates, and audit log."
 
 [dependencies]

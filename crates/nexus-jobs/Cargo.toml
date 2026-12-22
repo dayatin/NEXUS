@@ -3,6 +3,7 @@ name = "nexus-jobs"
 version.workspace = true
 edition.workspace = true
 publish.workspace = true
+license.workspace = true
 description = "NEXUS Layer 1 foundation scaffold: Bounded async job scheduler and adaptive resource throttling boundaries."
 
 [dependencies]

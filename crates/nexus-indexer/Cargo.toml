@@ -3,6 +3,7 @@ name = "nexus-indexer"
 version.workspace = true
 edition.workspace = true
 publish.workspace = true
+license.workspace = true
 description = "NEXUS Layer 2 foundation scaffold: Incremental scan, drive remount reconciliation, and search outbox producer."
 
 [dependencies]

@@ -3,6 +3,7 @@ name = "nexus-storage"
 version.workspace = true
 edition.workspace = true
 publish.workspace = true
+license.workspace = true
 description = "NEXUS Layer 1 canonical SQLite WAL storage, migrations, and search outbox."
 
 [dependencies]

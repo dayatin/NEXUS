@@ -3,6 +3,7 @@ name = "nexus-search"
 version.workspace = true
 edition.workspace = true
 publish.workspace = true
+license.workspace = true
 description = "NEXUS Layer 3 rebuildable Tantivy secondary search engine & outbox consumer."
 
 [dependencies]

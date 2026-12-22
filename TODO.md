@@ -109,5 +109,5 @@ Status labels: `planned` · `in progress` · `blocked` · `implemented` · `test
 - [ ] **ENV-03** (`planned` before P0.2/P2.2): Install Android `cmdline-tools` (Flutter doctor currently flags Android toolchain missing; `adb` is present).
 - [ ] **ENV-04** (`planned` before P1.3): Install GitHub CLI (`gh`) or confirm web/git-only GitHub management.
 - [ ] **ENV-05** (`planned` before P4.1/P4.2): Install/provision `ffmpeg`, `tesseract`, `cmake`, `ninja` (or adopt bundled/pure-Rust alternatives decided in P0.2).
-- [ ] **ENV-06** (`planned` for P1.1): Initialize local Git repository (`git init`) and confirm repository license (`OQ-07`).
+- [x] **ENV-06** (`validated`): Local Git repository initialized (`git init`), Apache-2.0 `LICENSE` added, and all 20 crates inherit `license.workspace = true` (`OQ-07` resolved; `cargo deny check` exits `0`).
 - [ ] **ENV-07** (`planned` for P1.2): Verify exact supported Antigravity custom agent/workflow formats (`OQ-09`).

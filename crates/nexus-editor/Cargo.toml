@@ -3,6 +3,7 @@ name = "nexus-editor"
 version.workspace = true
 edition.workspace = true
 publish.workspace = true
+license.workspace = true
 description = "NEXUS Layer 4 foundation scaffold: Edit sessions, undo/redo, autosave, recovery, and format-specific editing adapters."
 
 [dependencies]

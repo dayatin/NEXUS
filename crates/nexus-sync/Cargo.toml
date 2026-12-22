@@ -3,6 +3,7 @@ name = "nexus-sync"
 version.workspace = true
 edition.workspace = true
 publish.workspace = true
+license.workspace = true
 description = "NEXUS Layer 4 foundation scaffold: Client-side E2E encrypted sync, selective sync, revocation, and binary conflict copies."
 
 [dependencies]

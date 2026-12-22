@@ -21,4 +21,4 @@ Privacy-first, local-first file intelligence platform preserving original filesy
 - `.agents/skills/` — 20 reusable engineering & workflow runbook skills
 
 ## License
-Pending user decision (`OQ-07`). No `LICENSE` file has been added yet.
+Core NEXUS workspace is licensed under the **[Apache License, Version 2.0](./LICENSE)** (`SPDX: Apache-2.0`, resolving `OQ-07`). Optional future paid/enterprise add-ons or hosted services may be licensed separately outside this open-source workspace.
