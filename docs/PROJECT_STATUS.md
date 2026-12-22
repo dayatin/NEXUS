@@ -10,7 +10,7 @@
 | Stage | Name | Status | Progress / Key Note |
 |---|---|---|---|
 | **0** | Audit and Gap Analysis | `VALIDATED` | `P0.1` **`6/6`** · `P0.2` **`9/9`** · `P0.3` **`6/6`** — **CLOSED** |
-| **1** | Engineering Foundation | `IN_PROGRESS` | `P1.1` **`VALIDATED` (2/2)** · `P1.2`: `S1-P1.2-01` `IMPLEMENTED` *(awaiting approval)* |
+| **1** | Engineering Foundation | `IN_PROGRESS` | `P1.1` **`VALIDATED` (2/2)** · `P1.2`: `S1-P1.2-01` `VALIDATED`, `S1-P1.2-02` `IMPLEMENTED` *(awaiting approval to close `P1.2`)* |
 | **2** | Rust–Flutter Integration | `BLOCKED` | Critical gaps `BUG-001`, `BUG-002`, `BUG-004`, `DEBT-007` |
 | **3** | Filesystem and Storage | `NOT_STARTED` | Core libs exist; needs `BUG-007`, `BUG-008`, `BUG-010` + UI |
 | **4** | Search and Content Intelligence | `NOT_STARTED` | Tantivy real (`BUG-008/009`); native PDF/Office/OCR/media missing (`BUG-003`) |

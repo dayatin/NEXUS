@@ -683,3 +683,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Updated `ROADMAP.md`, `TODO.md`, and `docs/PROJECT_STATUS.md` (`S1-P1.2-01` `IMPLEMENTED`, awaiting approval; `S1-P1.2-02` `READY`).
 #### Validated
 - **`S1-P1.2-01`** marked `VALIDATED` with explicit user approval.
+
+### Recovery Roadmap v2 — Stage 1 / `S1-P1.2-02` (2026-12-22)
+#### Changed
+- `.agents/skills/nexus-wf-release/SKILL.md`: Updated `Stage 9` → `Stage 11`, added master register updates, and aligned post-release status label (`DEBT-011` resolved).
+- `.agents/skills/nexus-wf-subphase-implement/SKILL.md`: Aligned status enum to `IMPLEMENTED` and referenced the 6 permanent master registers.
+- Updated `ROADMAP.md`, `TODO.md`, and `docs/PROJECT_STATUS.md` (`S1-P1.2-02` `IMPLEMENTED`, awaiting approval to close `P1.2`; `S1-P1.3-01` `READY`).
+#### Validated
+- **`S1-P1.2-02`** marked `VALIDATED` and **Phase `P1.2` (`2/2`) closed** with explicit user approval.
