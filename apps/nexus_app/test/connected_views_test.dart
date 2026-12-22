@@ -203,6 +203,19 @@ class _FakeLinkedRepository implements NexusEngineRepository {
     _maybeFailOnce();
     return syncStatus;
   }
+
+  RagAnswerDto? ragAnswer;
+
+  @override
+  Future<RagAnswerDto> askRag(String question) async {
+    _maybeFailOnce();
+    if (ragAnswer != null) return ragAnswer!;
+    throw const NexusError(
+      code: NexusErrorCode.modelUnavailable,
+      message: 'No local LLM model installed.',
+      retryable: false,
+    );
+  }
 }
 
 Future<void> _navigateTo(WidgetTester tester, NexusDestination dest) async {
@@ -688,5 +701,51 @@ void main() {
     await tester.pumpAndSettle();
     expect(repo.fileOpsLog.contains('move:sub/a.txt->a.txt'), isTrue);
     expect(repo.fileOpsLog.contains('move:sub/b.txt->b.txt'), isTrue);
+  });
+
+  testWidgets('AI Workspace shows honest unavailable, citations, and injection warning',
+      (tester) async {
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final repo = _FakeLinkedRepository();
+    await tester.pumpWidget(
+      NexusApp(
+        repository: repo,
+        themeController: ThemeController(ThemeMode.light),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await _navigateTo(tester, NexusDestination.aiWorkspace);
+    expect(find.text('Cloud AI: default OFF'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), 'Summarize notes');
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Ask'));
+    await tester.pumpAndSettle();
+    expect(find.text('model_unavailable'), findsOneWidget);
+
+    repo.ragAnswer = const RagAnswerDto(
+      answer: 'Summary grounded in source [1].',
+      modelId: 'qwen2.5:1.5b',
+      outboundNetworkUsed: false,
+      citations: [
+        RagCitationDto(
+          fileId: 12,
+          displayName: 'notes.md',
+          spanSummary: 'lines 1-4',
+          verified: true,
+        ),
+      ],
+      injectionWarnings: ['Detected instruction override phrase in untrusted file.'],
+    );
+    await tester.tap(find.text('Retry'));
+    await tester.pumpAndSettle();
+    expect(find.text('Untrusted content warning (FR-AI-07)'), findsOneWidget);
+    expect(find.text('Zero network egress'), findsOneWidget);
+    expect(find.text('Summary grounded in source [1].'), findsOneWidget);
+    expect(find.text('notes.md'), findsOneWidget);
   });
 }

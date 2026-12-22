@@ -26,6 +26,7 @@ abstract interface class NexusEngineRepository {
     int limit = 50,
   });
   Future<SyncStatusDto> getSyncStatus();
+  Future<RagAnswerDto> askRag(String question);
 }
 
 /// Honest pre-link repository used before `flutter_rust_bridge` 2.13.0 native linking (`S2-P2.1-02`).
@@ -107,5 +108,12 @@ class UnlinkedEngineRepository implements NexusEngineRepository {
         configured: false,
         connected: false,
         statusMessage: 'Rust engine not linked; self-hosted E2E sync relay not configured.',
+      );
+
+  @override
+  Future<RagAnswerDto> askRag(String question) async => throw const NexusError(
+        code: NexusErrorCode.modelUnavailable,
+        message: 'Local AI model not linked in this build. Cloud AI stays OFF by default.',
+        retryable: false,
       );
 }

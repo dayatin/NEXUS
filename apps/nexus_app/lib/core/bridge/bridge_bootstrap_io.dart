@@ -118,6 +118,14 @@ class RustBridgeEngineRepository implements NexusEngineRepository {
   @override
   Future<SyncStatusDto> getSyncStatus() =>
       _guard(() async => decodeSyncStatusJson(await frb.syncStatusJson()));
+
+  @override
+  Future<RagAnswerDto> askRag(String question) async => throw const NexusError(
+        code: NexusErrorCode.modelUnavailable,
+        message:
+            'No local LLM runtime installed or active cloud consent grant configured (ENV-05 / DEBT-018).',
+        retryable: false,
+      );
 }
 
 /// Initializes the native Rust bridge library if bundled; otherwise falls back honestly

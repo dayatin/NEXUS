@@ -82,6 +82,21 @@ pub struct AuditEntry {
     pub created_at_ms: i64,
 }
 
+/// Persistent default-OFF opt-in consent grant record (`consent_grants`, `DEBT-018`).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ConsentGrantRecord {
+    /// Unique grant identifier.
+    pub id: String,
+    /// Normalized lowercase provider identifier.
+    pub provider: String,
+    /// Scope string (`cloud_inference`, `cloud_embedding`, `cloud_ocr`, `cloud_transcription`).
+    pub scope: String,
+    /// Creation timestamp (Unix ms).
+    pub granted_at_ms: i64,
+    /// Revocation timestamp (`None` means active).
+    pub revoked_at_ms: Option<i64>,
+}
+
 fn root_avail_to_db(a: Availability) -> &'static str {
     match a {
         Availability::Online => "online",
@@ -593,6 +608,105 @@ impl NexusStore {
             )
             .map_err(map_sqlite_err)?;
         Ok(())
+    }
+
+    /// Persist an explicit active consent grant for `(provider, scope)` (`DEBT-018`).
+    pub fn grant_consent(
+        &mut self,
+        id: &str,
+        provider: &str,
+        scope: &str,
+        granted_at_ms: i64,
+    ) -> NexusResult<ConsentGrantRecord> {
+        let norm_provider = provider.trim().to_ascii_lowercase();
+        let norm_scope = scope.trim().to_ascii_lowercase();
+        if id.trim().is_empty() || norm_provider.is_empty() || norm_scope.is_empty() {
+            return Err(NexusError::new(
+                NexusErrorCode::InvalidArgument,
+                "consent id, provider, and scope must be non-empty",
+                false,
+            ));
+        }
+        self.conn
+            .execute(
+                "INSERT INTO consent_grants (id, provider, scope, granted_at_ms, revoked_at_ms)
+                 VALUES (?1, ?2, ?3, ?4, NULL)
+                 ON CONFLICT(id) DO UPDATE SET
+                    provider = excluded.provider,
+                    scope = excluded.scope,
+                    granted_at_ms = excluded.granted_at_ms,
+                    revoked_at_ms = NULL",
+                params![id.trim(), &norm_provider, &norm_scope, granted_at_ms],
+            )
+            .map_err(map_sqlite_err)?;
+        Ok(ConsentGrantRecord {
+            id: id.trim().to_owned(),
+            provider: norm_provider,
+            scope: norm_scope,
+            granted_at_ms,
+            revoked_at_ms: None,
+        })
+    }
+
+    /// Revoke all active consent grants matching `(provider, scope)` (`DEBT-018`).
+    pub fn revoke_consent(
+        &mut self,
+        provider: &str,
+        scope: &str,
+        revoked_at_ms: i64,
+    ) -> NexusResult<usize> {
+        let norm_provider = provider.trim().to_ascii_lowercase();
+        let norm_scope = scope.trim().to_ascii_lowercase();
+        let updated = self
+            .conn
+            .execute(
+                "UPDATE consent_grants SET revoked_at_ms = ?1
+                 WHERE provider = ?2 AND scope = ?3 AND revoked_at_ms IS NULL",
+                params![revoked_at_ms, &norm_provider, &norm_scope],
+            )
+            .map_err(map_sqlite_err)?;
+        Ok(updated)
+    }
+
+    /// Return `true` only when a non-revoked grant exists in SQLite for `(provider, scope)`.
+    pub fn is_consent_granted(&self, provider: &str, scope: &str) -> NexusResult<bool> {
+        let norm_provider = provider.trim().to_ascii_lowercase();
+        let norm_scope = scope.trim().to_ascii_lowercase();
+        let found: Option<i64> = self
+            .conn
+            .query_row(
+                "SELECT 1 FROM consent_grants
+                 WHERE provider = ?1 AND scope = ?2 AND revoked_at_ms IS NULL
+                 LIMIT 1",
+                params![&norm_provider, &norm_scope],
+                |r| r.get(0),
+            )
+            .optional()
+            .map_err(map_sqlite_err)?;
+        Ok(found.is_some())
+    }
+
+    /// List persisted consent grants ordered newest first.
+    pub fn list_consent_grants(&self) -> NexusResult<Vec<ConsentGrantRecord>> {
+        let mut stmt = self
+            .conn
+            .prepare(
+                "SELECT id, provider, scope, granted_at_ms, revoked_at_ms
+                 FROM consent_grants ORDER BY granted_at_ms DESC, id ASC",
+            )
+            .map_err(map_sqlite_err)?;
+        let rows = stmt
+            .query_map([], |r| {
+                Ok(ConsentGrantRecord {
+                    id: r.get(0)?,
+                    provider: r.get(1)?,
+                    scope: r.get(2)?,
+                    granted_at_ms: r.get(3)?,
+                    revoked_at_ms: r.get(4)?,
+                })
+            })
+            .map_err(map_sqlite_err)?;
+        rows.collect::<Result<Vec<_>, _>>().map_err(map_sqlite_err)
     }
 
     /// Return groups of active `file_id`s sharing an identical content hash (`FR-FM-05`).

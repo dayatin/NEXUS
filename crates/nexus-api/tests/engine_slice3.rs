@@ -201,5 +201,25 @@ fn engine_slice3_classify_storage_editors_formats_and_honest_ai_sync() {
     assert_eq!(text_only.len(), 2);
     assert_eq!(text_only[0].file_id, md_id);
 
+    // Persistent SQLite consent_grants lifecycle (`DEBT-018`, S5-P5.2-02)
+    let db_path = base.join("consent_persist.sqlite");
+    {
+        let mut s = EngineSession::open(&db_path).expect("open disk db");
+        assert!(!s.is_consent_granted("openai", "cloud_inference").unwrap());
+        s.grant_consent("g1", "OpenAI", "cloud_inference")
+            .expect("grant");
+        assert!(s.is_consent_granted("openai", "cloud_inference").unwrap());
+    }
+    {
+        let mut s2 = EngineSession::open(&db_path).expect("reopen disk db");
+        assert!(s2.is_consent_granted("openai", "cloud_inference").unwrap());
+        assert_eq!(s2.list_consent_grants().unwrap().len(), 1);
+        assert_eq!(s2.revoke_consent("openai", "cloud_inference").unwrap(), 1);
+        assert!(!s2.is_consent_granted("openai", "cloud_inference").unwrap());
+        let audit = s2.list_audit_log(10).unwrap();
+        assert!(audit.iter().any(|a| a.action == "consent_granted"));
+        assert!(audit.iter().any(|a| a.action == "consent_revoked"));
+    }
+
     let _ = fs::remove_dir_all(&base);
 }

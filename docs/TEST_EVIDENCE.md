@@ -85,3 +85,9 @@
 | `TEST-RS-FMT-S5P5201` | `S5-P5.2-01` | `cargo fmt --all -- --check` | Pass | `0` | — | 2026-12-22 | Clean formatting |
 | `TEST-RS-CLIPPY-S5P5201` | `S5-P5.2-01` | `cargo clippy -p nexus-ai --all-targets -- -D warnings` | Pass | `0` | `0.73s` | 2026-12-22 | Zero warnings |
 | `TEST-RS-TEST-S5P5201` | `S5-P5.2-01` | `cargo test -p nexus-ai` | **`12/12` passed** | `0` | `2.17s` build + `0.22s` run | 2026-12-22 | Loopback LLM XML isolation, unreachable `ModelUnavailable`, throttled lightest-model routing + AI evals |
+| `TEST-RS-FMT-S5P5202` | `S5-P5.2-02` | `cargo fmt --all -- --check` | Pass | `0` | — | 2026-12-22 | Clean formatting |
+| `TEST-RS-CLIPPY-S5P5202` | `S5-P5.2-02` | `cargo clippy -p nexus-storage -p nexus-api --all-targets -- -D warnings` | Pass | `0` | `5.08s` | 2026-12-22 | Zero warnings |
+| `TEST-RS-TEST-S5P5202` | `S5-P5.2-02` | `cargo test -p nexus-storage -p nexus-api` | **`12/12` passed** (`6` storage + `6` api) | `0` | `15.28s` build + `0.89s` run | 2026-12-22 | Persistent SQLite `consent_grants` grant/reopen/revoke + audit trail |
+| `TEST-FL-ANALYZE-S5P5202` | `S5-P5.2-02` | `flutter analyze` | **`No issues found!`** | `0` | `7.3s` | 2026-12-22 | Includes `NexusAiWorkspaceView` & RAG DTOs |
+| `TEST-FL-TEST-S5P5202` | `S5-P5.2-02` | `flutter test` | **`26/26` passed** | `0` | `~22s` | 2026-12-22 | Verified AI Workspace unavailable fallback, citations, zero-egress badge & injection warning banner |
+| `TEST-FL-WEB-S5P5202` | `S5-P5.2-02` | `flutter build web --release` | **Built `build\web`** (Wasm dry run OK) | `0` | `47.4s` | 2026-12-22 | Zero `dart:ffi` contamination |

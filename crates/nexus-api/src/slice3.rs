@@ -602,3 +602,82 @@ impl EngineSession {
             .collect())
     }
 }
+
+/// Serializable persisted opt-in consent grant (`DEBT-018`).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ConsentGrantDto {
+    /// Unique grant identifier.
+    pub id: String,
+    /// Normalized lowercase provider ID.
+    pub provider: String,
+    /// Scope string (`cloud_inference`, `cloud_embedding`, etc.).
+    pub scope: String,
+    /// Grant creation timestamp (Unix ms).
+    pub granted_at_ms: i64,
+    /// Optional revocation timestamp (`None` = active).
+    pub revoked_at_ms: Option<i64>,
+}
+
+impl EngineSession {
+    /// Persist an explicit opt-in consent grant to canonical SQLite `consent_grants` (`DEBT-018`).
+    pub fn grant_consent(
+        &mut self,
+        id: &str,
+        provider: &str,
+        scope: &str,
+    ) -> NexusResult<ConsentGrantDto> {
+        let now = now_ms();
+        let rec = self.store.grant_consent(id, provider, scope, now)?;
+        self.store.append_audit(
+            "user",
+            "consent_granted",
+            Some(&format!("{}:{}", rec.provider, rec.scope)),
+            "ok",
+            None,
+            now,
+        )?;
+        Ok(ConsentGrantDto {
+            id: rec.id,
+            provider: rec.provider,
+            scope: rec.scope,
+            granted_at_ms: rec.granted_at_ms,
+            revoked_at_ms: rec.revoked_at_ms,
+        })
+    }
+
+    /// Immediately revoke active consent grants for `(provider, scope)` in SQLite.
+    pub fn revoke_consent(&mut self, provider: &str, scope: &str) -> NexusResult<usize> {
+        let now = now_ms();
+        let count = self.store.revoke_consent(provider, scope, now)?;
+        self.store.append_audit(
+            "user",
+            "consent_revoked",
+            Some(&format!("{provider}:{scope}")),
+            "ok",
+            Some(&format!("{{\"count\":{count}}}")),
+            now,
+        )?;
+        Ok(count)
+    }
+
+    /// Check whether an active, non-revoked consent grant exists in SQLite (`default OFF`).
+    pub fn is_consent_granted(&self, provider: &str, scope: &str) -> NexusResult<bool> {
+        self.store.is_consent_granted(provider, scope)
+    }
+
+    /// List all persisted consent grants (active and revoked).
+    pub fn list_consent_grants(&self) -> NexusResult<Vec<ConsentGrantDto>> {
+        Ok(self
+            .store
+            .list_consent_grants()?
+            .into_iter()
+            .map(|r| ConsentGrantDto {
+                id: r.id,
+                provider: r.provider,
+                scope: r.scope,
+                granted_at_ms: r.granted_at_ms,
+                revoked_at_ms: r.revoked_at_ms,
+            })
+            .collect())
+    }
+}

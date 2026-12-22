@@ -395,6 +395,36 @@ class FileOpDto {
       };
 }
 
+class RagCitationDto {
+  const RagCitationDto({
+    required this.fileId,
+    required this.displayName,
+    required this.spanSummary,
+    required this.verified,
+  });
+
+  final int fileId;
+  final String displayName;
+  final String spanSummary;
+  final bool verified;
+}
+
+class RagAnswerDto {
+  const RagAnswerDto({
+    required this.answer,
+    required this.modelId,
+    required this.outboundNetworkUsed,
+    this.citations = const [],
+    this.injectionWarnings = const [],
+  });
+
+  final String answer;
+  final String modelId;
+  final bool outboundNetworkUsed;
+  final List<RagCitationDto> citations;
+  final List<String> injectionWarnings;
+}
+
 class SyncStatusDto {
   const SyncStatusDto({
     required this.configured,

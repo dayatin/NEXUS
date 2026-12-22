@@ -16,8 +16,8 @@ pub use slice2::{
     SearchRequestDto, TextPreviewDto,
 };
 pub use slice3::{
-    CleanupRecDto, EditSessionDto, ExtensionUsageDto, FormatSupportDto, HybridHitDto,
-    RelatedFileDto, RootUsageDto, StorageSummaryDto, SyncStatusDto, TagSuggestionDto,
+    CleanupRecDto, ConsentGrantDto, EditSessionDto, ExtensionUsageDto, FormatSupportDto,
+    HybridHitDto, RelatedFileDto, RootUsageDto, StorageSummaryDto, SyncStatusDto, TagSuggestionDto,
 };
 
 use nexus_kernel::API_VERSION;

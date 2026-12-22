@@ -972,3 +972,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Updated `ROADMAP.md`, `TODO.md`, `docs/PROJECT_STATUS.md`, and `docs/TEST_EVIDENCE.md`.
 #### Validated
 - **`S5-P5.2-01`** marked `VALIDATED` with explicit user approval (`cargo fmt --check`, `clippy -D warnings`, `cargo test -p nexus-ai` `12/12`).
+
+### Recovery Roadmap v2 — Stage 5 / `S5-P5.2-02` (2026-12-22)
+#### Resolved (`DEBT-018`) / Added
+- `crates/nexus-storage/src/repo.rs`: Added `ConsentGrantRecord`, `grant_consent()`, `revoke_consent()`, `is_consent_granted()`, and `list_consent_grants()` persisting default-OFF consent grants inside canonical SQLite `consent_grants` (zero schema change).
+- `crates/nexus-api/src/slice3.rs`, `lib.rs` & `tests/engine_slice3.rs`: Added `ConsentGrantDto` + audited `grant_consent`/`revoke_consent`/`is_consent_granted`/`list_consent_grants` endpoints with reopen persistence verification.
+- `apps/nexus_app/lib/core/contracts/nexus_service_dtos.dart`, `nexus_repository.dart`, `bridge_bootstrap_io.dart`: Added `RagCitationDto`, `RagAnswerDto`, and `askRag()` (honest `modelUnavailable` when unlinked or no model runtime is provisioned).
+- `apps/nexus_app/lib/features/views/connected_views.dart`, `nexus_view_body.dart` & `test/connected_views_test.dart`: Wired honest `NexusAiWorkspaceView` (offline/default-OFF badges, citation verification cards, `FR-AI-07` untrusted-content warning banner, honest unavailable error retry).
+- Updated `ROADMAP.md`, `TODO.md`, `docs/PROJECT_STATUS.md`, and `docs/TEST_EVIDENCE.md`.
+#### Validated
+- **`S5-P5.2-02`** marked `VALIDATED` and **Phase `P5.2` (`2/2`) closed** with explicit user approval (`cargo fmt --check`, `clippy -D warnings`, `cargo test -p nexus-storage -p nexus-api` `12/12`, `flutter analyze` 0, `flutter test` `26/26`, `flutter build web --release` exit `0`).

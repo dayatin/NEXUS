@@ -1882,3 +1882,213 @@ class _DestinationPromptDialogState extends State<_DestinationPromptDialog> {
     );
   }
 }
+
+/// Honest local-first RAG & citation-verified AI Workspace view (`S5-P5.2-02`).
+class NexusAiWorkspaceView extends StatefulWidget {
+  const NexusAiWorkspaceView({super.key, required this.repository});
+
+  final NexusEngineRepository repository;
+
+  @override
+  State<NexusAiWorkspaceView> createState() => _NexusAiWorkspaceViewState();
+}
+
+class _NexusAiWorkspaceViewState extends State<NexusAiWorkspaceView> {
+  final TextEditingController _promptController = TextEditingController();
+  bool _loading = false;
+  RagAnswerDto? _answer;
+  Object? _error;
+
+  @override
+  void dispose() {
+    _promptController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    final q = _promptController.text.trim();
+    if (q.isEmpty || _loading) return;
+    setState(() {
+      _loading = true;
+      _error = null;
+      _answer = null;
+    });
+    try {
+      final ans = await widget.repository.askRag(q);
+      if (!mounted) return;
+      setState(() {
+        _answer = ans;
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = e;
+        _loading = false;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!widget.repository.isEngineLinked) {
+      return _unlinkedCard(
+        icon: Icons.auto_awesome_outlined,
+        title: 'AI Workspace',
+        description:
+            'Local-first RAG Q&A with verifiable citations requires a linked Rust engine and local model (or explicit consent_grants opt-in).',
+      );
+    }
+
+    final scheme = Theme.of(context).colorScheme;
+    final semantic = Theme.of(context).extension<NexusSemanticColors>()!;
+    return ListView(
+      padding: const EdgeInsets.all(NexusTokens.spaceLg),
+      children: [
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            NexusStatusPill(
+              icon: Icons.shield_outlined,
+              label: 'Offline local-first',
+              color: semantic.privacy,
+            ),
+            NexusStatusPill(
+              icon: Icons.cloud_off_outlined,
+              label: 'Cloud AI: default OFF',
+              color: semantic.offline,
+            ),
+          ],
+        ),
+        const SizedBox(height: NexusTokens.spaceMd),
+        Row(
+          children: [
+            Expanded(
+              child: TextField(
+                controller: _promptController,
+                textInputAction: TextInputAction.send,
+                onSubmitted: (_) => _submit(),
+                onChanged: (_) => setState(() {}),
+                decoration: const InputDecoration(
+                  prefixIcon: Icon(Icons.question_answer_outlined),
+                  labelText: 'Ask about your indexed files',
+                  hintText: 'Answers require verifiable file citations',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            FilledButton(
+              onPressed: _loading || _promptController.text.trim().isEmpty
+                  ? null
+                  : _submit,
+              child: const Text('Ask'),
+            ),
+          ],
+        ),
+        if (_loading) ...[
+          const SizedBox(height: 12),
+          const LinearProgressIndicator(),
+        ],
+        const SizedBox(height: NexusTokens.spaceMd),
+        if (_error != null)
+          _errorCard(
+            icon: Icons.psychology_alt_outlined,
+            title: 'AI answer unavailable',
+            error: _error!,
+            onRetry: _submit,
+          )
+        else if (_answer != null) ...[
+          if (_answer!.injectionWarnings.isNotEmpty)
+            Card(
+              color: scheme.errorContainer,
+              child: Padding(
+                padding: const EdgeInsets.all(NexusTokens.spaceMd),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Untrusted content warning (FR-AI-07)',
+                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                            color: scheme.onErrorContainer,
+                          ),
+                    ),
+                    const SizedBox(height: 4),
+                    for (final w in _answer!.injectionWarnings)
+                      Text(
+                        '• $w',
+                        style: TextStyle(color: scheme.onErrorContainer),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(NexusTokens.spaceLg),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    children: [
+                      NexusStatusPill(
+                        icon: Icons.memory_outlined,
+                        label: 'Model: ${_answer!.modelId}',
+                        color: scheme.primary,
+                      ),
+                      NexusStatusPill(
+                        icon: _answer!.outboundNetworkUsed
+                            ? Icons.cloud_upload_outlined
+                            : Icons.verified_user_outlined,
+                        label: _answer!.outboundNetworkUsed
+                            ? 'Cloud opt-in used'
+                            : 'Zero network egress',
+                        color: _answer!.outboundNetworkUsed
+                            ? semantic.warning
+                            : semantic.success,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  SelectableText(_answer!.answer),
+                ],
+              ),
+            ),
+          ),
+          if (_answer!.citations.isNotEmpty) ...[
+            const SizedBox(height: NexusTokens.spaceMd),
+            Text(
+              'Verified Citations',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            const SizedBox(height: 8),
+            for (final c in _answer!.citations)
+              Card(
+                margin: const EdgeInsets.only(bottom: 8),
+                child: ListTile(
+                  leading: Icon(
+                    c.verified
+                        ? Icons.verified_outlined
+                        : Icons.warning_amber_outlined,
+                    color: c.verified ? semantic.success : semantic.warning,
+                  ),
+                  title: Text(c.displayName),
+                  subtitle: Text('#${c.fileId} · ${c.spanSummary}'),
+                ),
+              ),
+          ],
+        ] else
+          const NexusEmptyState(
+            kind: NexusStateKind.empty,
+            icon: Icons.auto_awesome_outlined,
+            title: 'Ask grounded questions',
+            description:
+                'Untrusted file excerpts are isolated in XML delimiters and every claim must cite a real source span.',
+          ),
+      ],
+    );
+  }
+}
