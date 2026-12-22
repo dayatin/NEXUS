@@ -12,7 +12,7 @@
 | **0** | Audit and Gap Analysis | `VALIDATED` | `P0.1` **`6/6`** · `P0.2` **`9/9`** · `P0.3` **`6/6`** — **CLOSED** |
 | **1** | Engineering Foundation | `VALIDATED` | `P1.1` **`2/2`** · `P1.2` **`2/2`** · `P1.3` **`2/2`** — **CLOSED** *(live GH UI check pending `ENV-04`)* |
 | **2** | Rust–Flutter Integration | `VALIDATED` | `P2.1` **`3/3`** · `P2.2` **`3/3`** · `P2.3` **`2/2`** — **CLOSED** *(native DLL link awaits `DEBT-007` `cdylib`)* |
-| **3** | Filesystem and Storage | `IN_PROGRESS` | `S3-P3.1-01` `IN_PROGRESS` *(volume detection, root registration & permission flows)* |
+| **3** | Filesystem and Storage | `IN_PROGRESS` | `S3-P3.1-01` **`VALIDATED`** · `S3-P3.1-02` `IN_PROGRESS` *(recursive scan, symlink/loop & path safety)* |
 | **4** | Search and Content Intelligence | `NOT_STARTED` | Tantivy real (`BUG-008/009`); native PDF/Office/OCR/media missing (`BUG-003`) |
 | **5** | Semantic Search and AI | `NOT_STARTED` | `NXV1`/RRF/firewall real; LLM/embedder missing (`OQ-08`), `DEBT-018` |
 | **6** | Editing | `NOT_STARTED` | UTF-8 `txt`/`md`/`csv`/`tsv` real; binary/media editors unavailable + no UI |

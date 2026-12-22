@@ -5,7 +5,10 @@ use crate::{ContractInfo, get_contract_info};
 use nexus_domain::{Availability, FileRef, JobStatus};
 use nexus_editor::EditSession;
 use nexus_filesystem::path_guard::resolve_within_root;
-use nexus_filesystem::{safe_copy, safe_move, safe_rename};
+use nexus_filesystem::{
+    check_root_availability, discover_volumes, probe_root_permissions as probe_fs_permissions,
+    safe_copy, safe_move, safe_rename,
+};
 use nexus_indexer::{IndexOptions, index_storage_root};
 use nexus_jobs::{DiagnosticsSnapshot, JobScheduler};
 use nexus_kernel::{CancelToken, FileId, NexusError, NexusErrorCode, NexusResult, RootId};
@@ -37,6 +40,42 @@ impl Default for PageRequest {
             offset: 0,
         }
     }
+}
+
+/// Serializable detected local volume descriptor (`S3-P3.1-01`).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct VolumeDto {
+    /// Stable normalized identifier (e.g., `win:C`, `posix:/`).
+    pub id: String,
+    /// Human-readable mount label.
+    pub label: String,
+    /// Local mount path string.
+    pub mount_path: String,
+    /// Coarse volume classification (`fixed`, `removable`, `network`, `unknown`).
+    pub kind: String,
+    /// Observed accessibility (`read_write`, `read_only`, `permission_denied`, `unavailable`).
+    pub access: String,
+    /// True when currently reachable and readable.
+    pub available: bool,
+    /// True only when mount evidence indicates a removable device.
+    pub is_removable: bool,
+}
+
+/// Serializable non-destructive root permission probe result (`S3-P3.1-01`).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RootPermissionDto {
+    /// Probed filesystem path string.
+    pub path: String,
+    /// True when the path exists.
+    pub exists: bool,
+    /// True when the path is a directory.
+    pub is_dir: bool,
+    /// True when directory enumeration succeeds.
+    pub readable: bool,
+    /// Best-effort indicator from OS metadata (`!readonly`); never writes probe files.
+    pub writable: bool,
+    /// Honest diagnostic or caveat explaining probe status.
+    pub reason: Option<String>,
 }
 
 /// Serializable storage root descriptor.
@@ -263,6 +302,70 @@ impl EngineSession {
             .collect())
     }
 
+    /// Enumerate visible local storage volumes/mounts using safe non-destructive OS probes (`S3-P3.1-01`).
+    pub fn list_volumes(&self) -> Vec<VolumeDto> {
+        discover_volumes()
+            .into_iter()
+            .map(|v| VolumeDto {
+                id: v.id,
+                label: v.label,
+                mount_path: v.mount_path.to_string_lossy().into_owned(),
+                kind: v.kind.as_str().to_owned(),
+                access: v.access.as_str().to_owned(),
+                available: v.available,
+                is_removable: v.is_removable,
+            })
+            .collect()
+    }
+
+    /// Non-destructively probe permissions for a candidate or registered root path (`S3-P3.1-01`).
+    pub fn probe_root_permissions(&self, path: &Path) -> RootPermissionDto {
+        let status = probe_fs_permissions(path);
+        RootPermissionDto {
+            path: path.to_string_lossy().into_owned(),
+            exists: status.exists,
+            is_dir: status.is_dir,
+            readable: status.readable,
+            writable: status.writable,
+            reason: status.reason,
+        }
+    }
+
+    /// Re-check all registered roots on disk and update `online`/`offline` availability (`S3-P3.1-01`).
+    ///
+    /// Preserves `volume_uuid`, `sync_enabled`, and `created_at_ms` without deleting user records.
+    pub fn refresh_root_availability(&mut self) -> NexusResult<Vec<RootDto>> {
+        let existing = self.store.list_roots()?;
+        let now = now_ms();
+        let mut updated = Vec::with_capacity(existing.len());
+        for mut rec in existing {
+            let (online, status) = check_root_availability(&rec.canonical_uri);
+            let (next_avail, outcome) = if online {
+                (Availability::Online, "online")
+            } else if status.reason.as_deref() == Some("permission_denied") {
+                (Availability::Revoked, "revoked")
+            } else if !status.exists {
+                (Availability::Missing, "missing")
+            } else {
+                (Availability::OfflineDrive, "offline_drive")
+            };
+            if rec.availability != next_avail {
+                rec.availability = next_avail;
+                self.store.upsert_root(&rec)?;
+                self.store.append_audit(
+                    "system",
+                    "root_availability_changed",
+                    Some(&rec.canonical_uri),
+                    outcome,
+                    None,
+                    now,
+                )?;
+            }
+            updated.push(RootDto::from(rec));
+        }
+        Ok(updated)
+    }
+
     /// Register a local directory as a canonical storage root (never moves/locks user files).
     pub fn add_root(&mut self, root_id: &str, label: &str, path: &Path) -> NexusResult<RootDto> {
         let id = root_id.trim();
@@ -274,10 +377,29 @@ impl EngineSession {
                 false,
             ));
         }
-        if !path.is_dir() {
+        let perm = probe_fs_permissions(path);
+        if !perm.exists {
             return Err(NexusError::new(
                 NexusErrorCode::NotFound,
                 format!("storage root directory does not exist: {}", path.display()),
+                false,
+            ));
+        }
+        if !perm.is_dir {
+            return Err(NexusError::new(
+                NexusErrorCode::NotFound,
+                format!("storage root path is not a directory: {}", path.display()),
+                false,
+            ));
+        }
+        if !perm.readable {
+            return Err(NexusError::new(
+                NexusErrorCode::PermissionDenied,
+                format!(
+                    "storage root directory is not readable ({}): {}",
+                    perm.reason.as_deref().unwrap_or("unknown"),
+                    path.display()
+                ),
                 false,
             ));
         }

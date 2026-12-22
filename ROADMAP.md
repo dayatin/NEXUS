@@ -60,8 +60,8 @@ Master recovery & production roadmap (**Stages 0–11**) plus preserved historic
 ### STAGE 3 — Filesystem and Storage
 | Phase | Subphase | Scope / Deliverable | Depends On | Owner | Status |
 |---|---|---|---|---|---|
-| P3.1 | `S3-P3.1-01` | Platform volume/drive detection, root registration & OS permission flows | Stage 2 | Filesystem + Platform | `IN_PROGRESS` *(Stage 3 opened with user approval)* |
-| P3.1 | `S3-P3.1-02` | Recursive scanning, removable drives, symlink/loop & inaccessible-path safety | `S3-P3.1-01` | Filesystem | `NOT_STARTED` |
+| P3.1 | `S3-P3.1-01` | Platform volume/drive detection, root registration & OS permission flows | Stage 2 | Filesystem + Platform | `VALIDATED` *(user approved; safe `std` `volumes.rs` + `nexus-api` helpers; `14/14` tests green)* |
+| P3.1 | `S3-P3.1-02` | Recursive scanning, removable drives, symlink/loop & inaccessible-path safety | `S3-P3.1-01` | Filesystem | `IN_PROGRESS` *(approved)* |
 | P3.2 | `S3-P3.2-01` | Stable file identity, incremental indexing & live OS watcher reconciliation (`notify`) | `S3-P3.1-02` | Filesystem + Search | `NOT_STARTED` |
 | P3.2 | `S3-P3.2-02` | Rename/move/delete/external-change handling & interrupted-scan recovery | `S3-P3.2-01` | Filesystem | `NOT_STARTED` |
 | P3.3 | `S3-P3.3-01` | Real directory navigation, listings, sorting, filtering, pagination & metadata inspector | `S3-P3.2-02` | Flutter UI + Filesystem | `NOT_STARTED` |

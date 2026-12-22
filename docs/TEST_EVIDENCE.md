@@ -35,3 +35,6 @@
 | `TEST-FL-ANALYZE-S2P2302` | `S2-P2.3-02` | `flutter analyze` | **`No issues found!`** | `0` | `2.8s` | 2026-12-22 | Includes `connected_views.dart` and `connected_views_test.dart` |
 | `TEST-FL-TEST-S2P2302` | `S2-P2.3-02` | `flutter test` | **`23/23` passed** | `0` | `~7s` | 2026-12-22 | Test-only `_FakeLinkedRepository` in `test/`; covers unlinked/empty/populated/pagination/index/error-retry |
 | `TEST-FL-WEB-S2P2302` | `S2-P2.3-02` | `flutter build web --release` | **Built `build\web`** (Wasm dry run OK) | `0` | `37.3s` | 2026-12-22 | Zero `dart:ffi` contamination |
+| `TEST-RS-FMT-S3P3101` | `S3-P3.1-01` | `cargo fmt --all -- --check` | Pass | `0` | — | 2026-12-22 | Clean formatting |
+| `TEST-RS-CLIPPY-S3P3101` | `S3-P3.1-01` | `cargo clippy -p nexus-filesystem -p nexus-api --all-targets -- -D warnings` | Pass | `0` | `2.24s` | 2026-12-22 | Zero warnings; `unsafe_code = "forbid"` preserved |
+| `TEST-RS-TEST-S3P3101` | `S3-P3.1-01` | `cargo test -p nexus-filesystem -p nexus-api` | **`14/14` passed** (`8` fs + `6` api) | `0` | `7.47s` build + `0.35s` run | 2026-12-22 | Live host volume detection, `/proc/self/mounts` parser, non-destructive probes, `refresh_root_availability` |

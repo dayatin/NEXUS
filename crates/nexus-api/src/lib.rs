@@ -8,7 +8,7 @@ pub mod slice3;
 
 pub use engine::{
     AuditDto, BrowseRequest, DiagnosticsDto, DirEntryDto, DirPageDto, EngineSession, FileOpDto,
-    IndexSummaryDto, MAX_PAGE_LIMIT, PageRequest, RootDto,
+    IndexSummaryDto, MAX_PAGE_LIMIT, PageRequest, RootDto, RootPermissionDto, VolumeDto,
 };
 pub use slice2::{
     CollectionDto, DuplicateGroupDto, OutboxSyncDto, PreviewChunkDto, SearchHitDto,

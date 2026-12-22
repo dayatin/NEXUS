@@ -115,3 +115,46 @@ fn engine_slice1_full_lifecycle_roots_index_browse_safe_ops_and_audit() {
     drop(engine);
     let _ = fs::remove_dir_all(&base);
 }
+
+#[test]
+fn engine_volume_discovery_permission_probe_and_root_availability_refresh() {
+    use nexus_domain::Availability;
+
+    let base = temp_dir("volumes");
+    let root = base.join("removable_sim");
+    fs::create_dir_all(&root).expect("mkdir root");
+
+    let mut engine = EngineSession::open_in_memory().expect("open memory");
+    let vols = engine.list_volumes();
+    #[cfg(any(windows, target_os = "linux", target_os = "macos"))]
+    assert!(!vols.is_empty(), "expected local host volume");
+
+    let json = serde_json::to_string(&vols).expect("serialize volumes");
+    assert!(json.starts_with('['));
+
+    let ok_perm = engine.probe_root_permissions(&root);
+    assert!(ok_perm.exists && ok_perm.is_dir && ok_perm.readable);
+
+    let missing_perm = engine.probe_root_permissions(&base.join("missing"));
+    assert!(!missing_perm.exists);
+    assert_eq!(missing_perm.reason.as_deref(), Some("not_found"));
+
+    let added = engine.add_root("usb1", "USB", &root).expect("add root");
+    assert_eq!(added.availability, Availability::Online);
+
+    // Simulate unmount / disappearance of the folder on disk.
+    fs::remove_dir_all(&root).expect("remove dir");
+    let refreshed = engine.refresh_root_availability().expect("refresh");
+    assert_eq!(refreshed.len(), 1);
+    assert_eq!(refreshed[0].availability, Availability::Missing);
+    assert_eq!(refreshed[0].created_at_ms, added.created_at_ms);
+
+    let audit = engine.list_audit_log(10).expect("audit");
+    assert!(
+        audit
+            .iter()
+            .any(|a| a.action == "root_availability_changed" && a.outcome == "missing")
+    );
+
+    let _ = fs::remove_dir_all(&base);
+}
