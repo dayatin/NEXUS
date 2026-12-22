@@ -1,13 +1,25 @@
-//! NEXUS Layer 1 module `crypto` — foundation scaffold.
-//!
-//! Responsibility: Content hashing, AEAD, KDF, and device keypair boundaries.
-//!
-//! Status: scaffolded boundary only; runtime implementations are delivered in Stage 2+.
+//! NEXUS Layer 1 module `crypto` — audited AEAD, Argon2id KDF, key wrapping & Ed25519 identity.
+
+pub mod aead;
+pub mod identity;
+pub mod keys;
+
+pub use aead::{
+    ENVELOPE_MAGIC, ENVELOPE_VERSION, EncryptedEnvelope, open_aead, seal_aead, unwrap_root_key,
+    wrap_root_key,
+};
+pub use identity::{
+    DeviceKeypair, DevicePublicKey, DeviceSignature, RECOVERY_WARNING, verify_device_signature,
+};
+pub use keys::{
+    Argon2Params, KeyBytes, derive_key_argon2id, generate_nonce_24, generate_random_key,
+    generate_salt_16, sha256_bytes,
+};
 
 /// Canonical module name matching `SYSTEM_ARCHITECTURE.md`.
 pub const MODULE_NAME: &str = "crypto";
 
-/// Architectural DAG layer (0 = pure core .. 5 = bridge facade).
+/// Architectural DAG layer (1 = infrastructure/crypto/storage/jobs).
 pub const MODULE_LAYER: u8 = 1;
 
 #[cfg(test)]

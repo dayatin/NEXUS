@@ -332,3 +332,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 #### Validated
 - **P6.4 / S1** marked `validated`, closing **Phase P6.4 and Stage 6** (commit `005f4d8`, 20/20 crates + 14 integration suites green, zero warnings, zero `Cargo.lock` changes, 25 clean commits on `main`) with explicit user approval.
+
+### Stage 7 — P7.1 / S1 (2026-12-22)
+#### Added
+- Root `Cargo.toml` & `crates/nexus-crypto/Cargo.toml`: Added audited permissive RustCrypto crates (`chacha20poly1305 0.11`, `argon2 0.6`, `ed25519-dalek 3.0`, `zeroize 1.9`, `getrandom 0.4`; reused `sha2 0.11`). Verified 27/27 locked/referenced crypto crates are `MIT` / `Apache-2.0` / `BSD-3-Clause` / `BSD-1-Clause` (zero GPL/AGPL/`nonfree`).
+- `crates/nexus-crypto/src/keys.rs`: `ZeroizeOnDrop` `KeyBytes` with redacted `Debug`, OS CSPRNG generators, `Argon2id` KDF (`Argon2Params::INTERACTIVE` + `TEST_FAST`), and `sha256_bytes`.
+- `crates/nexus-crypto/src/aead.rs`: `NXE1` `XChaCha20-Poly1305` envelope encryption with unique 192-bit nonces and mandatory AAD binding, plus `wrap_root_key` / `unwrap_root_key` bound to `root_id`.
+- `crates/nexus-crypto/src/identity.rs`: Ed25519 `DeviceKeypair` (`Zeroize`), `DevicePublicKey`, `DeviceSignature`, `verify_device_signature`, and honest `RECOVERY_WARNING` (`EC-18`).
+- `crates/nexus-crypto/tests/crypto_integration.rs`: 3 integration tests verifying AEAD, unique nonces, AAD/tamper/wrong-key rejection, Argon2id determinism, cross-root key-transplant rejection, Ed25519 sign/verify, redacted `Debug`, and SHA-256 vector.
+#### Changed
+- Updated `crates/nexus-crypto/src/lib.rs`, `Cargo.lock`, `ROADMAP.md`, and `TODO.md` to record P7.1/S1 as `implemented` (awaiting sign-off to close P7.1).

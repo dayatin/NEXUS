@@ -81,6 +81,9 @@ Status labels: `planned` · `in progress` · `blocked` · `implemented` · `test
 ## Stage 6 — P6.4
 - [x] **P6.4/S1**: Golden round-trip fidelity, recovery, conflict & 50k-line/20k-row scale validation; UTF-8 `txt`/`md`/`csv`/`tsv` promoted to `FullRoundTrip` (`validated` — commit `005f4d8`, **Phase P6.4 & Stage 6 closed**)
 
+## Stage 7 — P7.1
+- [x] **P7.1/S1**: Audited RustCrypto `XChaCha20-Poly1305` AEAD, `Argon2id` KDF, AAD-bound key wrapping, `Zeroize` keys & Ed25519 device identity (`nexus-crypto`, 27/27 permissive SPDX verified) (`implemented` — awaiting sign-off to close P7.1)
+
 ## Environment Prerequisites (Flagged from S1 Inspection)
 - [ ] **ENV-01** (`blocked` for P0.2+): `I:` drive has **15.9 GB free** — decide alternate path or free space for Rust target cache, AI models, and 10 GB/100 GB benchmark fixtures (`C:` has 61.6 GB free).
 - [ ] **ENV-02** (`planned` before P0.2/P2.2): Install Visual Studio Build Tools ("Desktop development with C++" workload) for Flutter Windows desktop & Rust MSVC linking.

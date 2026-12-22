@@ -6,7 +6,13 @@ publish.workspace = true
 description = "NEXUS Layer 1 foundation scaffold: Content hashing, AEAD, KDF, and device keypair boundaries."
 
 [dependencies]
+argon2.workspace = true
+chacha20poly1305.workspace = true
+ed25519-dalek.workspace = true
+getrandom.workspace = true
 nexus-kernel.workspace = true
+sha2.workspace = true
+zeroize.workspace = true
 
 [lints]
 workspace = true

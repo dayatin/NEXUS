@@ -70,7 +70,7 @@ One subphase is executed at a time with explicit user approval before starting a
 ## Stage 7 — Security, Sync and Storage
 | Phase | Scope | Depends On | Status |
 |---|---|---|---|
-| P7.1 | Local encryption/keys, permissions/privacy, audit/recovery | P2.3 | `planned` |
+| P7.1 | S1 | `XChaCha20-Poly1305` AEAD, `Argon2id` KDF, AAD-bound key wrap, `Zeroize` keys & Ed25519 identity (`nexus-crypto`) | P2.3 | `implemented` |
 | P7.2 | Device identity/auth, E2E encrypted protocol, self-hosted server, selective sync, conflicts | P7.1 | `planned` |
 | P7.3 | Storage analytics, safe cleanup recommendations, archive/recovery intelligence | P3.2 | `planned` |
 
