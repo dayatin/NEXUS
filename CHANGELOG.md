@@ -179,10 +179,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Updated root `Cargo.toml` workspace dependencies, `ROADMAP.md`, and `TODO.md` to record P2.3/S1 as `implemented` (awaiting sign-off).
 
 #### Validated
-- **P2.2 / S1** marked `validated` and **Phase P2.2** closed (commit `f67d566`, 13/13 Flutter tests, `manifest.json` OK, web release build green) with explicit user approval.
+- **P2.3 / S1** marked `validated` (commit `ccefdf0`, 25/25 workspace + integration tests, 18/18 SQLite tables, WAL durability, atomic outbox, zero warnings) with explicit user approval.
 
-### Stage 2 — P2.3 / S1 (2026-12-22)
+### Stage 2 — P2.3 / S2 (2026-12-22)
 #### Added
-- `crates/nexus-storage`: Real canonical SQLite WAL engine (`rusqlite 0.44` `bundled`, `unicode-normalization 0.1`), embedded `migrations/0001_initial_schema.sql` (18 tables + covering indexes), idempotent migration runner, `integrity_check()`, transactional root/file/audit repositories with atomic `search_outbox` emission, structured `NexusError` mapping, and `tests/storage_integration.rs`.
+- `crates/nexus-jobs`: Pure-Rust bounded priority `JobScheduler` (queue backpressure `ResourceLimit`, pause/resume/cancel, `CancelToken` propagation, `DomainEvent` emission, `DiagnosticsSnapshot`) and deterministic adaptive `evaluate_policy` engine covering battery/thermal/RAM/disk-low (`<1 GB`)/cache-cap (`>85%`) thresholds from `BENCHMARK_BUDGETS.md` (zero new dependencies).
 #### Changed
-- Updated root `Cargo.toml` workspace dependencies, `ROADMAP.md`, and `TODO.md` to record P2.3/S1 as `implemented` (awaiting sign-off).
+- Updated `ROADMAP.md` and `TODO.md` to record P2.3/S2 as `implemented` (awaiting sign-off to close P2.3 & Stage 2).
