@@ -124,12 +124,12 @@ Master recovery & production roadmap (**Stages 0–11**) plus preserved historic
 | P10.1 | `S10-P10.1-01` | Startup, memory, scanning, indexing, search, UI, AI, media & editor benchmarks; optimize & remeasure | Stage 9 | QA + Rust Core | `VALIDATED` *(Phase `P10.1` closed with user approval; `126/126` Rust workspace + fresh `--release` search/vector benches + `STAGE10_PERF_REPORT.md`)* |
 | P10.2 | `S10-P10.2-01` | Dependency audits, filesystem/archive fuzzing, malformed files & crash/disk-full recovery | `S10-P10.1-01` | Security + QA | `VALIDATED` *(user approved; `cargo deny`/`audit` exit `0`, `0` CVEs, `0` core `unsafe`, `malformed_inputs_stress.rs` green)* |
 | P10.2 | `S10-P10.2-02` | Privacy/AI/sync attack testing & critical/high defect resolution | `S10-P10.2-01` | Security + QA | `VALIDATED` *(Phase `P10.2` closed with user approval; `security_attack_suite.rs` `4/4` passed, `0` warnings)* |
-| P10.3 | `S10-P10.3-01` | E2E flows (storage→browse, scan→search, search→preview, organize, edit/recover, AI/citations), regression & final acceptance report | `S10-P10.2-02` | QA + Architect | `NOT_STARTED` |
+| P10.3 | `S10-P10.3-01` | E2E flows (storage→browse, scan→search, search→preview, organize, edit/recover, AI/citations), regression & final acceptance report | `S10-P10.2-02` | QA + Architect | `VALIDATED` *(Phase `P10.3` & **Stage 10 closed** with user approval; `e2e_acceptance.rs` `1/1` + `STAGE10_ACCEPTANCE_REPORT.md`)* |
 
 ### STAGE 11 — Production Release
 | Phase | Subphase | Scope / Deliverable | Depends On | Owner | Status |
 |---|---|---|---|---|---|
-| P11.1 | `S11-P11.1-01` | Cross-OS packaging, code signing/notarization, Web/PWA deployment, checksums, manifests & SBOM | Stage 10 | DevOps + Platform | `NOT_STARTED` |
+| P11.1 | `S11-P11.1-01` | Cross-OS packaging, code signing/notarization, Web/PWA deployment, checksums, manifests & SBOM | Stage 10 | DevOps + Platform | `IN_PROGRESS` *(approved — audit-only, no tagging/publishing/signing)* |
 | P11.2 | `S11-P11.2-01` | Docs, onboarding, changelog, release notes, signing/secrets, independent security/QA, readiness report & explicit release approval | `S11-P11.1-01` | Principal Architect + Security + QA | `NOT_STARTED` |
 
 ---

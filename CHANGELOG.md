@@ -1241,3 +1241,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `cargo fmt --all -- --check` (`0`), `cargo clippy -p nexus-api --all-targets -- -D warnings` (`0`, `0.72s`), `cargo test -p nexus-api --test security_attack_suite` (`4/4` passed, `4.35s` build + `0.15s` run).
 #### Validated
 - **`S10-P10.2-02`** marked `VALIDATED` and **Phase `P10.2` (`2/2`) closed** with explicit user approval (`security_attack_suite.rs` `4/4` passed, `0` warnings).
+
+
+### Recovery Roadmap v2 — Stage 10 / `S10-P10.3-01` (2026-12-22)
+#### Added / Verified
+- `crates/nexus-api/tests/e2e_acceptance.rs`: Consolidated E2E acceptance test (`1/1` passed, `0.16s`) exercising real disk SQLite + Tantivy + temp files across `storage → index → browse → search → preview → edit/undo/redo/NXRS-autosave/recover/EC-11-conflict-copy → duplicates/smart-collection/KG/approval-gated-tag-plan → storage summary/cleanup → EC-16 workflow dry-run → security/sync posture → audit log`.
+- `docs/STAGE10_ACCEPTANCE_REPORT.md`: Consolidated Stage 10 report pairing verified evidence with honest open blockers (`DEBT-007`, `DEBT-017`, `DEBT-020`, `ENV-02/03/04/05`, `BUG-003`, `SEC-003`).
+- Updated `ROADMAP.md`, `TODO.md`, `docs/PROJECT_STATUS.md`, and `docs/TEST_EVIDENCE.md` (`S10-P10.3-01` → `IMPLEMENTED`, awaiting sign-off to close Phase `P10.3` & **Stage 10**).
+#### Verification
+- `cargo fmt --all -- --check` (`0`), `cargo clippy -p nexus-api --all-targets -- -D warnings` (`0`, `0.85s`), `cargo test -p nexus-api --test e2e_acceptance` (`1/1` passed, `2.94s` build + `0.16s` run).
+#### Validated
+- **`S10-P10.3-01`** marked `VALIDATED`; **Phase `P10.3` (`1/1`)** and **Stage 10 (`Quality and Acceptance`) closed** with explicit user approval (`e2e_acceptance.rs` `1/1` passed, `STAGE10_ACCEPTANCE_REPORT.md`).
