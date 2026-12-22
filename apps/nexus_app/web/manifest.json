@@ -1,11 +1,11 @@
 {
-    "name": "nexus_app",
-    "short_name": "nexus_app",
+    "name": "NEXUS",
+    "short_name": "NEXUS",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#0B6E7D",
+    "theme_color": "#0B6E7D",
+    "description": "Privacy-first, local-first universal file intelligence platform.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

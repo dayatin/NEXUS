@@ -157,3 +157,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 #### Changed
 - Wired `Shortcuts`/`Actions`, compact AppBar quick-jump button, responsive `_kv` stacking, and `ChoiceChip` theme controls (wrapping cleanly at 200% text scale) in `adaptive_shell.dart` and `nexus_view_body.dart`.
 - Updated `ROADMAP.md` and `TODO.md` to record P2.1/S2 as `implemented` (awaiting sign-off to close P2.1).
+
+#### Validated
+- **P2.1 / S2** marked `validated` and **Phase P2.1** closed (commits `6040f4b` + `456f974`, 12/12 Flutter tests incl. `Ctrl+K`, RTL & 200% scale, web release build green) with explicit user approval.
+
+### Stage 2 — P2.2 / S1 (2026-12-22)
+#### Added
+- `apps/nexus_app/lib/core/platform/platform_profile.dart` & `test/platform_profile_test.dart`: Runtime `PlatformCapabilityProfile` matching `PLATFORM_MATRIX.md` across all 6 targets, rendered honestly inside Settings.
+- `docs/architecture/WEB_PWA_DEPLOYMENT.md`: HTTPS, CSP, and COOP/COEP header requirements for future WASM multi-threading plus honest browser sandbox limits.
+#### Changed
+- Updated branding/titles across `web/manifest.json`, `web/index.html`, Android `AndroidManifest.xml`, iOS `Info.plist`, Windows `main.cpp`, and Linux `my_application.cc`.
+- Updated `ROADMAP.md` and `TODO.md` to record P2.2/S1 as `implemented` (awaiting sign-off to close P2.2).

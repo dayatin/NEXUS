@@ -30,7 +30,10 @@ Status labels: `planned` · `in progress` · `blocked` · `implemented` · `test
 
 ## Stage 2 — P2.1
 - [x] **P2.1/S1**: Material 3 design tokens, theme switcher, responsive 3-breakpoint shell & 16 honest view routes (`validated` — commit `6040f4b`, user sign-off)
-- [x] **P2.1/S2**: Reusable responsive components, `Ctrl/Cmd+K` palette, RTL & 200% text-scale a11y verification (`implemented` — awaiting sign-off to close P2.1)
+- [x] **P2.1/S2**: Reusable responsive components, `Ctrl/Cmd+K` palette, RTL & 200% text-scale a11y verification (`validated` — commit `456f974`, **Phase P2.1 closed** with user sign-off)
+
+## Stage 2 — P2.2
+- [x] **P2.2/S1**: 6-platform shell metadata/branding hardening, PWA manifest & runtime platform capability detector (`implemented` — awaiting sign-off to close P2.2)
 
 ## Environment Prerequisites (Flagged from S1 Inspection)
 - [ ] **ENV-01** (`blocked` for P0.2+): `I:` drive has **15.9 GB free** — decide alternate path or free space for Rust target cache, AI models, and 10 GB/100 GB benchmark fixtures (`C:` has 61.6 GB free).

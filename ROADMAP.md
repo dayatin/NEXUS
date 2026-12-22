@@ -31,8 +31,8 @@ One subphase is executed at a time with explicit user approval before starting a
 | Phase | Scope | Depends On | Status |
 |---|---|---|---|
 | P2.1 | S1 | Material 3 design tokens, theme switcher, responsive 3-breakpoint shell & all 16 honest view routes | P1.3/S1 | `validated` |
-| P2.1 | S2 | Reusable responsive components, keyboard shortcuts, a11y/RTL/200% text-scale verification | P2.1/S1 | `implemented` |
-| P2.2 | Windows, Linux, macOS, Android, iOS, Web/PWA feasibility and native shells | P2.1 | `planned` |
+| P2.1 | S2 | Reusable responsive components, keyboard shortcuts, a11y/RTL/200% text-scale verification | P2.1/S1 | `validated` |
+| P2.2 | S1 | 6-platform shell branding/metadata hardening, PWA manifest/WASM note & runtime capability detector | P2.1/S2 | `implemented` |
 | P2.3 | Lifecycle, event/job infrastructure, SQLite/migrations, adaptive resource mgr, diagnostics | P2.1 | `planned` |
 
 ## Stage 3 — Universal File Management

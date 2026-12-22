@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../core/contracts/nexus_contracts.dart';
 import '../../core/navigation/nexus_destinations.dart';
+import '../../core/platform/platform_profile.dart';
 import '../../core/theme/nexus_theme.dart';
 import '../../core/theme/theme_controller.dart';
 import '../../shared/widgets/nexus_empty_state.dart';
@@ -211,8 +212,46 @@ class NexusViewBody extends StatelessWidget {
           ),
         ),
         const SizedBox(height: NexusTokens.spaceMd),
+        _platformCard(context),
+        const SizedBox(height: NexusTokens.spaceMd),
         _contractCard(context),
       ],
+    );
+  }
+
+  Widget _platformCard(BuildContext context) {
+    final profile = PlatformCapabilityProfile.current();
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(NexusTokens.spaceLg),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Platform Capabilities (${profile.platform.label})',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            const SizedBox(height: 10),
+            _kv('Filesystem Access', profile.filesystemAccess.label),
+            _kv('Live Watching', profile.liveWatching.label),
+            _kv('Background Indexing', profile.backgroundIndexing.label),
+            _kv('Local AI', profile.localAi.label),
+            _kv('Heavy Video Transcode', profile.heavyVideoTranscode.label),
+            _kv('OS Keystore', profile.osKeystore.label),
+            _kv(
+              'Signing Required',
+              profile.signingRequiredForNormalInstall ? 'Yes (OS enforced)' : 'No',
+            ),
+            const SizedBox(height: 8),
+            Text(
+              profile.notes,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
