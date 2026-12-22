@@ -100,8 +100,8 @@ Master recovery & production roadmap (**Stages 0–11**) plus preserved historic
 | Phase | Subphase | Scope / Deliverable | Depends On | Owner | Status |
 |---|---|---|---|---|---|
 | P7.1 | `S7-P7.1-01` | Tags, collections, smart collections, duplicate review, batch ops & reversible history (UI + engine) | Stage 6 | Rust Core + Flutter UI | `VALIDATED` *(Phase `P7.1` closed with user approval; `list_collections`/`delete_collection` + `NexusCollectionsView`; `14/14` Rust + `33/33` Flutter + Web OK)* |
-| P7.2 | `S7-P7.2-01` | Storage intelligence analytics, root/extension charts, large/duplicate analysis, dry-run cleanup & archive recs | `S7-P7.1-01` | Rust Core + Flutter UI | `IN_PROGRESS` *(approved — `byRoot`/`byExtension` breakdowns, cleanup filters & dry-run card)* |
-| P7.3 | `S7-P7.3-01` | Automation triggers, conditions, allowlisted actions, dry-run previews, approvals, audit & untrusted-content firewall | `S7-P7.2-01` | Security + Rust Core + Flutter UI | `NOT_STARTED` |
+| P7.2 | `S7-P7.2-01` | Storage intelligence analytics, root/extension charts, large/duplicate analysis, dry-run cleanup & archive recs | `S7-P7.1-01` | Rust Core + Flutter UI | `VALIDATED` *(Phase `P7.2` closed with user approval; `byRoot`/`byExtension` breakdowns, cleanup filters & Cold-Storage Policy card; `33/33` Flutter + Web OK)* |
+| P7.3 | `S7-P7.3-01` | Automation triggers, conditions, allowlisted actions, dry-run previews, approvals, audit & untrusted-content firewall | `S7-P7.2-01` | Security + Rust Core + Flutter UI | `IN_PROGRESS` *(approved — `nexus-api` workflow dry-run + `NexusWorkflowsView` + `NexusActivityView`)* |
 
 ### STAGE 8 — Security, Privacy and Sync
 | Phase | Subphase | Scope / Deliverable | Depends On | Owner | Status |

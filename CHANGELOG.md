@@ -1097,3 +1097,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `flutter analyze` (`No issues found!`, `3.2s`), `flutter test` (`33/33` passed, `15s`), `flutter build web --release` (`Built build\web`, `41.8s`, Wasm dry run OK).
 #### Validated
 - **`S7-P7.1-01`** marked `VALIDATED` and **Phase `P7.1` (`1/1`) closed** with explicit user approval (`cargo fmt --check`, `clippy -D warnings`, `cargo test -p nexus-storage -p nexus-api` `14/14`, `flutter analyze` 0, `flutter test` `33/33`, `flutter build web --release` exit `0`).
+
+
+### Recovery Roadmap v2 — Stage 7 / `S7-P7.2-01` (2026-12-22)
+#### Added / Changed
+- `apps/nexus_app/lib/core/contracts/nexus_service_dtos.dart`: Added `RootUsageDto`, `ExtensionUsageDto`, and `byRoot`/`byExtension` fields on `StorageSummaryDto` (defaulting `const []`).
+- `apps/nexus_app/lib/features/views/connected_views.dart`: Upgraded `NexusStorageView` with proportional `LinearProgressIndicator` breakdown bars (**Usage by Storage Root** & **Usage by Extension**, top 10), cleanup category `FilterChip`s (`all`, `duplicate_copy`, `large_file`, `stale_file`, `missing_entry`), zero-byte safe ratio clamping, and a read-only **Cold-Storage & Archive Policy** card.
+- `apps/nexus_app/test/bridge_codec_test.dart` & `test/connected_views_test.dart`: Added JSON decoding assertions for `by_root`/`by_extension` and widget test assertions for breakdown bars and cleanup filter chips.
+- Updated `ROADMAP.md`, `TODO.md`, `docs/PROJECT_STATUS.md`, and `docs/TEST_EVIDENCE.md` (`S7-P7.2-01` → `IMPLEMENTED`, awaiting sign-off to close Phase `P7.2`).
+#### Verification
+- `flutter analyze` (`No issues found!`, `3.2s`), `flutter test` (`33/33` passed, `21s`), `flutter build web --release` (`Built build\web`, `44.9s`, Wasm dry run OK).
+#### Validated
+- **`S7-P7.2-01`** marked `VALIDATED` and **Phase `P7.2` (`1/1`) closed** with explicit user approval (`flutter analyze` 0, `flutter test` `33/33`, `flutter build web --release` exit `0`).

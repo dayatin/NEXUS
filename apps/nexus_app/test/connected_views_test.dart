@@ -780,10 +780,24 @@ void main() {
         totalBytes: 10 * 1024 * 1024,
         offlineOrMissingFiles: 2,
         reclaimableDuplicateBytes: 2 * 1024 * 1024,
+        byRoot: [
+          RootUsageDto(
+            rootId: 'docs-root',
+            fileCount: 80,
+            totalBytes: 6 * 1024 * 1024,
+          ),
+        ],
+        byExtension: [
+          ExtensionUsageDto(
+            ext: 'pdf',
+            fileCount: 40,
+            totalBytes: 5 * 1024 * 1024,
+          ),
+        ],
       ),
       cleanupRecs: const [
         CleanupRecDto(
-          kind: 'exact_duplicate',
+          kind: 'duplicate_copy',
           fileIds: [1, 2, 3],
           estimatedReclaimBytes: 2 * 1024 * 1024,
           reason: 'Identical SHA-256 content across 3 files.',
@@ -809,8 +823,20 @@ void main() {
     await _navigateTo(tester, NexusDestination.storageIntelligence);
     expect(find.text('120'), findsOneWidget);
     expect(find.text('10.0 MiB'), findsOneWidget);
+    expect(find.text('Usage by Storage Root'), findsOneWidget);
+    expect(find.text('docs-root'), findsOneWidget);
+    expect(find.text('Usage by Extension'), findsOneWidget);
+    expect(find.text('.pdf'), findsOneWidget);
+    await tester.drag(find.byType(ListView).last, const Offset(0, -400));
+    await tester.pumpAndSettle();
     expect(find.text('Dry-run only'), findsOneWidget);
     expect(find.text('Requires approval'), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilterChip, 'large_file'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('No recommendations match filter "large_file"'), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilterChip, 'duplicate_copy'));
+    await tester.pumpAndSettle();
+    expect(find.text('Dry-run only'), findsOneWidget);
 
     await _navigateTo(tester, NexusDestination.sync);
     expect(find.text('Configured'), findsOneWidget);

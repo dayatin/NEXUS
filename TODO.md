@@ -172,5 +172,6 @@ Status labels: `planned` · `in progress` · `blocked` · `implemented` · `test
 - [x] **S6-P6.3-01**: Non-destructive PCM16 WAV export & `NFR-LIC-01` video recipe gate (`VALIDATED` — **Phase `P6.3` closed** with user approval; `28/28` Rust OK)
 - [x] **S6-P6.4-01**: Responsive split-pane `NexusEditorsView`, recovery drafts UI, fidelity notes & Browse handoff (`VALIDATED` — **Phase `P6.4` & Stage 6 closed** with user approval; `31/31` Flutter + Web OK)
 - [x] **S7-P7.1-01**: Tags, collections, smart collections, duplicate review & reversible history (`VALIDATED` — **Phase `P7.1` closed** with user approval; `14/14` Rust + `33/33` Flutter + Web OK)
-- [ ] **S7-P7.2-01**: Storage Intelligence root/extension breakdown bars & cleanup filters (`IN_PROGRESS` — approved)
+- [x] **S7-P7.2-01**: Storage Intelligence root/extension breakdown bars & cleanup filters (`VALIDATED` — **Phase `P7.2` closed** with user approval; `33/33` Flutter + Web OK)
+- [ ] **S7-P7.3-01**: Automation dry-run previews, `EC-16` firewall, `NexusWorkflowsView` & `NexusActivityView` (`IN_PROGRESS` — approved)
 - [x] **BUG-008 fix (`nexus-search` + `nexus-indexer`)**: Preserve SQLite `chunks.text_excerpt` (1 MiB UTF-8-safe cap) during Tantivy `sync_outbox_batch` and `rebuild_from_store`, use real `now_ms`, and preserve `volume_uuid`/`sync_enabled`/`created_at_ms` during `index_storage_root` (`VALIDATED` — user approved; regression tests green)

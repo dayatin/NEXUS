@@ -1545,10 +1545,19 @@ class NexusStorageView extends StatefulWidget {
 }
 
 class _NexusStorageViewState extends State<NexusStorageView> {
+  static const List<String> _kindFilters = [
+    'all',
+    'duplicate_copy',
+    'large_file',
+    'stale_file',
+    'missing_entry',
+  ];
+
   bool _loading = false;
   Object? _error;
   StorageSummaryDto? _summary;
   List<CleanupRecDto> _recs = const [];
+  String _selectedKind = 'all';
 
   @override
   void initState() {
@@ -1619,6 +1628,10 @@ class _NexusStorageViewState extends State<NexusStorageView> {
     final summary = _summary!;
     final scheme = Theme.of(context).colorScheme;
     final semantic = Theme.of(context).extension<NexusSemanticColors>()!;
+    final filteredRecs = _selectedKind == 'all'
+        ? _recs
+        : _recs.where((r) => r.kind == _selectedKind).toList(growable: false);
+    final totalBytesSafe = summary.totalBytes > 0 ? summary.totalBytes : 1;
 
     return ListView(
       padding: const EdgeInsets.all(NexusTokens.spaceLg),
@@ -1653,6 +1666,58 @@ class _NexusStorageViewState extends State<NexusStorageView> {
             ),
           ],
         ),
+        if (summary.byRoot.isNotEmpty || summary.byExtension.isNotEmpty) ...[
+          const SizedBox(height: NexusTokens.spaceLg),
+          if (summary.byRoot.isNotEmpty) ...[
+            Text(
+              'Usage by Storage Root',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            const SizedBox(height: NexusTokens.spaceSm),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(NexusTokens.spaceMd),
+                child: Column(
+                  children: [
+                    for (final r in summary.byRoot)
+                      _breakdownRow(
+                        context,
+                        label: r.rootId,
+                        detail:
+                            '${r.fileCount} files · ${formatBytes(r.totalBytes)}',
+                        fraction: (r.totalBytes / totalBytesSafe).clamp(0.0, 1.0),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: NexusTokens.spaceMd),
+          ],
+          if (summary.byExtension.isNotEmpty) ...[
+            Text(
+              'Usage by Extension',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            const SizedBox(height: NexusTokens.spaceSm),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(NexusTokens.spaceMd),
+                child: Column(
+                  children: [
+                    for (final e in summary.byExtension.take(10))
+                      _breakdownRow(
+                        context,
+                        label: e.ext.isEmpty ? '(no ext)' : '.${e.ext}',
+                        detail:
+                            '${e.fileCount} files · ${formatBytes(e.totalBytes)}',
+                        fraction: (e.totalBytes / totalBytesSafe).clamp(0.0, 1.0),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ],
         const SizedBox(height: NexusTokens.spaceLg),
         Row(
           children: [
@@ -1670,18 +1735,33 @@ class _NexusStorageViewState extends State<NexusStorageView> {
           ],
         ),
         const SizedBox(height: NexusTokens.spaceSm),
-        if (_recs.isEmpty)
+        Wrap(
+          spacing: 6,
+          runSpacing: 6,
+          children: [
+            for (final kind in _kindFilters)
+              FilterChip(
+                label: Text(kind == 'all' ? 'All' : kind),
+                selected: _selectedKind == kind,
+                onSelected: (_) => setState(() => _selectedKind = kind),
+              ),
+          ],
+        ),
+        const SizedBox(height: NexusTokens.spaceSm),
+        if (filteredRecs.isEmpty)
           Card(
             child: Padding(
               padding: const EdgeInsets.all(NexusTokens.spaceLg),
               child: Text(
-                'No cleanup recommendations detected yet. Original files are never modified automatically.',
+                _recs.isEmpty
+                    ? 'No cleanup recommendations detected yet. Original files are never modified automatically.'
+                    : 'No recommendations match filter "$_selectedKind".',
                 style: TextStyle(color: scheme.onSurfaceVariant),
               ),
             ),
           )
         else
-          for (final rec in _recs)
+          for (final rec in filteredRecs)
             Card(
               margin: const EdgeInsets.only(bottom: 10),
               child: Padding(
@@ -1719,7 +1799,75 @@ class _NexusStorageViewState extends State<NexusStorageView> {
                 ),
               ),
             ),
+        const SizedBox(height: NexusTokens.spaceMd),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(NexusTokens.spaceMd),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(Icons.archive_outlined, color: scheme.primary),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Cold-Storage & Archive Policy',
+                        style: Theme.of(context).textTheme.titleSmall,
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Large and stale recommendations remain strictly read-only. '
+                        'Review duplicates and move candidates explicitly from Browse — NEXUS never deletes or relocates user originals automatically.',
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                              color: scheme.onSurfaceVariant,
+                            ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
       ],
+    );
+  }
+
+  Widget _breakdownRow(
+    BuildContext context, {
+    required String label,
+    required String detail,
+    required double fraction,
+  }) {
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  label,
+                  style: const TextStyle(fontWeight: FontWeight.w600),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              Text(
+                detail,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          LinearProgressIndicator(value: fraction, minHeight: 6),
+        ],
+      ),
     );
   }
 

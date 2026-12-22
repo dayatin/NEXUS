@@ -278,18 +278,59 @@ class SearchPageDto {
       );
 }
 
+class RootUsageDto {
+  const RootUsageDto({
+    required this.rootId,
+    required this.fileCount,
+    required this.totalBytes,
+  });
+
+  final String rootId;
+  final int fileCount;
+  final int totalBytes;
+
+  factory RootUsageDto.fromJson(Map<String, dynamic> json) => RootUsageDto(
+        rootId: json['root_id'] as String,
+        fileCount: json['file_count'] as int,
+        totalBytes: json['total_bytes'] as int,
+      );
+}
+
+class ExtensionUsageDto {
+  const ExtensionUsageDto({
+    required this.ext,
+    required this.fileCount,
+    required this.totalBytes,
+  });
+
+  final String ext;
+  final int fileCount;
+  final int totalBytes;
+
+  factory ExtensionUsageDto.fromJson(Map<String, dynamic> json) =>
+      ExtensionUsageDto(
+        ext: json['ext'] as String,
+        fileCount: json['file_count'] as int,
+        totalBytes: json['total_bytes'] as int,
+      );
+}
+
 class StorageSummaryDto {
   const StorageSummaryDto({
     required this.totalActiveFiles,
     required this.totalBytes,
     required this.offlineOrMissingFiles,
     required this.reclaimableDuplicateBytes,
+    this.byRoot = const [],
+    this.byExtension = const [],
   });
 
   final int totalActiveFiles;
   final int totalBytes;
   final int offlineOrMissingFiles;
   final int reclaimableDuplicateBytes;
+  final List<RootUsageDto> byRoot;
+  final List<ExtensionUsageDto> byExtension;
 
   factory StorageSummaryDto.fromJson(Map<String, dynamic> json) =>
       StorageSummaryDto(
@@ -297,6 +338,12 @@ class StorageSummaryDto {
         totalBytes: json['total_bytes'] as int,
         offlineOrMissingFiles: json['offline_or_missing_files'] as int,
         reclaimableDuplicateBytes: json['reclaimable_duplicate_bytes'] as int,
+        byRoot: (json['by_root'] as List<dynamic>? ?? const [])
+            .map((e) => RootUsageDto.fromJson(e as Map<String, dynamic>))
+            .toList(growable: false),
+        byExtension: (json['by_extension'] as List<dynamic>? ?? const [])
+            .map((e) => ExtensionUsageDto.fromJson(e as Map<String, dynamic>))
+            .toList(growable: false),
       );
 }
 

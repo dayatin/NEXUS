@@ -127,3 +127,6 @@
 | `TEST-FL-ANALYZE-S7P7101` | `S7-P7.1-01` | `flutter analyze` | **`No issues found!`** | `0` | `3.2s` | 2026-12-22 | Clean after `NexusStateKind.offline` & `_FakeLinkedRepository` updates |
 | `TEST-FL-TEST-S7P7101` | `S7-P7.1-01` | `flutter test` | **`33/33` passed** | `0` | `15s` | 2026-12-22 | Added `collections_view_test.dart` (unlinked, error retry, CRUD, tags, read-only dupes, history) |
 | `TEST-FL-WEB-S7P7101` | `S7-P7.1-01` | `flutter build web --release` | **Built `build\web`** (Wasm dry run OK) | `0` | `41.8s` | 2026-12-22 | Zero `dart:ffi` contamination |
+| `TEST-FL-ANALYZE-S7P7201` | `S7-P7.2-01` | `flutter analyze` | **`No issues found!`** | `0` | `3.2s` | 2026-12-22 | Includes `RootUsageDto`/`ExtensionUsageDto`, breakdown bars & filter chips |
+| `TEST-FL-TEST-S7P7201` | `S7-P7.2-01` | `flutter test` | **`33/33` passed** | `0` | `21s` | 2026-12-22 | Codec `by_root`/`by_extension` test + Storage breakdown bars & kind-filter assertions |
+| `TEST-FL-WEB-S7P7201` | `S7-P7.2-01` | `flutter build web --release` | **Built `build\web`** (Wasm dry run OK) | `0` | `44.9s` | 2026-12-22 | Zero `dart:ffi` contamination |

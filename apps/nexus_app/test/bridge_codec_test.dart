@@ -75,6 +75,21 @@ void main() {
         'status_message': 'Unconfigured',
       }));
       expect(sync.configured, isFalse);
+
+      final summary = decodeStorageSummaryJson(jsonEncode({
+        'total_active_files': 12,
+        'total_bytes': 4096,
+        'offline_or_missing_files': 1,
+        'reclaimable_duplicate_bytes': 512,
+        'by_root': [
+          {'root_id': 'r1', 'file_count': 12, 'total_bytes': 4096},
+        ],
+        'by_extension': [
+          {'ext': 'md', 'file_count': 7, 'total_bytes': 2048},
+        ],
+      }));
+      expect(summary.byRoot.single.rootId, 'r1');
+      expect(summary.byExtension.single.ext, 'md');
     });
 
     test('createNexusRepository falls back honestly when native DLL is absent', () async {
