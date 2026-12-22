@@ -76,6 +76,14 @@ pub fn validate_relative_path(rel: &str) -> NexusResult<Vec<String>> {
                 false,
             ));
         }
+        #[cfg(windows)]
+        if raw.contains(':') {
+            return Err(NexusError::new(
+                NexusErrorCode::InvalidArgument,
+                format!("alternate data stream / colon rejected in segment: '{raw}'"),
+                false,
+            ));
+        }
         segments.push(raw.to_string());
     }
 
@@ -123,30 +131,37 @@ pub fn resolve_within_root(canonical_root: &Path, rel: &str) -> NexusResult<Path
         return Ok(resolved);
     }
 
-    // For a not-yet-existing file, verify parent directory stays inside root.
-    if let Some(parent) = candidate.parent()
-        && parent.exists()
-    {
-        let resolved_parent = fs::canonicalize(parent).map_err(|e| {
-            NexusError::new(
-                NexusErrorCode::PermissionDenied,
-                format!("cannot resolve parent directory: {e}"),
-                false,
-            )
-        })?;
-        if !resolved_parent.starts_with(&root) {
-            return Err(NexusError::new(
-                NexusErrorCode::PermissionDenied,
-                "parent directory escapes storage root boundary",
-                false,
-            ));
+    // For a not-yet-existing path, walk upward to the nearest existing ancestor
+    // so intermediate symlinks/junctions (e.g. `escape_link/new_dir/file.txt`)
+    // cannot bypass root-containment before `create_dir_all`.
+    let mut existing = candidate.clone();
+    let mut trailing: Vec<std::ffi::OsString> = Vec::new();
+    while !existing.exists() && fs::symlink_metadata(&existing).is_err() {
+        let Some(Component::Normal(name)) = existing.components().next_back() else {
+            break;
+        };
+        trailing.push(name.to_os_string());
+        if !existing.pop() {
+            break;
         }
-        let mut safe = resolved_parent;
-        if let Some(Component::Normal(name)) = candidate.components().next_back() {
-            safe.push(name);
-        }
-        return Ok(safe);
     }
-
-    Ok(candidate)
+    let resolved_ancestor = fs::canonicalize(&existing).map_err(|e| {
+        NexusError::new(
+            NexusErrorCode::PermissionDenied,
+            format!("cannot resolve ancestor directory: {e}"),
+            false,
+        )
+    })?;
+    if !resolved_ancestor.starts_with(&root) {
+        return Err(NexusError::new(
+            NexusErrorCode::PermissionDenied,
+            "ancestor directory escapes storage root boundary",
+            false,
+        ));
+    }
+    let mut safe = resolved_ancestor;
+    for name in trailing.into_iter().rev() {
+        safe.push(name);
+    }
+    Ok(safe)
 }

@@ -839,3 +839,18 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Updated `ROADMAP.md`, `TODO.md`, `docs/PROJECT_STATUS.md`, and `docs/TEST_EVIDENCE.md`.
 #### Validated
 - **`S3-P3.1-01`** marked `VALIDATED` with explicit user approval (`cargo fmt --check`, `clippy -D warnings`, `cargo test -p nexus-filesystem -p nexus-api` `14/14`).
+
+### Recovery Roadmap v2 — Stage 3 / `S3-P3.1-02` (2026-12-22)
+#### Fixed / Security Hardening
+- `crates/nexus-filesystem/src/path_guard.rs`:
+  - Walked upward to the nearest existing ancestor (stopping on dangling symlinks via `symlink_metadata`) so non-existent nested paths under an escaping symlink/junction (`escape_link/new_dir/payload.txt`) cannot bypass root containment.
+  - Added Windows-only rejection of `:` inside path segments to block NTFS alternate data stream (`foo.txt:stream`) escapes.
+- `crates/nexus-filesystem/src/discovery.rs`:
+  - Added explicit `canon.starts_with(&canonical_root)` check on `ft.is_dir()` entries to block Windows NTFS directory junctions even when `ft.is_symlink()` is false.
+  - Rejected non-directory root paths cleanly with `NexusErrorCode::InvalidArgument`.
+  - Moved `max_entries` truncation check after `ft.is_file()` so empty subdirs/skipped links no longer cause false truncation flags.
+#### Added
+- `crates/nexus-filesystem/tests/filesystem_integration.rs`: Added `discovery_rejects_file_root_handles_missing_and_preserves_nfc_nfd` and `symlink_or_junction_escape_and_nested_ancestor_are_blocked` (real Windows NTFS junction / Unix symlink test).
+- Updated `ROADMAP.md`, `TODO.md`, `docs/PROJECT_STATUS.md`, and `docs/TEST_EVIDENCE.md`.
+#### Validated
+- **`S3-P3.1-02`** marked `VALIDATED` and **Phase `P3.1` (`2/2`) closed** with explicit user approval (`cargo fmt --check`, `clippy -D warnings`, `cargo test -p nexus-filesystem` `10/10`).

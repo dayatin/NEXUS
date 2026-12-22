@@ -38,3 +38,6 @@
 | `TEST-RS-FMT-S3P3101` | `S3-P3.1-01` | `cargo fmt --all -- --check` | Pass | `0` | — | 2026-12-22 | Clean formatting |
 | `TEST-RS-CLIPPY-S3P3101` | `S3-P3.1-01` | `cargo clippy -p nexus-filesystem -p nexus-api --all-targets -- -D warnings` | Pass | `0` | `2.24s` | 2026-12-22 | Zero warnings; `unsafe_code = "forbid"` preserved |
 | `TEST-RS-TEST-S3P3101` | `S3-P3.1-01` | `cargo test -p nexus-filesystem -p nexus-api` | **`14/14` passed** (`8` fs + `6` api) | `0` | `7.47s` build + `0.35s` run | 2026-12-22 | Live host volume detection, `/proc/self/mounts` parser, non-destructive probes, `refresh_root_availability` |
+| `TEST-RS-FMT-S3P3102` | `S3-P3.1-02` | `cargo fmt --all -- --check` | Pass | `0` | — | 2026-12-22 | Clean formatting |
+| `TEST-RS-CLIPPY-S3P3102` | `S3-P3.1-02` | `cargo clippy -p nexus-filesystem --all-targets -- -D warnings` | Pass | `0` | `2.02s` | 2026-12-22 | Zero warnings |
+| `TEST-RS-TEST-S3P3102` | `S3-P3.1-02` | `cargo test -p nexus-filesystem` | **`10/10` passed** | `0` | `3.09s` build + `0.02s` run | 2026-12-22 | Real junction/symlink escape, nested ancestor, NFC+NFD, ADS colon, exact `max_entries` truncation |

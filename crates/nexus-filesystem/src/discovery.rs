@@ -79,6 +79,16 @@ pub fn discover_root(
         };
         NexusError::new(code, format!("cannot access root directory: {e}"), false)
     })?;
+    if !canonical_root.is_dir() {
+        return Err(NexusError::new(
+            NexusErrorCode::InvalidArgument,
+            format!(
+                "storage root path is not a directory: {}",
+                canonical_root.display()
+            ),
+            false,
+        ));
+    }
 
     let mut report = DiscoveryReport::default();
     let mut visited_dirs: HashSet<PathBuf> = HashSet::new();
@@ -104,10 +114,6 @@ pub fn discover_root(
         for item in read_dir {
             if cancel.is_cancelled() {
                 report.cancelled = true;
-                return Ok(report);
-            }
-            if report.entries.len() >= options.max_entries {
-                report.truncated = true;
                 return Ok(report);
             }
 
@@ -176,7 +182,25 @@ pub fn discover_root(
 
             if ft.is_dir() {
                 if depth < options.max_depth {
-                    let canon = fs::canonicalize(&path).unwrap_or_else(|_| path.clone());
+                    let canon = match fs::canonicalize(&path) {
+                        Ok(c) => c,
+                        Err(e) => {
+                            report.skipped.push(SkippedEntry {
+                                rel_path,
+                                reason: classify_io_err(&e),
+                            });
+                            continue;
+                        }
+                    };
+                    // Guard against directory junctions / reparse points resolving outside root
+                    // even on platforms where `ft.is_symlink()` may be false.
+                    if !canon.starts_with(&canonical_root) {
+                        report.skipped.push(SkippedEntry {
+                            rel_path,
+                            reason: "symlink_escape".to_string(),
+                        });
+                        continue;
+                    }
                     if visited_dirs.insert(canon.clone()) {
                         stack.push((canon, depth + 1));
                     } else {
@@ -191,6 +215,11 @@ pub fn discover_root(
 
             if !ft.is_file() {
                 continue;
+            }
+
+            if report.entries.len() >= options.max_entries {
+                report.truncated = true;
+                return Ok(report);
             }
 
             let meta = match entry.metadata() {
