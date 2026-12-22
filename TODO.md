@@ -76,7 +76,7 @@ Status labels: `planned` · `in progress` · `blocked` · `implemented` · `test
 - [x] **P6.2/S1**: Pure-Rust TXT/Markdown/CSV/TSV editors (BOM, CRLF, quoting & formula guard) + honest PDF/DOCX/ODT/XLSX traits (`nexus-editor`) (`validated` — commit `59c1d65`, **Phase P6.2 closed**)
 
 ## Stage 6 — P6.3
-- [x] **P6.3/S1**: Bounded image pixel ops, NaN-safe audio PCM ops, video edit-plan `NFR-LIC-01` codec guards & `MediaExporter` traits (`nexus-editor`) (`implemented` — awaiting sign-off to close P6.3)
+- [x] **P6.3/S1**: Bounded image pixel ops, NaN-safe audio PCM ops, video edit-plan `NFR-LIC-01` codec guards & `MediaExporter` traits (`nexus-editor`) (`validated` — commit `bca87eb`, **Phase P6.3 closed**)
 
 ## Environment Prerequisites (Flagged from S1 Inspection)
 - [ ] **ENV-01** (`blocked` for P0.2+): `I:` drive has **15.9 GB free** — decide alternate path or free space for Rust target cache, AI models, and 10 GB/100 GB benchmark fixtures (`C:` has 61.6 GB free).
