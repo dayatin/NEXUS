@@ -49,7 +49,7 @@ One subphase is executed at a time with explicit user approval before starting a
 |---|---|---|---|
 | P4.1 | S1 | Safe bounded text/Markdown/CSV/TSV extraction & citation-anchored chunking (`nexus-documents`) | P3.3/S1 | `validated` |
 | P4.1 | S2 | PDF/DOCX/ODT/XLSX/OCR adapter traits & safe archive extraction guard (`EC-09`) | P4.1/S1 | `validated` |
-| P4.2 | S1 | Media safety caps, perceptual dHash, audio waveforms, scene boundaries & STT/decoder traits (`nexus-media`) | P4.1/S2 | `implemented` |
+| P4.2 | S1 | Media safety caps, perceptual dHash, audio waveforms, scene boundaries & STT/decoder traits (`nexus-media`) | P4.1/S2 | `validated` |
 | P4.3 | Embeddings, semantic/hybrid retrieval, reranking, cross-media search | P4.1, P4.2 | `planned` |
 
 ## Stage 5 — AI and Knowledge
