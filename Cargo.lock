@@ -962,6 +962,8 @@ dependencies = [
  "nexus-jobs",
  "nexus-kernel",
  "nexus-storage",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

@@ -345,3 +345,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 #### Validated
 - **P7.1 / S1** marked `validated` and **Phase P7.1** closed (commit `693f80a`, 20/20 crates + 15 integration suites green, zero warnings, 27/27 permissive SPDX verified, 26 clean commits on `main`) with explicit user approval.
+
+### Stage 7 — P7.2 / S1 (2026-12-22)
+#### Added
+- `crates/nexus-sync/src/devices.rs`: `DeviceRegistry` managing `Active`/`Revoked` sync devices and Ed25519 signature verification (`EC-18`).
+- `crates/nexus-sync/src/conflict.rs`: Explicit non-CRDT conflict-copy decision matrix (`resolve_sync_state`) and safe root-relative path builder (`FR-SYNC-03`, `EC-17`).
+- `crates/nexus-sync/src/protocol.rs`: Chunked `XChaCha20-Poly1305` encryption with positional AAD, opaque ciphertext-hashed chunk IDs, encrypted metadata manifests, and verify-then-decrypt Ed25519 `open_signed_manifest`.
+- `crates/nexus-sync/src/transport.rs`: `SyncTransport` trait, zero-knowledge `InMemoryRelay`, and selective-sync/resumable `push_file_if_enabled`.
+- `crates/nexus-sync/tests/sync_integration.rs`: 2 integration tests verifying zero plaintext leakage on relay, selective-sync blocking, chunk-reorder rejection, device revocation, and conflict-copy matrix. Reused existing workspace `serde` & `serde_json` (zero new external crates).
+#### Changed
+- Updated `crates/nexus-sync/Cargo.toml`, `Cargo.lock` (edge-only), `crates/nexus-sync/src/lib.rs`, `ROADMAP.md`, and `TODO.md` to record P7.2/S1 as `implemented` (awaiting sign-off to close P7.2).

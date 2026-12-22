@@ -13,6 +13,8 @@ nexus-jobs.workspace = true
 nexus-crypto.workspace = true
 nexus-storage.workspace = true
 nexus-filesystem.workspace = true
+serde.workspace = true
+serde_json.workspace = true
 
 [lints]
 workspace = true
