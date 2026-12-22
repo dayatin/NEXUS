@@ -96,6 +96,9 @@ Status labels: `planned` · `in progress` · `blocked` · `implemented` · `test
 ## Stage 8 — P8.2
 - [x] **P8.2/S1**: Signed plugin manifests, API/SPDX gates & deny-by-default capability broker (`nexus-plugins` — 20/20 DAG modules implemented) (`validated` — commit `8535de5`, **Phase P8.2 & Stage 8 closed**)
 
+## Stage 9 — P9.1
+- [x] **P9.1/S1**: Full Rust (79/79 + `--release` + `wasm32`) & Flutter (13/13 + web release) regression, `cargo-audit` (0 CVEs), `cargo-deny` (0 3rd-party failures; 20 `nexus-*` await `OQ-07`), secrets/unsafe/SPDX audit & `P9_1_VERIFICATION_AND_AUDIT_REPORT.md` (`implemented` — awaiting sign-off to close P9.1)
+
 ## Environment Prerequisites (Flagged from S1 Inspection)
 - [ ] **ENV-01** (`blocked` for P0.2+): `I:` drive has **15.9 GB free** — decide alternate path or free space for Rust target cache, AI models, and 10 GB/100 GB benchmark fixtures (`C:` has 61.6 GB free).
 - [ ] **ENV-02** (`planned` before P0.2/P2.2): Install Visual Studio Build Tools ("Desktop development with C++" workload) for Flutter Windows desktop & Rust MSVC linking.

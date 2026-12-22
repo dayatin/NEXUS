@@ -390,3 +390,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 #### Validated
 - **P8.2 / S1** marked `validated`, closing **Phase P8.2 and Stage 8** (commit `8535de5`, **20/20 DAG modules implemented**, 19 integration suites green, zero warnings, zero `Cargo.lock` changes, 30 clean commits on `main`) with explicit user approval.
+
+### Stage 9 — P9.1 / S1 (2026-12-22)
+#### Added
+- `docs/releases/P9_1_VERIFICATION_AND_AUDIT_REPORT.md`: Full evidence-backed regression, security, privacy, RustSec, `cargo-deny`, SPDX, and honest cross-platform gap report.
+#### Verified
+- Rust: `fmt`, `clippy -D warnings`, `cargo test --workspace` (**79 passed, 0 failed, 0 ignored** across 59 harnesses), Layer 0 `wasm32`, and `cargo build --workspace --release` (`3m 49s`) all PASS.
+- Flutter: `flutter analyze` (0 issues), `flutter test -r expanded` (**13/13 passed**), and `flutter build web --release` (`78.2s`, Wasm dry run succeeded) all PASS.
+- Security/License: 0 tracked secrets/DBs/artifacts, 0 `unsafe` code blocks, `cargo audit` (**0 vulnerabilities** across 216 deps / 1,673 advisories), `cargo deny check` (`advisories ok, bans ok, sources ok`; 0 third-party license errors, 20 `nexus-*` crates await `OQ-07`), external SPDX scan (`188` ok, `8` unfetched non-Windows, `0` flagged).
+#### Changed
+- Updated `ROADMAP.md` and `TODO.md` to record P9.1/S1 as `implemented` (awaiting sign-off to close P9.1).
