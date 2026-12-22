@@ -143,3 +143,77 @@ fn engine_text_markdown_csv_tsv_golden_round_trips() {
 
     let _ = fs::remove_dir_all(&base);
 }
+
+#[test]
+fn engine_non_destructive_wav_export_and_nfr_lic_01_video_gate() {
+    let base = temp_dir("p6301");
+    let root = base.join("media");
+    fs::create_dir_all(&root).expect("mkdir");
+    let samples: Vec<f32> = (0..1000)
+        .map(|i| if i % 2 == 0 { 0.3 } else { -0.3 })
+        .collect();
+    let wav_bytes = nexus_editor::encode_wav_pcm16(1000, 1, &samples).expect("encode");
+    fs::write(root.join("clip.wav"), &wav_bytes).expect("write wav");
+
+    let mut engine = EngineSession::open_in_memory().expect("open");
+    engine.open_search_in_ram().expect("search");
+    engine.add_root("r1", "Media", &root).expect("root");
+    assert_eq!(engine.index_root("r1", true, None).expect("idx").indexed, 1);
+    engine.sync_search_outbox(10).expect("sync");
+    let wav_id = engine.exact_path_lookup("clip.wav").unwrap().unwrap();
+
+    // Refuse overwriting source in place
+    let same_err = engine
+        .export_wav_edit_non_destructive(
+            wav_id,
+            &nexus_api::WavExportRequestDto {
+                trim_ms: Some((0, 500)),
+                fade_in_frames: 0,
+                fade_out_frames: 0,
+                normalize_peak: None,
+                output_rel_path: "clip.wav".to_owned(),
+            },
+        )
+        .expect_err("must reject in-place overwrite");
+    assert_eq!(same_err.code, NexusErrorCode::InvalidArgument);
+
+    // Non-destructive export preserves original WAV byte-for-byte
+    let out_rel = engine
+        .export_wav_edit_non_destructive(
+            wav_id,
+            &nexus_api::WavExportRequestDto {
+                trim_ms: Some((100, 600)),
+                fade_in_frames: 10,
+                fade_out_frames: 10,
+                normalize_peak: Some(0.8),
+                output_rel_path: "clip_trimmed.wav".to_owned(),
+            },
+        )
+        .expect("export wav");
+    assert_eq!(out_rel, "clip_trimmed.wav");
+    assert_eq!(fs::read(root.join("clip.wav")).unwrap(), wav_bytes);
+    assert!(root.join("clip_trimmed.wav").exists());
+    assert!(
+        engine
+            .list_audit_log(10)
+            .unwrap()
+            .iter()
+            .any(|a| a.action == "export_wav_edit")
+    );
+
+    // Video recipe enforces NFR-LIC-01 banned codecs and reports encoder honestly unavailable
+    assert_eq!(
+        engine
+            .validate_video_edit_recipe(10_000, 0, 5_000, "libx264")
+            .expect_err("gpl blocked")
+            .code,
+        NexusErrorCode::PermissionDenied
+    );
+    let check = engine
+        .validate_video_edit_recipe(10_000, 0, 5_000, "av1")
+        .expect("av1 allowed");
+    assert!(check.valid);
+    assert!(!check.encoder_available);
+
+    let _ = fs::remove_dir_all(&base);
+}

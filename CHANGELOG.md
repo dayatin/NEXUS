@@ -1056,3 +1056,17 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `cargo fmt --all -- --check` (`0`), `cargo clippy -p nexus-editor -p nexus-documents -p nexus-api --all-targets -- -D warnings` (`0`, `4.04s`), `cargo test -p nexus-editor -p nexus-documents -p nexus-api` (`34/34` passed, `0`).
 #### Validated
 - **`S6-P6.2-02`** marked `VALIDATED` and **Phase `P6.2` (`2/2`) closed** with explicit user approval (`cargo fmt --check`, `clippy -D warnings`, `cargo test -p nexus-editor -p nexus-documents -p nexus-api` `34/34`).
+
+
+### Recovery Roadmap v2 — Stage 6 / `S6-P6.3-01` (2026-12-22)
+#### Added
+- `crates/nexus-editor/src/wav_pcm.rs`, `lib.rs` & `tests/wav_pcm_integration.rs` (zero new deps, `unsafe_code = "forbid"`, `NFR-LIC-01` clean):
+  - Pure-safe uncompressed PCM16 RIFF/WAV parser, non-destructive recipe runner (`trim_ms`, `fade_in_frames`, `fade_out_frames`, `normalize_peak`), and encoder enforcing `MAX_WAV_BYTES = 64 MiB`, NaN/clip guards, and honest `ModelUnavailable` for non-PCM16/compressed WAV.
+  - Verified `validate_video_edit_plan` blocks `libx264`/`libx265`/`libfdk_aac` (`PermissionDenied`) while allowing `vp9`/`av1`/`opus`/`copy`.
+- `crates/nexus-api/src/slice3.rs`, `lib.rs` & `tests/engine_editors_roundtrip.rs`:
+  - Added `VideoRecipeCheckDto`, `WavExportRequestDto`, `EngineSession::validate_video_edit_recipe()` (reports `encoder_available: false` honestly pending `ENV-05`), and `EngineSession::export_wav_edit_non_destructive()` (refuses in-place overwrite, preserves source WAV byte-for-byte, refuses clobbering existing targets, logs `export_wav_edit` to `audit_log`).
+- Updated `ROADMAP.md`, `TODO.md`, `docs/PROJECT_STATUS.md`, and `docs/TEST_EVIDENCE.md` (`S6-P6.3-01` → `IMPLEMENTED`, awaiting sign-off to close Phase `P6.3`).
+#### Verification
+- `cargo fmt --all -- --check` (`0`), `cargo clippy -p nexus-editor -p nexus-api --all-targets -- -D warnings` (`0`, `10.44s`), `cargo test -p nexus-editor -p nexus-api` (`28/28` passed, `0`).
+#### Validated
+- **`S6-P6.3-01`** marked `VALIDATED` and **Phase `P6.3` (`1/1`) closed** with explicit user approval (`cargo fmt --check`, `clippy -D warnings`, `cargo test -p nexus-editor -p nexus-api` `28/28`).

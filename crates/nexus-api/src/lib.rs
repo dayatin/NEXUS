@@ -19,7 +19,7 @@ pub use slice3::{
     CleanupRecDto, ConsentGrantDto, EditSessionDto, ExtensionUsageDto, FormatFidelityDto,
     FormatSupportDto, HybridHitDto, OrganizationPlanItemDto, RecommendationDto, RecoveryDraftDto,
     RecoveryResultDto, RelatedFileDto, RootUsageDto, StorageSummaryDto, SyncStatusDto,
-    TabularPreviewDto, TagSuggestionDto, TextMetaDto,
+    TabularPreviewDto, TagSuggestionDto, TextMetaDto, VideoRecipeCheckDto, WavExportRequestDto,
 };
 
 use nexus_kernel::API_VERSION;

@@ -115,3 +115,6 @@
 | `TEST-RS-FMT-S6P6202` | `S6-P6.2-02` | `cargo fmt --all -- --check` | Pass | `0` | — | 2026-12-22 | Clean formatting |
 | `TEST-RS-CLIPPY-S6P6202` | `S6-P6.2-02` | `cargo clippy -p nexus-editor -p nexus-documents -p nexus-api --all-targets -- -D warnings` | Pass | `0` | `4.04s` | 2026-12-22 | Zero warnings; `unsafe_code = "forbid"` preserved |
 | `TEST-RS-TEST-S6P6202` | `S6-P6.2-02` | `cargo test -p nexus-editor -p nexus-documents -p nexus-api` | **`34/34` passed** (`17` editor + `10` docs + `7` api) | `0` | `11.72s` build + `1.13s` run | 2026-12-22 | Stored `.docx`/`.odt`/`.xlsx` round-trip, IEEE CRC-32, macro/XXE/zip-slip/DEFLATE blocks, honest `ReadOnly` registry |
+| `TEST-RS-FMT-S6P6301` | `S6-P6.3-01` | `cargo fmt --all -- --check` | Pass | `0` | — | 2026-12-22 | Clean formatting |
+| `TEST-RS-CLIPPY-S6P6301` | `S6-P6.3-01` | `cargo clippy -p nexus-editor -p nexus-api --all-targets -- -D warnings` | Pass | `0` | `10.44s` | 2026-12-22 | Zero warnings after `as_chunks::<2>().0` fix |
+| `TEST-RS-TEST-S6P6301` | `S6-P6.3-01` | `cargo test -p nexus-editor -p nexus-api` | **`28/28` passed** (`20` editor + `8` api) | `0` | `8.76s` build + `1.36s` run | 2026-12-22 | PCM16 WAV trim/fade/normalize non-destructive export, corrupt/non-PCM refusal, `NFR-LIC-01` banned codec enforcement |

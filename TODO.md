@@ -169,5 +169,6 @@ Status labels: `planned` · `in progress` · `blocked` · `implemented` · `test
 - [x] **S6-P6.1-01**: Edit sessions, autosave, undo/redo, crash recovery & conflict detection wired to `NexusEditorsView` (`VALIDATED` — **Phase `P6.1` closed** with user approval; `21/21` Rust + `29/29` Flutter + Web OK)
 - [x] **S6-P6.2-01**: Format-aware TXT/MD/CSV/TSV API helpers & `EngineSession` golden round-trip tests (`VALIDATED` — user approved; `22/22` Rust OK)
 - [x] **S6-P6.2-02**: Stored Office XML editor, honest fidelity report & PDF/Office security tests (`VALIDATED` — **Phase `P6.2` closed** with user approval; `34/34` Rust OK)
-- [ ] **S6-P6.3-01**: Non-destructive PCM16 WAV export & `NFR-LIC-01` video recipe gate (`IN_PROGRESS` — approved)
+- [x] **S6-P6.3-01**: Non-destructive PCM16 WAV export & `NFR-LIC-01` video recipe gate (`VALIDATED` — **Phase `P6.3` closed** with user approval; `28/28` Rust OK)
+- [ ] **S6-P6.4-01**: Responsive split-pane `NexusEditorsView`, recovery drafts UI, fidelity notes & Browse handoff (`IN_PROGRESS` — approved)
 - [x] **BUG-008 fix (`nexus-search` + `nexus-indexer`)**: Preserve SQLite `chunks.text_excerpt` (1 MiB UTF-8-safe cap) during Tantivy `sync_outbox_batch` and `rebuild_from_store`, use real `now_ms`, and preserve `volume_uuid`/`sync_enabled`/`created_at_ms` during `index_storage_root` (`VALIDATED` — user approved; regression tests green)

@@ -7,6 +7,7 @@ pub mod recovery;
 pub mod session;
 pub mod stored_office;
 pub mod text_editor;
+pub mod wav_pcm;
 
 pub use csv_editor::CsvDocument;
 pub use formats::{
@@ -26,6 +27,9 @@ pub use session::{
 };
 pub use stored_office::{StoredOfficeEditor, build_stored_zip_from_parts, crc32_ieee};
 pub use text_editor::{LineEnding, TextDocument, TextFormatMeta};
+pub use wav_pcm::{
+    MAX_WAV_BYTES, WavEditRecipe, WavPcm16, apply_wav_recipe, encode_wav_pcm16, parse_wav_pcm16,
+};
 
 /// Canonical module name matching `SYSTEM_ARCHITECTURE.md`.
 pub const MODULE_NAME: &str = "editor";

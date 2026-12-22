@@ -10,9 +10,13 @@ use nexus_editor::recovery::{discard_recovery, load_recovery, recover_session, w
 use nexus_editor::session::{
     DEFAULT_MAX_SESSION_BYTES, DEFAULT_MAX_UNDO_HISTORY, EditSession, EditSessionState,
 };
-use nexus_editor::{CsvDocument, LineEnding, TextDocument};
+use nexus_editor::{
+    CsvDocument, LineEnding, TextDocument, VideoEditOp, WavEditRecipe, apply_wav_recipe,
+    parse_wav_pcm16, validate_video_edit_plan,
+};
 use nexus_kernel::{FileId, NexusError, NexusErrorCode, NexusResult};
 use nexus_knowledge::{KnowledgeGraph, RecommendationReason};
+use nexus_media::MediaLimits;
 use nexus_storage::analytics::CleanupKind;
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
@@ -150,6 +154,34 @@ pub struct FormatFidelityDto {
     pub target_tier: String,
     /// Honest limitation, licensing, and safety note.
     pub note: String,
+}
+
+/// Result returned by non-destructive video recipe validation (`S6-P6.3-01`, `NFR-LIC-01`).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct VideoRecipeCheckDto {
+    /// True when edit ops and target codec pass duration & `NFR-LIC-01` licensing gates.
+    pub valid: bool,
+    /// Normalized target codec name.
+    pub target_codec: String,
+    /// Honest runtime availability of video encoder (`false` pending `ENV-05`).
+    pub encoder_available: bool,
+    /// Human-readable status or limitation note.
+    pub note: String,
+}
+
+/// Request parameters for non-destructive PCM16 WAV export (`S6-P6.3-01`).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct WavExportRequestDto {
+    /// Optional trim range `(start_ms, end_ms)`.
+    pub trim_ms: Option<(u64, u64)>,
+    /// Linear fade-in frame count.
+    pub fade_in_frames: usize,
+    /// Linear fade-out frame count.
+    pub fade_out_frames: usize,
+    /// Optional target peak amplitude in `(0.0, 1.0]`.
+    pub normalize_peak: Option<f32>,
+    /// Relative destination filename/path inside the same root (never overwrites original).
+    pub output_rel_path: String,
 }
 
 /// Serializable editor session state returned to Flutter UI.
@@ -821,6 +853,104 @@ impl EngineSession {
             rows: doc.rows().iter().take(row_cap).cloned().collect(),
             formula_risk_cells,
         })
+    }
+
+    /// Validate a non-destructive video trim recipe against `NFR-LIC-01` banned codecs (`S6-P6.3-01`).
+    pub fn validate_video_edit_recipe(
+        &self,
+        duration_ms: u64,
+        trim_start_ms: u64,
+        trim_end_ms: u64,
+        target_codec: &str,
+    ) -> NexusResult<VideoRecipeCheckDto> {
+        let ops = [VideoEditOp::Trim {
+            start_ms: trim_start_ms,
+            end_ms: trim_end_ms,
+        }];
+        validate_video_edit_plan(duration_ms, &ops, target_codec, &MediaLimits::default())?;
+        Ok(VideoRecipeCheckDto {
+            valid: true,
+            target_codec: target_codec.trim().to_ascii_lowercase(),
+            encoder_available: false,
+            note: "Recipe passes NFR-LIC-01 licensing gate; video export requires LGPL FFmpeg or OS encoder (ENV-05).".to_owned(),
+        })
+    }
+
+    /// Export a non-destructive PCM16 WAV edit to a new sibling path inside the root (never modifies original).
+    pub fn export_wav_edit_non_destructive(
+        &mut self,
+        file_id: u64,
+        req: &WavExportRequestDto,
+    ) -> NexusResult<String> {
+        let file = self.store.get_file(FileId(file_id))?.ok_or_else(|| {
+            NexusError::new(
+                NexusErrorCode::NotFound,
+                format!("file not found: {file_id}"),
+                false,
+            )
+        })?;
+        if file.rel_path == req.output_rel_path {
+            return Err(NexusError::new(
+                NexusErrorCode::InvalidArgument,
+                "non-destructive WAV export must write to a distinct output_rel_path",
+                false,
+            ));
+        }
+        let root_path = self.canonical_root_path(&file.root_id.0)?;
+        let src_abs = nexus_filesystem::resolve_within_root(&root_path, &file.rel_path)?;
+        let dst_abs = nexus_filesystem::resolve_within_root(&root_path, &req.output_rel_path)?;
+        if dst_abs.exists() {
+            return Err(NexusError::new(
+                NexusErrorCode::Conflict,
+                format!("export target already exists: '{}'", req.output_rel_path),
+                false,
+            ));
+        }
+        let meta = std::fs::metadata(&src_abs).map_err(|e| {
+            NexusError::new(
+                NexusErrorCode::NotFound,
+                format!("cannot stat WAV: {e}"),
+                false,
+            )
+        })?;
+        if meta.len() > nexus_editor::MAX_WAV_BYTES as u64 {
+            return Err(NexusError::new(
+                NexusErrorCode::ResourceLimit,
+                "WAV source exceeds in-memory cap",
+                false,
+            ));
+        }
+        let raw = std::fs::read(&src_abs).map_err(|e| {
+            NexusError::new(
+                NexusErrorCode::Internal,
+                format!("cannot read WAV: {e}"),
+                false,
+            )
+        })?;
+        let limits = MediaLimits::default();
+        let parsed = parse_wav_pcm16(&raw, &limits)?;
+        let recipe = WavEditRecipe {
+            trim_ms: req.trim_ms,
+            fade_in_frames: req.fade_in_frames,
+            fade_out_frames: req.fade_out_frames,
+            normalize_peak: req.normalize_peak,
+        };
+        let encoded = apply_wav_recipe(&parsed, &recipe, &limits)?;
+        nexus_filesystem::atomic_write_if_unchanged(
+            &root_path,
+            &req.output_rel_path,
+            None,
+            &encoded,
+        )?;
+        self.store.append_audit(
+            "user",
+            "export_wav_edit",
+            Some(&req.output_rel_path),
+            "ok",
+            None,
+            now_ms(),
+        )?;
+        Ok(req.output_rel_path.clone())
     }
 
     /// Update a single CSV/TSV cell inside an active edit session without numeric coercion (`S6-P6.2-01`).
