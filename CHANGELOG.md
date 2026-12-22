@@ -244,3 +244,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `crates/nexus-documents/src/providers.rs`: Provider-neutral `PdfExtractor`, `OfficeExtractor`, and `OcrEngine` traits plus honest `UnavailableBackend` returning `ModelUnavailable` (zero mocked content, zero new deps).
 #### Changed
 - Updated `nexus-documents/src/lib.rs`, `documents_integration.rs`, `ROADMAP.md`, and `TODO.md` to record P4.1/S2 as `implemented` (awaiting sign-off to close P4.1).
+
+#### Validated
+- **P4.1 / S2** marked `validated` and **Phase P4.1** closed (commits `1a8f24e` + `944e15e`, 20/20 crates + 6 integration suites green, zero warnings, 16 clean commits on `main`) with explicit user approval.
+
+### Stage 4 — P4.2 / S1 (2026-12-22)
+#### Added
+- `crates/nexus-media`: Decoding safety caps (`guards.rs` blocking pixel-flood/dimension/duration bombs), pure-Rust 64-bit perceptual `dHash` + Hamming distance, NaN-safe waveform peak downsampling, video scene-boundary detection returning `TimestampMs` locators (`algorithms.rs`), and honest `Transcriber`/`VideoDecoder` traits w/ `UnavailableMediaBackend` (`providers.rs`). Zero new crates, zero GPL/`nonfree` codecs.
+#### Changed
+- Updated `ROADMAP.md` and `TODO.md` to record P4.2/S1 as `implemented` (awaiting sign-off to close P4.2).

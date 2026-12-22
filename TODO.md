@@ -52,7 +52,10 @@ Status labels: `planned` · `in progress` · `blocked` · `implemented` · `test
 
 ## Stage 4 — P4.1
 - [x] **P4.1/S1**: Safe bounded text/Markdown/CSV/TSV extraction & citation-anchored chunking (`nexus-documents`) (`validated` — commit `1a8f24e`, user sign-off)
-- [x] **P4.1/S2**: PDF/DOCX/ODT/XLSX/OCR provider traits & safe archive extraction guard (`EC-09`) (`implemented` — awaiting sign-off to close P4.1)
+- [x] **P4.1/S2**: PDF/DOCX/ODT/XLSX/OCR provider traits & safe archive extraction guard (`EC-09`) (`validated` — commit `944e15e`, **Phase P4.1 closed**)
+
+## Stage 4 — P4.2
+- [x] **P4.2/S1**: Media safety caps, perceptual dHash, audio waveforms, scene boundaries & STT/decoder traits (`nexus-media`) (`implemented` — awaiting sign-off to close P4.2)
 
 ## Environment Prerequisites (Flagged from S1 Inspection)
 - [ ] **ENV-01** (`blocked` for P0.2+): `I:` drive has **15.9 GB free** — decide alternate path or free space for Rust target cache, AI models, and 10 GB/100 GB benchmark fixtures (`C:` has 61.6 GB free).
