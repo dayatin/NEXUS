@@ -868,3 +868,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Updated `ROADMAP.md`, `TODO.md`, `docs/PROJECT_STATUS.md`, and `docs/TEST_EVIDENCE.md`.
 #### Validated
 - **`S3-P3.2-02`** marked `VALIDATED` and **Phase `P3.2` (`2/2`) closed** with explicit user approval (`cargo fmt --check`, `clippy -D warnings`, `cargo test -p nexus-storage -p nexus-indexer -p nexus-api` `19/19`).
+
+### Recovery Roadmap v2 — Stage 3 / `S3-P3.3-01` (2026-12-22)
+#### Added / Changed
+- `apps/nexus_app/lib/features/views/connected_views.dart`:
+  - Added dependency-free `formatTimestampUtc()`.
+  - Upgraded `NexusBrowseView` with clickable breadcrumb navigation, text & kind (`All`/`Folders`/`Files`) filtering with honest `Page-scoped filter` pill when `total > entries.length`, dirs-first sorting (`Name`/`Size`/`Modified`, ascending/descending), and an adaptive metadata inspector (side pane `>=720 dp`, modal bottom sheet on compact width) showing exact `DirEntryDto` metadata (`Name`, `Type`, `Root`, `Relative Path`, `Extension`, `Size`, `Modified`).
+- `apps/nexus_app/test/connected_views_test.dart`: Added UTC formatter checks, breadcrumb navigation, kind/text filter + sort toggle, wide side-pane inspector, and compact bottom-sheet inspector widget tests (`24/24` total).
+- Updated `ROADMAP.md`, `TODO.md`, `docs/PROJECT_STATUS.md`, and `docs/TEST_EVIDENCE.md`.
+#### Validated
+- **`S3-P3.3-01`** marked `VALIDATED` with explicit user approval (`flutter analyze` 0, `flutter test` `24/24`, `flutter build web --release` exit `0`).

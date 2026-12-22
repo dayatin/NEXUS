@@ -152,5 +152,6 @@ Status labels: `planned` · `in progress` · `blocked` · `implemented` · `test
 - [x] **S3-P3.1-02**: Recursive scanning, removable drives, symlink/loop & inaccessible-path safety (`VALIDATED` — **Phase `P3.1` closed** with user approval; `10/10` `nexus-filesystem` tests green)
 - [x] **S3-P3.2-01**: Stable file identity, incremental indexing & live OS watcher reconciliation (`notify`, `BUG-010`) (`VALIDATED` — user approved; `5/5` `nexus-indexer` tests green)
 - [x] **S3-P3.2-02**: Rename/move/delete/external-change handling & interrupted-scan recovery (`VALIDATED` — **Phase `P3.2` closed** with user approval; `19/19` tests green)
-- [ ] **S3-P3.3-01**: Real directory navigation, listings, sorting, filtering, pagination & metadata inspector (`IN_PROGRESS` — approved)
+- [x] **S3-P3.3-01**: Real directory navigation, listings, sorting, filtering, pagination & metadata inspector (`VALIDATED` — user approved; `24/24` Flutter tests & Web build green)
+- [ ] **S3-P3.3-02**: Safe operations, multi-select, undo & virtualized large-directory UI (`IN_PROGRESS` — approved)
 - [x] **BUG-008 fix (`nexus-search` + `nexus-indexer`)**: Preserve SQLite `chunks.text_excerpt` (1 MiB UTF-8-safe cap) during Tantivy `sync_outbox_batch` and `rebuild_from_store`, use real `now_ms`, and preserve `volume_uuid`/`sync_enabled`/`created_at_ms` during `index_storage_root` (`VALIDATED` — user approved; regression tests green)

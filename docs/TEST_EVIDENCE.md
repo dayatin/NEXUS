@@ -47,3 +47,6 @@
 | `TEST-RS-FMT-S3P3202` | `S3-P3.2-02` | `cargo fmt --all -- --check` | Pass | `0` | — | 2026-12-22 | Clean formatting |
 | `TEST-RS-CLIPPY-S3P3202` | `S3-P3.2-02` | `cargo clippy -p nexus-storage -p nexus-indexer -p nexus-api --all-targets -- -D warnings` | Pass | `0` | `0.94s` | 2026-12-22 | Zero warnings |
 | `TEST-RS-TEST-S3P3202` | `S3-P3.2-02` | `cargo test -p nexus-storage -p nexus-indexer -p nexus-api` | **`19/19` passed** (`6` storage + `7` indexer + `6` api) | `0` | `4.93s` build + `0.62s` run | 2026-12-22 | `file_id` & tag survival across rename/move + truncated scan recovery |
+| `TEST-FL-ANALYZE-S3P3301` | `S3-P3.3-01` | `flutter analyze` | **`No issues found!`** | `0` | `39.5s` | 2026-12-22 | Includes upgraded `NexusBrowseView` & inspector tests |
+| `TEST-FL-TEST-S3P3301` | `S3-P3.3-01` | `flutter test` | **`24/24` passed** | `0` | `~9s` | 2026-12-22 | Breadcrumbs, sort/filter, page-scoped badge, wide & compact metadata inspector |
+| `TEST-FL-WEB-S3P3301` | `S3-P3.3-01` | `flutter build web --release` | **Built `build\web`** (Wasm dry run OK) | `0` | `52.9s` | 2026-12-22 | Zero `dart:ffi` contamination |

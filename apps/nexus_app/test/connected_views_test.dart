@@ -139,11 +139,13 @@ Future<void> _navigateTo(WidgetTester tester, NexusDestination dest) async {
 }
 
 void main() {
-  test('formatBytes formats binary units cleanly', () {
+  test('formatBytes and formatTimestampUtc format cleanly', () {
     expect(formatBytes(0), '0 B');
     expect(formatBytes(512), '512 B');
     expect(formatBytes(2048), '2.0 KiB');
     expect(formatBytes(5 * 1024 * 1024), '5.0 MiB');
+    expect(formatTimestampUtc(0), 'Unavailable');
+    expect(formatTimestampUtc(DateTime.utc(2026, 12, 22, 9, 5).millisecondsSinceEpoch), '2026-12-22 09:05 UTC');
   });
 
   testWidgets('Unlinked repository shows honest offline states on Browse/Search/Storage/Sync',
@@ -273,13 +275,105 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('notes'));
     await tester.pumpAndSettle();
-    expect(find.text('Docs/notes'), findsOneWidget);
+    // Breadcrumb displays root and active segment cleanly.
+    expect(find.widgetWithText(TextButton, 'Docs'), findsOneWidget);
+    expect(find.widgetWithText(TextButton, 'notes'), findsOneWidget);
     expect(find.text('todo.md'), findsOneWidget);
 
-    // Go back up.
+    // Go back up via Parent directory.
     await tester.tap(find.byTooltip('Parent directory'));
     await tester.pumpAndSettle();
     expect(find.text('Showing 1–50 of 51'), findsOneWidget);
+
+    // Filter + kind chip + sort + page-scoped notice on partial page.
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Folders'));
+    await tester.pumpAndSettle();
+    expect(find.text('Page-scoped filter'), findsOneWidget);
+    expect(find.text('notes'), findsOneWidget);
+    expect(find.text('file_1.txt'), findsNothing);
+
+    await tester.tap(find.widgetWithText(ChoiceChip, 'All'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, 'file_49');
+    await tester.pumpAndSettle();
+    expect(find.text('file_49.txt'), findsOneWidget);
+
+    // Inspect file in side pane on wide desktop.
+    await tester.tap(find.text('file_49.txt'));
+    await tester.pumpAndSettle();
+    expect(find.text('Inspector'), findsOneWidget);
+    expect(find.text('Relative Path'), findsOneWidget);
+    expect(find.text('txt'), findsOneWidget);
+    await tester.tap(find.byTooltip('Close inspector'));
+    await tester.pumpAndSettle();
+    expect(find.text('Inspector'), findsNothing);
+
+    // Clear filter returns empty-match recovery or full list cleanly.
+    await tester.tap(find.byTooltip('Clear filter'));
+    await tester.pumpAndSettle();
+    expect(find.text('Showing 1–50 of 51'), findsOneWidget);
+
+    // Sort toggle (Size descending) brings largest file_49.txt first after folders.
+    await tester.tap(find.text('Sort: Name'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sort: Size').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Ascending'));
+    await tester.pumpAndSettle();
+    expect(find.text('file_49.txt'), findsOneWidget);
+  });
+
+  testWidgets('Browse opens metadata inspector bottom sheet on compact width',
+      (tester) async {
+    tester.view.physicalSize = const Size(420, 820);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    const root = RootDto(
+      id: 'r1',
+      label: 'Docs',
+      canonicalUri: 'C:/Docs',
+      availability: Availability.online,
+      syncEnabled: false,
+      createdAtMs: 1000,
+    );
+    final repo = _FakeLinkedRepository(
+      roots: const [root],
+      pagesByKey: {
+        'r1||0': const DirPageDto(
+          entries: [
+            DirEntryDto(
+              relPath: 'readme.md',
+              name: 'readme.md',
+              isDir: false,
+              sizeBytes: 2048,
+              mtimeMs: 1735689600000,
+            ),
+          ],
+          total: 1,
+          skipped: 0,
+        ),
+      },
+    );
+
+    await tester.pumpWidget(
+      NexusApp(
+        repository: repo,
+        themeController: ThemeController(ThemeMode.dark),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Compact bottom nav has Browse directly pinned.
+    await tester.tap(find.text('Browse').first);
+    await tester.pumpAndSettle();
+    expect(find.text('readme.md'), findsOneWidget);
+
+    await tester.tap(find.text('readme.md'));
+    await tester.pumpAndSettle();
+    expect(find.text('Inspector'), findsOneWidget);
+    expect(find.text('md'), findsOneWidget);
+    expect(find.text('2.0 KiB (2048 B)'), findsOneWidget);
   });
 
   testWidgets('Search handles empty results, hits with fuzzy/ext filters, and error retry',

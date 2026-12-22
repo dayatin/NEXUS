@@ -68,7 +68,20 @@ Widget _errorCard({
   );
 }
 
-/// Live roots and safe paginated directory browser (`S2-P2.3-02`).
+/// Human-readable UTC timestamp formatter (exact, dependency-free).
+String formatTimestampUtc(int epochMs) {
+  if (epochMs <= 0) return 'Unavailable';
+  final dt = DateTime.fromMillisecondsSinceEpoch(epochMs, isUtc: true);
+  String two(int n) => n.toString().padLeft(2, '0');
+  return '${dt.year}-${two(dt.month)}-${two(dt.day)} '
+      '${two(dt.hour)}:${two(dt.minute)} UTC';
+}
+
+enum _BrowseSortField { name, size, modified }
+
+enum _BrowseKindFilter { all, folders, files }
+
+/// Live roots and safe paginated directory browser with sort, filter, breadcrumbs & inspector (`S3-P3.3-01`).
 class NexusBrowseView extends StatefulWidget {
   const NexusBrowseView({super.key, required this.repository});
 
@@ -92,6 +105,12 @@ class _NexusBrowseViewState extends State<NexusBrowseView> {
   Object? _dirError;
   DirPageDto? _page;
 
+  final TextEditingController _filterController = TextEditingController();
+  _BrowseSortField _sortField = _BrowseSortField.name;
+  bool _sortAscending = true;
+  _BrowseKindFilter _kindFilter = _BrowseKindFilter.all;
+  DirEntryDto? _selectedEntry;
+
   bool _indexing = false;
   IndexSummaryDto? _lastIndexSummary;
   Object? _indexError;
@@ -102,6 +121,12 @@ class _NexusBrowseViewState extends State<NexusBrowseView> {
     if (widget.repository.isEngineLinked) {
       _loadRoots();
     }
+  }
+
+  @override
+  void dispose() {
+    _filterController.dispose();
+    super.dispose();
   }
 
   Future<void> _loadRoots() async {
@@ -124,6 +149,7 @@ class _NexusBrowseViewState extends State<NexusBrowseView> {
           _relDir = '';
           _offset = 0;
           _page = null;
+          _selectedEntry = null;
         }
       });
       if (nextSelected != null) {
@@ -155,6 +181,7 @@ class _NexusBrowseViewState extends State<NexusBrowseView> {
         _offset = offset;
         _page = page;
         _loadingDir = false;
+        _selectedEntry = null;
       });
     } catch (e) {
       if (!mounted) return;
@@ -196,6 +223,169 @@ class _NexusBrowseViewState extends State<NexusBrowseView> {
     final slash = _relDir.lastIndexOf('/');
     final parent = slash <= 0 ? '' : _relDir.substring(0, slash);
     _loadDirectory(root.id, parent, 0);
+  }
+
+  List<DirEntryDto> _visibleEntries(DirPageDto page) {
+    final needle = _filterController.text.trim().toLowerCase();
+    final filtered = page.entries.where((e) {
+      if (_kindFilter == _BrowseKindFilter.folders && !e.isDir) return false;
+      if (_kindFilter == _BrowseKindFilter.files && e.isDir) return false;
+      if (needle.isNotEmpty && !e.name.toLowerCase().contains(needle)) {
+        return false;
+      }
+      return true;
+    }).toList();
+
+    filtered.sort((a, b) {
+      if (a.isDir != b.isDir) return a.isDir ? -1 : 1;
+      final cmp = switch (_sortField) {
+        _BrowseSortField.name =>
+          a.name.toLowerCase().compareTo(b.name.toLowerCase()),
+        _BrowseSortField.size => a.sizeBytes.compareTo(b.sizeBytes),
+        _BrowseSortField.modified => a.mtimeMs.compareTo(b.mtimeMs),
+      };
+      return _sortAscending ? cmp : -cmp;
+    });
+    return filtered;
+  }
+
+  Widget _buildBreadcrumbs(RootDto root) {
+    final segments = _relDir.isEmpty
+        ? const <String>[]
+        : _relDir.split('/').where((s) => s.isNotEmpty).toList();
+    final crumbs = <Widget>[
+      TextButton(
+        onPressed: _relDir.isEmpty ? null : () => _loadDirectory(root.id, '', 0),
+        child: Text(root.label),
+      ),
+    ];
+    for (var i = 0; i < segments.length; i++) {
+      final target = segments.sublist(0, i + 1).join('/');
+      final isLast = i == segments.length - 1;
+      crumbs.add(const Icon(Icons.chevron_right, size: 16));
+      crumbs.add(
+        TextButton(
+          onPressed: isLast ? null : () => _loadDirectory(root.id, target, 0),
+          child: Text(segments[i]),
+        ),
+      );
+    }
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(mainAxisSize: MainAxisSize.min, children: crumbs),
+    );
+  }
+
+  Widget _buildInspectorBody(
+    BuildContext context,
+    RootDto root,
+    DirEntryDto entry,
+    VoidCallback onClose,
+  ) {
+    final scheme = Theme.of(context).colorScheme;
+    final dot = entry.name.lastIndexOf('.');
+    final ext = !entry.isDir && dot > 0 && dot < entry.name.length - 1
+        ? entry.name.substring(dot + 1).toLowerCase()
+        : '—';
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(NexusTokens.spaceMd),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(
+                entry.isDir
+                    ? Icons.folder_outlined
+                    : Icons.insert_drive_file_outlined,
+                color: scheme.primary,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Inspector',
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+              ),
+              IconButton(
+                tooltip: 'Close inspector',
+                icon: const Icon(Icons.close, size: 18),
+                onPressed: onClose,
+              ),
+            ],
+          ),
+          const Divider(),
+          _inspectorRow(context, 'Name', entry.name),
+          _inspectorRow(context, 'Type', entry.isDir ? 'Directory' : 'File'),
+          _inspectorRow(context, 'Root', root.label),
+          _inspectorRow(context, 'Relative Path', entry.relPath),
+          if (!entry.isDir) _inspectorRow(context, 'Extension', ext),
+          _inspectorRow(
+            context,
+            'Size',
+            entry.isDir ? '—' : '${formatBytes(entry.sizeBytes)} (${entry.sizeBytes} B)',
+          ),
+          _inspectorRow(context, 'Modified', formatTimestampUtc(entry.mtimeMs)),
+          if (entry.isDir) ...[
+            const SizedBox(height: 12),
+            FilledButton.tonalIcon(
+              onPressed: () {
+                onClose();
+                _loadDirectory(root.id, entry.relPath, 0);
+              },
+              icon: const Icon(Icons.folder_open_outlined, size: 18),
+              label: const Text('Open folder'),
+            ),
+          ],
+          const SizedBox(height: 12),
+          Text(
+            'Original file location preserved. Safe rename/copy/move actions arrive in S3-P3.3-02.',
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _inspectorRow(BuildContext context, String label, String value) {
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
+          ),
+          SelectableText(value),
+        ],
+      ),
+    );
+  }
+
+  void _inspectEntry(BuildContext context, RootDto root, DirEntryDto entry) {
+    final wide = MediaQuery.sizeOf(context).width >= 720;
+    if (wide) {
+      setState(() => _selectedEntry = entry);
+      return;
+    }
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: _buildInspectorBody(
+          ctx,
+          root,
+          entry,
+          () => Navigator.of(ctx).pop(),
+        ),
+      ),
+    );
   }
 
   @override
@@ -248,8 +438,12 @@ class _NexusBrowseViewState extends State<NexusBrowseView> {
     final scheme = Theme.of(context).colorScheme;
     final semantic = Theme.of(context).extension<NexusSemanticColors>()!;
     final page = _page;
+    final visible = page == null ? const <DirEntryDto>[] : _visibleEntries(page);
     final hasPrev = _offset > 0;
     final hasNext = page != null && (_offset + page.entries.length) < page.total;
+    final isPartialPage = page != null && page.total > page.entries.length;
+    final hasFilter = _filterController.text.trim().isNotEmpty ||
+        _kindFilter != _BrowseKindFilter.all;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -281,6 +475,7 @@ class _NexusBrowseViewState extends State<NexusBrowseView> {
                       _selectedRoot = r;
                       _relDir = '';
                       _offset = 0;
+                      _selectedEntry = null;
                       _lastIndexSummary = null;
                       _indexError = null;
                     });
@@ -358,13 +553,7 @@ class _NexusBrowseViewState extends State<NexusBrowseView> {
                 icon: const Icon(Icons.arrow_upward),
                 onPressed: _relDir.isEmpty ? null : _navigateUp,
               ),
-              Expanded(
-                child: Text(
-                  _relDir.isEmpty ? root.label : '${root.label}/$_relDir',
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.titleSmall,
-                ),
-              ),
+              Expanded(child: _buildBreadcrumbs(root)),
               if (page != null && page.skipped > 0)
                 NexusStatusPill(
                   icon: Icons.warning_amber_outlined,
@@ -374,59 +563,214 @@ class _NexusBrowseViewState extends State<NexusBrowseView> {
             ],
           ),
         ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            NexusTokens.spaceLg,
+            0,
+            NexusTokens.spaceLg,
+            NexusTokens.spaceSm,
+          ),
+          child: Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              SizedBox(
+                width: 220,
+                child: TextField(
+                  controller: _filterController,
+                  onChanged: (_) => setState(() {}),
+                  decoration: InputDecoration(
+                    prefixIcon: const Icon(Icons.filter_list, size: 18),
+                    hintText: 'Filter current page',
+                    isDense: true,
+                    border: const OutlineInputBorder(),
+                    suffixIcon: _filterController.text.isNotEmpty
+                        ? IconButton(
+                            tooltip: 'Clear filter',
+                            icon: const Icon(Icons.clear, size: 16),
+                            onPressed: () {
+                              _filterController.clear();
+                              setState(() {});
+                            },
+                          )
+                        : null,
+                  ),
+                ),
+              ),
+              for (final kind in _BrowseKindFilter.values)
+                ChoiceChip(
+                  label: Text(
+                    switch (kind) {
+                      _BrowseKindFilter.all => 'All',
+                      _BrowseKindFilter.folders => 'Folders',
+                      _BrowseKindFilter.files => 'Files',
+                    },
+                  ),
+                  selected: _kindFilter == kind,
+                  onSelected: (_) => setState(() => _kindFilter = kind),
+                ),
+              DropdownButton<_BrowseSortField>(
+                value: _sortField,
+                onChanged: (value) {
+                  if (value != null) setState(() => _sortField = value);
+                },
+                items: const [
+                  DropdownMenuItem(
+                    value: _BrowseSortField.name,
+                    child: Text('Sort: Name'),
+                  ),
+                  DropdownMenuItem(
+                    value: _BrowseSortField.size,
+                    child: Text('Sort: Size'),
+                  ),
+                  DropdownMenuItem(
+                    value: _BrowseSortField.modified,
+                    child: Text('Sort: Modified'),
+                  ),
+                ],
+              ),
+              IconButton(
+                tooltip: _sortAscending ? 'Ascending' : 'Descending',
+                icon: Icon(
+                  _sortAscending ? Icons.arrow_upward : Icons.arrow_downward,
+                  size: 18,
+                ),
+                onPressed: () =>
+                    setState(() => _sortAscending = !_sortAscending),
+              ),
+              if (isPartialPage && hasFilter)
+                NexusStatusPill(
+                  icon: Icons.info_outline,
+                  label: 'Page-scoped filter',
+                  color: scheme.primary,
+                ),
+            ],
+          ),
+        ),
         const Divider(height: 1),
         Expanded(
-          child: _loadingDir
-              ? const Center(child: CircularProgressIndicator())
-              : _dirError != null
-                  ? _errorCard(
-                      icon: Icons.error_outline,
-                      title: 'Directory listing failed',
-                      error: _dirError!,
-                      onRetry: () => _loadDirectory(root.id, _relDir, _offset),
-                    )
-                  : page == null || page.entries.isEmpty
-                      ? NexusEmptyState(
-                          kind: NexusStateKind.empty,
-                          icon: Icons.folder_off_outlined,
-                          title: 'Empty directory',
-                          description: 'No entries found in this folder.',
-                          badgeLabel: '0 entries',
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final showSideInspector =
+                  constraints.maxWidth >= 720 && _selectedEntry != null;
+              final listPane = _loadingDir
+                  ? const Center(child: CircularProgressIndicator())
+                  : _dirError != null
+                      ? _errorCard(
+                          icon: Icons.error_outline,
+                          title: 'Directory listing failed',
+                          error: _dirError!,
+                          onRetry: () =>
+                              _loadDirectory(root.id, _relDir, _offset),
                         )
-                      : ListView.separated(
-                          itemCount: page.entries.length,
-                          separatorBuilder: (_, _) => const Divider(height: 1),
-                          itemBuilder: (context, index) {
-                            final entry = page.entries[index];
-                            return ListTile(
-                              leading: Icon(
-                                entry.isDir
-                                    ? Icons.folder_outlined
-                                    : Icons.insert_drive_file_outlined,
-                                color: entry.isDir ? scheme.primary : null,
-                              ),
-                              title: Text(
-                                entry.name,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                              subtitle: Text(
-                                entry.isDir
-                                    ? 'Folder'
-                                    : formatBytes(entry.sizeBytes),
-                              ),
-                              trailing: entry.isDir
-                                  ? const Icon(Icons.chevron_right)
-                                  : null,
-                              onTap: entry.isDir
-                                  ? () => _loadDirectory(
-                                        root.id,
-                                        entry.relPath,
-                                        0,
-                                      )
-                                  : null,
-                            );
-                          },
-                        ),
+                      : page == null || page.entries.isEmpty
+                          ? NexusEmptyState(
+                              kind: NexusStateKind.empty,
+                              icon: Icons.folder_off_outlined,
+                              title: 'Empty directory',
+                              description: 'No entries found in this folder.',
+                              badgeLabel: '0 entries',
+                            )
+                          : visible.isEmpty
+                              ? NexusEmptyState(
+                                  kind: NexusStateKind.empty,
+                                  icon: Icons.filter_list_off,
+                                  title: 'No entries match filter',
+                                  description:
+                                      'Clear the active filter to view all entries on this page.',
+                                  actionLabel: 'Clear filter',
+                                  onAction: () {
+                                    _filterController.clear();
+                                    setState(() {
+                                      _kindFilter = _BrowseKindFilter.all;
+                                    });
+                                  },
+                                )
+                              : ListView.separated(
+                                  itemCount: visible.length,
+                                  separatorBuilder: (_, _) =>
+                                      const Divider(height: 1),
+                                  itemBuilder: (context, index) {
+                                    final entry = visible[index];
+                                    final selected =
+                                        _selectedEntry?.relPath ==
+                                            entry.relPath;
+                                    return ListTile(
+                                      selected: selected,
+                                      leading: Icon(
+                                        entry.isDir
+                                            ? Icons.folder_outlined
+                                            : Icons.insert_drive_file_outlined,
+                                        color: entry.isDir
+                                            ? scheme.primary
+                                            : null,
+                                      ),
+                                      title: Text(
+                                        entry.name,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                      subtitle: Text(
+                                        entry.isDir
+                                            ? 'Folder · ${formatTimestampUtc(entry.mtimeMs)}'
+                                            : '${formatBytes(entry.sizeBytes)} · ${formatTimestampUtc(entry.mtimeMs)}',
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                      trailing: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          IconButton(
+                                            tooltip: 'Inspect ${entry.name}',
+                                            icon: const Icon(
+                                              Icons.info_outline,
+                                              size: 18,
+                                            ),
+                                            onPressed: () => _inspectEntry(
+                                              context,
+                                              root,
+                                              entry,
+                                            ),
+                                          ),
+                                          if (entry.isDir)
+                                            const Icon(Icons.chevron_right),
+                                        ],
+                                      ),
+                                      onTap: entry.isDir
+                                          ? () => _loadDirectory(
+                                                root.id,
+                                                entry.relPath,
+                                                0,
+                                              )
+                                          : () => _inspectEntry(
+                                                context,
+                                                root,
+                                                entry,
+                                              ),
+                                    );
+                                  },
+                                );
+              if (!showSideInspector) return listPane;
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(child: listPane),
+                  const VerticalDivider(width: 1),
+                  SizedBox(
+                    width: 280,
+                    child: Material(
+                      color: scheme.surfaceContainerLow,
+                      child: _buildInspectorBody(
+                        context,
+                        root,
+                        _selectedEntry!,
+                        () => setState(() => _selectedEntry = null),
+                      ),
+                    ),
+                  ),
+                ],
+              );
+            },
+          ),
         ),
         if (page != null && page.total > 0)
           Container(
@@ -444,7 +788,9 @@ class _NexusBrowseViewState extends State<NexusBrowseView> {
               runSpacing: 8,
               children: [
                 Text(
-                  'Showing ${_offset + 1}–${_offset + page.entries.length} of ${page.total}',
+                  hasFilter
+                      ? 'Showing ${visible.length} filtered (${_offset + 1}–${_offset + page.entries.length} of ${page.total})'
+                      : 'Showing ${_offset + 1}–${_offset + page.entries.length} of ${page.total}',
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
                 Row(
