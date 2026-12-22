@@ -1,10 +1,17 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../../core/contracts/nexus_contracts.dart';
 import '../../core/contracts/nexus_repository.dart';
 import '../../core/navigation/nexus_destinations.dart';
 import '../../core/theme/nexus_theme.dart';
 import '../../core/theme/theme_controller.dart';
+import '../../shared/widgets/nexus_status_pill.dart';
 import '../views/nexus_view_body.dart';
+import 'command_palette.dart';
+
+class _OpenCommandPaletteIntent extends Intent {
+  const _OpenCommandPaletteIntent();
+}
 
 /// Responsive 3-breakpoint shell (`<600 dp`, `600-1024 dp`, `>1024 dp`) hosting all 16 views.
 class AdaptiveShell extends StatefulWidget {
@@ -108,9 +115,35 @@ class _AdaptiveShellState extends State<AdaptiveShell> {
     return widgets;
   }
 
+  void _openPalette() {
+    showNexusCommandPalette(
+      context: context,
+      onNavigate: _select,
+      themeController: widget.themeController,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(
+    return Shortcuts(
+      shortcuts: const <ShortcutActivator, Intent>{
+        SingleActivator(LogicalKeyboardKey.keyK, control: true):
+            _OpenCommandPaletteIntent(),
+        SingleActivator(LogicalKeyboardKey.keyK, meta: true):
+            _OpenCommandPaletteIntent(),
+      },
+      child: Actions(
+        actions: <Type, Action<Intent>>{
+          _OpenCommandPaletteIntent: CallbackAction<_OpenCommandPaletteIntent>(
+            onInvoke: (_) {
+              _openPalette();
+              return null;
+            },
+          ),
+        },
+        child: Focus(
+          autofocus: true,
+          child: LayoutBuilder(
       builder: (context, constraints) {
         final width = constraints.maxWidth;
         final isCompact = width < NexusTokens.compactMax;
@@ -149,7 +182,15 @@ class _AdaptiveShellState extends State<AdaptiveShell> {
                       )
                     : null,
             actions: [
-              _EngineStatusChip(isLinked: widget.repository.isEngineLinked),
+              IconButton(
+                tooltip: 'Quick jump (Ctrl/Cmd+K)',
+                icon: const Icon(Icons.search),
+                onPressed: _openPalette,
+              ),
+              _EngineStatusChip(
+                isLinked: widget.repository.isEngineLinked,
+                compact: isCompact,
+              ),
               ValueListenableBuilder<ThemeMode>(
                 valueListenable: widget.themeController,
                 builder: (context, mode, _) {
@@ -285,36 +326,43 @@ class _AdaptiveShellState extends State<AdaptiveShell> {
               : null,
         );
       },
+        ),
+      ),
+    ),
     );
   }
 }
 
 class _EngineStatusChip extends StatelessWidget {
-  const _EngineStatusChip({required this.isLinked});
+  const _EngineStatusChip({
+    required this.isLinked,
+    required this.compact,
+  });
 
   final bool isLinked;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
     final semantic = Theme.of(context).extension<NexusSemanticColors>()!;
     final color = isLinked ? semantic.success : semantic.unlinked;
-    return Semantics(
-      label: isLinked ? 'Rust engine linked' : 'Rust engine unlinked scaffold',
-      child: Padding(
-        padding: const EdgeInsets.only(right: 4),
-        child: Chip(
-          visualDensity: VisualDensity.compact,
-          avatar: Icon(
-            isLinked ? Icons.verified_outlined : Icons.link_off,
-            size: 16,
-            color: color,
-          ),
-          label: Text(
-            isLinked ? 'Engine Linked' : 'Unlinked Scaffold',
-            style: TextStyle(fontSize: 12, color: color, fontWeight: FontWeight.w600),
-          ),
-          side: BorderSide(color: color.withValues(alpha: 0.4)),
+    if (compact) {
+      return IconButton(
+        tooltip: isLinked ? 'Engine Linked' : 'Unlinked Scaffold',
+        icon: Icon(
+          isLinked ? Icons.verified_outlined : Icons.link_off,
+          color: color,
         ),
+        onPressed: null,
+      );
+    }
+    return Padding(
+      padding: const EdgeInsets.only(right: 4),
+      child: NexusStatusPill(
+        icon: isLinked ? Icons.verified_outlined : Icons.link_off,
+        label: isLinked ? 'Engine Linked' : 'Unlinked Scaffold',
+        color: color,
+        semanticLabel: isLinked ? 'Rust engine linked' : 'Rust engine unlinked scaffold',
       ),
     );
   }

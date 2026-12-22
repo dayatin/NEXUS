@@ -147,14 +147,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Updated `main.dart`, `test/widget_test.dart`, `ROADMAP.md`, and `TODO.md` to record P2.1/S1 as `implemented` (awaiting sign-off).
 
 #### Validated
-- **P1.3 / S1** marked `validated` (commit `108e76f`, 5 workflows, selective matrix tests, `deny.toml`) with explicit user approval. **P1.3 / S2** remains honestly `blocked` awaiting GitHub remote / `gh` CLI.
+- **P2.1 / S1** marked `validated` (commit `6040f4b`, 8/8 Flutter tests, `flutter analyze` clean, web release build green) with explicit user approval.
 
-### Stage 2 — P2.1 / S1 (2026-12-22)
+### Stage 2 — P2.1 / S2 (2026-12-22)
 #### Added
-- `apps/nexus_app/lib/core/theme/`: Material 3 light/dark `ThemeData`, `NexusSemanticColors` extension, `NexusTokens`, and live `ThemeController`.
-- `apps/nexus_app/lib/core/navigation/nexus_destinations.dart`: Grouped canonical enum of all 16 required views (`Core`, `Library`, `Intelligence`, `System`).
-- `apps/nexus_app/lib/features/shell/adaptive_shell.dart`: 3-breakpoint shell (`<600` bottom `NavigationBar` + More sheet, `600–1024` `NavigationRail` + drawer, `>1024` collapsible grouped sidebar) with live theme toggle & honest engine status chip.
-- `apps/nexus_app/lib/features/views/nexus_view_body.dart`: Honest views for all 16 destinations (real contract handshake on Home, live theme controls & default-OFF privacy status on Settings, honest planned/no-mock-data cards elsewhere).
-- `apps/nexus_app/test/adaptive_shell_test.dart`: Desktop/tablet/mobile breakpoint, all-16-views, zero-overflow, and live theme-switch widget tests.
+- `lib/shared/widgets/nexus_status_pill.dart` & `nexus_empty_state.dart`: Reusable accessible status pill and honest state card (`empty`, `planned`, `offline`, `error`, `unsupported`).
+- `lib/features/shell/command_palette.dart`: Keyboard-first `Ctrl/Cmd+K` quick-jump palette filtering all 16 views and live theme switches.
+- `test/accessibility_and_components_test.dart`: `Ctrl+K` navigation, RTL desktop/mobile, 200% text-scale overflow checks, and reusable widget action tests.
 #### Changed
-- Updated `main.dart`, `test/widget_test.dart`, `ROADMAP.md`, and `TODO.md` to record P2.1/S1 as `implemented` (awaiting sign-off).
+- Wired `Shortcuts`/`Actions`, compact AppBar quick-jump button, responsive `_kv` stacking, and `ChoiceChip` theme controls (wrapping cleanly at 200% text scale) in `adaptive_shell.dart` and `nexus_view_body.dart`.
+- Updated `ROADMAP.md` and `TODO.md` to record P2.1/S2 as `implemented` (awaiting sign-off to close P2.1).

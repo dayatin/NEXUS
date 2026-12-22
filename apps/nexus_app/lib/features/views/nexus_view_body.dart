@@ -3,6 +3,8 @@ import '../../core/contracts/nexus_contracts.dart';
 import '../../core/navigation/nexus_destinations.dart';
 import '../../core/theme/nexus_theme.dart';
 import '../../core/theme/theme_controller.dart';
+import '../../shared/widgets/nexus_empty_state.dart';
+import '../../shared/widgets/nexus_status_pill.dart';
 
 /// Honest view renderer for all 16 required NEXUS views.
 ///
@@ -62,17 +64,21 @@ class NexusViewBody extends StatelessWidget {
                   spacing: 8,
                   runSpacing: 8,
                   children: [
-                    _pill(Icons.shield_outlined, 'Offline Core', semantic.privacy),
-                    _pill(
-                      isEngineLinked ? Icons.verified_outlined : Icons.info_outline,
-                      isEngineLinked ? 'Engine Active' : 'Stage 2 P2.1/S1 UI Shell',
-                      isEngineLinked ? semantic.success : semantic.unlinked,
+                    NexusStatusPill(
+                      icon: Icons.shield_outlined,
+                      label: 'Offline Core',
+                      color: semantic.privacy,
+                    ),
+                    NexusStatusPill(
+                      icon: isEngineLinked ? Icons.verified_outlined : Icons.info_outline,
+                      label: isEngineLinked ? 'Engine Active' : 'Stage 2 P2.1 Shell',
+                      color: isEngineLinked ? semantic.success : semantic.unlinked,
                     ),
                     if (contractInfo != null)
-                      _pill(
-                        Icons.layers_outlined,
-                        '${contractInfo!.moduleCount} Registered Modules',
-                        scheme.primary,
+                      NexusStatusPill(
+                        icon: Icons.layers_outlined,
+                        label: '${contractInfo!.moduleCount} Registered Modules',
+                        color: scheme.primary,
                       ),
                   ],
                 ),
@@ -150,26 +156,29 @@ class NexusViewBody extends StatelessWidget {
                 ValueListenableBuilder<ThemeMode>(
                   valueListenable: themeController,
                   builder: (context, mode, _) {
-                    return SegmentedButton<ThemeMode>(
-                      segments: const [
-                        ButtonSegment(
-                          value: ThemeMode.system,
-                          icon: Icon(Icons.brightness_auto_outlined),
-                          label: Text('System'),
+                    return Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        ChoiceChip(
+                          label: const Text('System'),
+                          avatar: const Icon(Icons.brightness_auto_outlined, size: 18),
+                          selected: mode == ThemeMode.system,
+                          onSelected: (_) => themeController.setMode(ThemeMode.system),
                         ),
-                        ButtonSegment(
-                          value: ThemeMode.light,
-                          icon: Icon(Icons.light_mode_outlined),
-                          label: Text('Light'),
+                        ChoiceChip(
+                          label: const Text('Light'),
+                          avatar: const Icon(Icons.light_mode_outlined, size: 18),
+                          selected: mode == ThemeMode.light,
+                          onSelected: (_) => themeController.setMode(ThemeMode.light),
                         ),
-                        ButtonSegment(
-                          value: ThemeMode.dark,
-                          icon: Icon(Icons.dark_mode_outlined),
-                          label: Text('Dark'),
+                        ChoiceChip(
+                          label: const Text('Dark'),
+                          avatar: const Icon(Icons.dark_mode_outlined, size: 18),
+                          selected: mode == ThemeMode.dark,
+                          onSelected: (_) => themeController.setMode(ThemeMode.dark),
                         ),
                       ],
-                      selected: {mode},
-                      onSelectionChanged: (sel) => themeController.setMode(sel.first),
                     );
                   },
                 ),
@@ -178,9 +187,9 @@ class NexusViewBody extends StatelessWidget {
           ),
         ),
         const SizedBox(height: NexusTokens.spaceMd),
-        Card(
+        const Card(
           child: Column(
-            children: const [
+            children: [
               ListTile(
                 leading: Icon(Icons.cloud_off_outlined),
                 title: Text('Cloud AI Providers'),
@@ -208,57 +217,16 @@ class NexusViewBody extends StatelessWidget {
   }
 
   Widget _buildPlannedView(BuildContext context, NexusDestination dest) {
-    final scheme = Theme.of(context).colorScheme;
-    final semantic = Theme.of(context).extension<NexusSemanticColors>()!;
-    return Center(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(NexusTokens.spaceLg),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 560),
-          child: Card(
-            child: Padding(
-              padding: const EdgeInsets.all(NexusTokens.spaceLg),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Icon(dest.selectedIcon, size: 32, color: scheme.primary),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(
-                          dest.label,
-                          style: Theme.of(context).textTheme.headlineSmall,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  Text(dest.summary, style: Theme.of(context).textTheme.bodyLarge),
-                  const SizedBox(height: 16),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      _pill(Icons.schedule_outlined, 'Scheduled: ${dest.targetPhase}', semantic.unlinked),
-                      _pill(Icons.block_outlined, 'No mock data shown', semantic.offline),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    'Honest baseline: this module is not yet connected to the Rust engine. '
-                    'No placeholder files, search results, or AI answers are fabricated here.',
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: scheme.onSurfaceVariant,
-                        ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
+    return NexusEmptyState(
+      kind: NexusStateKind.planned,
+      icon: dest.selectedIcon,
+      title: dest.label,
+      description: dest.summary,
+      badgeLabel: 'Scheduled: ${dest.targetPhase}',
+      secondaryBadgeLabel: 'No mock data shown',
+      footnote:
+          'Honest baseline: this module is not yet connected to the Rust engine. '
+          'No placeholder files, search results, or AI answers are fabricated here.',
     );
   }
 
@@ -300,43 +268,34 @@ class NexusViewBody extends StatelessWidget {
   }
 
   Widget _kv(String label, String value) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 3),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: 170,
-            child: Text(label, style: const TextStyle(fontWeight: FontWeight.w600)),
-          ),
-          Expanded(child: Text(value)),
-        ],
-      ),
-    );
-  }
-
-  Widget _pill(IconData icon, String label, Color color) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: color.withValues(alpha: 0.35)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 15, color: color),
-          const SizedBox(width: 6),
-          Flexible(
-            child: Text(
-              label,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 12, color: color, fontWeight: FontWeight.w600),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth < 420) {
+          return Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(label, style: const TextStyle(fontWeight: FontWeight.w600)),
+                Text(value),
+              ],
             ),
+          );
+        }
+        return Padding(
+          padding: const EdgeInsets.symmetric(vertical: 3),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(
+                width: 170,
+                child: Text(label, style: const TextStyle(fontWeight: FontWeight.w600)),
+              ),
+              Expanded(child: Text(value)),
+            ],
           ),
-        ],
-      ),
+        );
+      },
     );
   }
 }
