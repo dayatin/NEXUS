@@ -19,7 +19,7 @@
 | **7** | Organization and Automation | `VALIDATED` | `P7.1` **`1/1`** · `P7.2` **`1/1`** · `P7.3` **`1/1`** — **CLOSED** *(background daemon deferred)* |
 | **8** | Security, Privacy and Sync | `VALIDATED` | `P8.1` **`1/1`** · `P8.2` **`2/2`** — **CLOSED** *(SQLite crypto `DEBT-017`, WAN TLS `DEBT-020` tracked)* |
 | **9** | Cross-Platform and UX | `VALIDATED` | `P9.1` **`2/2`** · `P9.2` **`2/2`** — **CLOSED** *(16/16 live views; ARB & drag/drop deferred)* |
-| **10** | Quality and Acceptance | `IN_PROGRESS` | `S10-P10.1-01` `IN_PROGRESS` *(reproducible `--release` benchmarks + workspace baseline)* |
+| **10** | Quality and Acceptance | `IN_PROGRESS` | `P10.1` **`1/1`** · `S10-P10.2-01` `IN_PROGRESS` *(dependency audit & malformed-input stress)* |
 | **11** | Production Release | `NOT_STARTED` | Unsigned CI only; release gates incomplete (`DEBT-014`) |
 
 ---

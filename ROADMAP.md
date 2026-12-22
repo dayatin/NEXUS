@@ -121,8 +121,8 @@ Master recovery & production roadmap (**Stages 0–11**) plus preserved historic
 ### STAGE 10 — Quality and Acceptance
 | Phase | Subphase | Scope / Deliverable | Depends On | Owner | Status |
 |---|---|---|---|---|---|
-| P10.1 | `S10-P10.1-01` | Startup, memory, scanning, indexing, search, UI, AI, media & editor benchmarks; optimize & remeasure | Stage 9 | QA + Rust Core | `IN_PROGRESS` *(approved — fresh `--release` benchmarks + full workspace Rust regression)* |
-| P10.2 | `S10-P10.2-01` | Dependency audits, filesystem/archive fuzzing, malformed files & crash/disk-full recovery | `S10-P10.1-01` | Security + QA | `NOT_STARTED` |
+| P10.1 | `S10-P10.1-01` | Startup, memory, scanning, indexing, search, UI, AI, media & editor benchmarks; optimize & remeasure | Stage 9 | QA + Rust Core | `VALIDATED` *(Phase `P10.1` closed with user approval; `126/126` Rust workspace + fresh `--release` search/vector benches + `STAGE10_PERF_REPORT.md`)* |
+| P10.2 | `S10-P10.2-01` | Dependency audits, filesystem/archive fuzzing, malformed files & crash/disk-full recovery | `S10-P10.1-01` | Security + QA | `IN_PROGRESS` *(approved — `cargo deny`/`audit`, `unsafe` audit, malformed-input stress suite)* |
 | P10.2 | `S10-P10.2-02` | Privacy/AI/sync attack testing & critical/high defect resolution | `S10-P10.2-01` | Security + QA | `NOT_STARTED` |
 | P10.3 | `S10-P10.3-01` | E2E flows (storage→browse, scan→search, search→preview, organize, edit/recover, AI/citations), regression & final acceptance report | `S10-P10.2-02` | QA + Architect | `NOT_STARTED` |
 

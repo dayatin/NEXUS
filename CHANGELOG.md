@@ -1207,3 +1207,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `flutter analyze` (`No issues found!`, `3.1s`), `flutter test` (`42/42` passed, `22s`), `flutter build web --release` (`Built build\web`, `40.7s`, Wasm dry run OK).
 #### Validated
 - **`S9-P9.2-02`** marked `VALIDATED`; **Phase `P9.2` (`2/2`)** and **Stage 9 (`Cross-Platform and UX`) closed** with explicit user approval (`flutter analyze` 0, `flutter test` `42/42`, `flutter build web --release` exit `0`).
+
+
+### Recovery Roadmap v2 — Stage 10 / `S10-P10.1-01` (2026-12-22)
+#### Added / Verified
+- Executed full 21-crate Rust workspace gate (`cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace` → **`126/126` passed across `78` harnesses**, `0` failed, `0` warnings).
+- Executed fresh `--release` benchmarks (`search_bench`: `80,650.5 docs/s`, `bm25 p95=0.767 ms`, `fuzzy p95=0.118 ms`, `search_page p95=2.331 ms`; `vector_bench`: `351,992.5 vecs/s`, `search p95=2.276 ms`, `recall@10=0.9750`).
+- Authored `docs/benchmarks/STAGE10_PERF_REPORT.md` honestly separating measured host results from unmeasured/provisional budgets (`ENV-02`/`ENV-05`/`DEBT-007`).
+- Updated `ROADMAP.md`, `TODO.md`, `docs/PROJECT_STATUS.md`, and `docs/TEST_EVIDENCE.md` (`S10-P10.1-01` → `IMPLEMENTED`, awaiting sign-off to close Phase `P10.1`).
+#### Validated
+- **`S10-P10.1-01`** marked `VALIDATED` and **Phase `P10.1` (`1/1`) closed** with explicit user approval (`126/126` Rust workspace tests across `78` harnesses, fresh `--release` `search_bench`/`vector_bench`, `STAGE10_PERF_REPORT.md`).
