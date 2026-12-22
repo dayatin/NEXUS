@@ -1,0 +1,292 @@
+/// Typed Dart mirrors of `nexus-api` `EngineSession` DTOs (`engine.rs`, `slice2.rs`, `slice3.rs`).
+///
+/// JSON field names match Rust `serde` (`snake_case`) 1:1 per `API_BRIDGE_CONTRACTS.md`.
+library;
+
+import 'nexus_contracts.dart';
+
+class PageRequest {
+  const PageRequest({this.limit = 100, this.offset = 0});
+
+  final int limit;
+  final int offset;
+
+  factory PageRequest.fromJson(Map<String, dynamic> json) => PageRequest(
+        limit: json['limit'] as int,
+        offset: json['offset'] as int,
+      );
+
+  Map<String, dynamic> toJson() => {'limit': limit, 'offset': offset};
+}
+
+class RootDto {
+  const RootDto({
+    required this.id,
+    required this.label,
+    required this.canonicalUri,
+    this.volumeUuid,
+    required this.availability,
+    required this.syncEnabled,
+    required this.createdAtMs,
+  });
+
+  final String id;
+  final String label;
+  final String canonicalUri;
+  final String? volumeUuid;
+  final Availability availability;
+  final bool syncEnabled;
+  final int createdAtMs;
+
+  factory RootDto.fromJson(Map<String, dynamic> json) => RootDto(
+        id: json['id'] as String,
+        label: json['label'] as String,
+        canonicalUri: json['canonical_uri'] as String,
+        volumeUuid: json['volume_uuid'] as String?,
+        availability: Availability.fromWire(json['availability'] as String),
+        syncEnabled: json['sync_enabled'] as bool,
+        createdAtMs: json['created_at_ms'] as int,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'label': label,
+        'canonical_uri': canonicalUri,
+        'volume_uuid': volumeUuid,
+        'availability': availability.wireValue,
+        'sync_enabled': syncEnabled,
+        'created_at_ms': createdAtMs,
+      };
+}
+
+class DirEntryDto {
+  const DirEntryDto({
+    required this.relPath,
+    required this.name,
+    required this.isDir,
+    required this.sizeBytes,
+    required this.mtimeMs,
+  });
+
+  final String relPath;
+  final String name;
+  final bool isDir;
+  final int sizeBytes;
+  final int mtimeMs;
+
+  factory DirEntryDto.fromJson(Map<String, dynamic> json) => DirEntryDto(
+        relPath: json['rel_path'] as String,
+        name: json['name'] as String,
+        isDir: json['is_dir'] as bool,
+        sizeBytes: json['size_bytes'] as int,
+        mtimeMs: json['mtime_ms'] as int,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'rel_path': relPath,
+        'name': name,
+        'is_dir': isDir,
+        'size_bytes': sizeBytes,
+        'mtime_ms': mtimeMs,
+      };
+}
+
+class DirPageDto {
+  const DirPageDto({
+    required this.entries,
+    required this.total,
+    required this.skipped,
+  });
+
+  final List<DirEntryDto> entries;
+  final int total;
+  final int skipped;
+
+  factory DirPageDto.fromJson(Map<String, dynamic> json) => DirPageDto(
+        entries: (json['entries'] as List<dynamic>)
+            .map((e) => DirEntryDto.fromJson(e as Map<String, dynamic>))
+            .toList(growable: false),
+        total: json['total'] as int,
+        skipped: json['skipped'] as int,
+      );
+}
+
+class IndexSummaryDto {
+  const IndexSummaryDto({
+    required this.rootId,
+    required this.indexed,
+    required this.unchanged,
+    required this.removed,
+    required this.skipped,
+    required this.cancelled,
+    required this.truncated,
+  });
+
+  final String rootId;
+  final int indexed;
+  final int unchanged;
+  final int removed;
+  final int skipped;
+  final bool cancelled;
+  final bool truncated;
+
+  factory IndexSummaryDto.fromJson(Map<String, dynamic> json) =>
+      IndexSummaryDto(
+        rootId: json['root_id'] as String,
+        indexed: json['indexed'] as int,
+        unchanged: json['unchanged'] as int,
+        removed: json['removed'] as int,
+        skipped: json['skipped'] as int,
+        cancelled: json['cancelled'] as bool,
+        truncated: json['truncated'] as bool,
+      );
+}
+
+class SearchRequestDto {
+  const SearchRequestDto({
+    required this.text,
+    this.rootId,
+    this.ext,
+    this.tag,
+    this.minSizeBytes,
+    this.fuzzy = false,
+    this.limit = 50,
+  });
+
+  final String text;
+  final String? rootId;
+  final String? ext;
+  final String? tag;
+  final int? minSizeBytes;
+  final bool fuzzy;
+  final int limit;
+
+  Map<String, dynamic> toJson() => {
+        'text': text,
+        'root_id': rootId,
+        'ext': ext,
+        'tag': tag,
+        'min_size_bytes': minSizeBytes,
+        'fuzzy': fuzzy,
+        'limit': limit,
+      };
+}
+
+class SearchHitDto {
+  const SearchHitDto({required this.fileId, required this.score});
+
+  final int fileId;
+  final double score;
+
+  factory SearchHitDto.fromJson(Map<String, dynamic> json) => SearchHitDto(
+        fileId: json['file_id'] as int,
+        score: (json['score'] as num).toDouble(),
+      );
+}
+
+class StorageSummaryDto {
+  const StorageSummaryDto({
+    required this.totalActiveFiles,
+    required this.totalBytes,
+    required this.offlineOrMissingFiles,
+    required this.reclaimableDuplicateBytes,
+  });
+
+  final int totalActiveFiles;
+  final int totalBytes;
+  final int offlineOrMissingFiles;
+  final int reclaimableDuplicateBytes;
+
+  factory StorageSummaryDto.fromJson(Map<String, dynamic> json) =>
+      StorageSummaryDto(
+        totalActiveFiles: json['total_active_files'] as int,
+        totalBytes: json['total_bytes'] as int,
+        offlineOrMissingFiles: json['offline_or_missing_files'] as int,
+        reclaimableDuplicateBytes: json['reclaimable_duplicate_bytes'] as int,
+      );
+}
+
+class CleanupRecDto {
+  const CleanupRecDto({
+    required this.kind,
+    required this.fileIds,
+    required this.estimatedReclaimBytes,
+    required this.reason,
+    required this.requiresApproval,
+    required this.dryRun,
+  });
+
+  final String kind;
+  final List<int> fileIds;
+  final int estimatedReclaimBytes;
+  final String reason;
+  final bool requiresApproval;
+  final bool dryRun;
+
+  factory CleanupRecDto.fromJson(Map<String, dynamic> json) => CleanupRecDto(
+        kind: json['kind'] as String,
+        fileIds: (json['file_ids'] as List<dynamic>).cast<int>(),
+        estimatedReclaimBytes: json['estimated_reclaim_bytes'] as int,
+        reason: json['reason'] as String,
+        requiresApproval: json['requires_approval'] as bool,
+        dryRun: json['dry_run'] as bool,
+      );
+}
+
+class FormatSupportDto {
+  const FormatSupportDto({required this.formatId, required this.currentTier});
+
+  final String formatId;
+  final String currentTier;
+
+  factory FormatSupportDto.fromJson(Map<String, dynamic> json) =>
+      FormatSupportDto(
+        formatId: json['format_id'] as String,
+        currentTier: json['current_tier'] as String,
+      );
+}
+
+class EditSessionDto {
+  const EditSessionDto({
+    required this.sessionId,
+    required this.relPath,
+    required this.isDirty,
+    required this.canUndo,
+    required this.canRedo,
+    required this.content,
+  });
+
+  final String sessionId;
+  final String relPath;
+  final bool isDirty;
+  final bool canUndo;
+  final bool canRedo;
+  final String content;
+
+  factory EditSessionDto.fromJson(Map<String, dynamic> json) => EditSessionDto(
+        sessionId: json['session_id'] as String,
+        relPath: json['rel_path'] as String,
+        isDirty: json['is_dirty'] as bool,
+        canUndo: json['can_undo'] as bool,
+        canRedo: json['can_redo'] as bool,
+        content: json['content'] as String,
+      );
+}
+
+class SyncStatusDto {
+  const SyncStatusDto({
+    required this.configured,
+    required this.connected,
+    required this.statusMessage,
+  });
+
+  final bool configured;
+  final bool connected;
+  final String statusMessage;
+
+  factory SyncStatusDto.fromJson(Map<String, dynamic> json) => SyncStatusDto(
+        configured: json['configured'] as bool,
+        connected: json['connected'] as bool,
+        statusMessage: json['status_message'] as String,
+      );
+}

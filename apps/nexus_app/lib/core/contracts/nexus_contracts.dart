@@ -134,6 +134,7 @@ class FileRef {
     required this.mime,
     required this.sizeBytes,
     required this.mtimeMs,
+    this.contentHash,
     required this.availability,
     required this.tags,
   });
@@ -146,6 +147,7 @@ class FileRef {
   final String mime;
   final int sizeBytes;
   final int mtimeMs;
+  final List<int>? contentHash;
   final Availability availability;
   final List<String> tags;
 
@@ -158,6 +160,9 @@ class FileRef {
         mime: json['mime'] as String,
         sizeBytes: json['size_bytes'] as int,
         mtimeMs: json['mtime_ms'] as int,
+        contentHash: (json['content_hash'] as List<dynamic>?)
+            ?.map((e) => e as int)
+            .toList(growable: false),
         availability: Availability.fromWire(json['availability'] as String),
         tags: (json['tags'] as List<dynamic>).cast<String>(),
       );
@@ -171,7 +176,7 @@ class FileRef {
         'mime': mime,
         'size_bytes': sizeBytes,
         'mtime_ms': mtimeMs,
-        'content_hash': null,
+        'content_hash': contentHash,
         'availability': availability.wireValue,
         'tags': tags,
       };

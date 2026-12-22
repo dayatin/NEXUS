@@ -50,7 +50,7 @@ Master recovery & production roadmap (**Stages 0–11**) plus preserved historic
 |---|---|---|---|---|---|
 | P2.1 | `S2-P2.1-01` | Validate bridge architecture, toolchain (`flutter_rust_bridge_codegen 2.13.0`, MSVC/Android SDKs) & symbol export plan — [Plan](docs/architecture/STAGE2_API_SURFACE_PLAN.md) | Stage 1 | Rust Core + Platform | `VALIDATED` *(user approved)* |
 | P2.1 | `S2-P2.1-02` | Generate pinned `flutter_rust_bridge` 2.13.0 bindings & resolve `cdylib` linking/exports (fix 65,535-symbol MinGW limit) | `S2-P2.1-01` | Rust Core | `READY` *(not started)* |
-| P2.1 | `S2-P2.1-03` | Typed contracts/errors, engine lifecycle, cancellation tokens & event streaming | `S2-P2.1-02` | Rust Core + Flutter UI | `NOT_STARTED` |
+| P2.1 | `S2-P2.1-03` | Typed contracts/errors, engine lifecycle, cancellation tokens & event streaming | `S2-P2.1-02` | Rust Core + Flutter UI | `VALIDATED` *(user approved; Dart DTOs, `BUG-006` fix & expanded `NexusEngineRepository`; live streaming awaits `S2-P2.1-02`)* |
 | P2.2 | `S2-P2.2-01` | Connect storage, filesystem, metadata, indexing, watchers, browse & safe-op APIs | `S2-P2.1-03` | Rust Core + Filesystem | `VALIDATED` *(user approved; pure-Rust `EngineSession` Slice 1)* |
 | P2.2 | `S2-P2.2-02` | Connect search, collections, tags, duplicates, previews & media APIs | `S2-P2.2-01` | Rust Core + Search + Media | `VALIDATED` *(user approved; pure-Rust `EngineSession` Slice 2)* |
 | P2.2 | `S2-P2.2-03` | Connect AI, semantic, knowledge, editing, workflows, sync & settings APIs | `S2-P2.2-02` | Rust Core + AI + Security | `VALIDATED` *(Phase `P2.2` closed — pure-Rust `nexus-api` complete)* |

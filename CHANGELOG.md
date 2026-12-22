@@ -773,3 +773,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Added regression tests `bug_008_outbox_sync_and_rebuild_preserve_chunk_body_text` and `bug_008_index_storage_root_preserves_existing_root_metadata`.
 #### Validated
 - **`BUG-008`** marked `VALIDATED` with explicit user approval.
+
+### Recovery Roadmap v2 — Stage 2 / `S2-P2.1-03` (2026-12-22)
+#### Fixed
+- `apps/nexus_app/lib/core/contracts/nexus_contracts.dart`: Added `contentHash` field on `FileRef` eliminating lossy `'content_hash': null` serialization (`BUG-006`).
+#### Added
+- `apps/nexus_app/lib/core/contracts/nexus_service_dtos.dart`: Typed Dart mirrors matching `nexus-api` `engine.rs`/`slice2.rs`/`slice3.rs` `serde` JSON 1:1.
+#### Changed
+- `apps/nexus_app/lib/core/contracts/nexus_repository.dart`: Expanded `NexusEngineRepository` with typed service methods; `UnlinkedEngineRepository` throws honest `NexusError` (never fabricates files/hits/answers).
+- `apps/nexus_app/test/contracts_test.dart`: Added `contentHash`, v1 DTO round-trip, and honest unlinked-repo tests.
+- Updated `ROADMAP.md` and `TODO.md`.
+#### Validated
+- **`S2-P2.1-03`** marked `VALIDATED` with explicit user approval; pushed Stage 2 checkpoint (`7d2487d..HEAD`) to `origin/main`.
