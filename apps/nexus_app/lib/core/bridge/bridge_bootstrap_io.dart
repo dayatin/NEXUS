@@ -408,6 +408,33 @@ class RustBridgeEngineRepository implements NexusEngineRepository {
             'Workflow dry-run bridge endpoint pending FRB codegen refresh (DEBT-007).',
         retryable: false,
       );
+
+  @override
+  Future<SecurityPostureDto> getSecurityPosture() async =>
+      throw const NexusError(
+        code: NexusErrorCode.modelUnavailable,
+        message:
+            'Security posture bridge endpoint pending FRB codegen refresh (DEBT-007).',
+        retryable: false,
+      );
+
+  @override
+  Future<List<ConsentGrantDto>> listConsentGrants() async =>
+      throw const NexusError(
+        code: NexusErrorCode.modelUnavailable,
+        message:
+            'Consent grants bridge endpoint pending FRB codegen refresh (DEBT-007).',
+        retryable: false,
+      );
+
+  @override
+  Future<int> revokeConsent(String provider, String scope) async =>
+      throw const NexusError(
+        code: NexusErrorCode.modelUnavailable,
+        message:
+            'Consent revocation bridge endpoint pending FRB codegen refresh (DEBT-007).',
+        retryable: false,
+      );
 }
 
 /// Initializes the native Rust bridge library if bundled; otherwise falls back honestly

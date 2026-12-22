@@ -1150,3 +1150,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `cargo fmt --all -- --check` (`0`), `cargo clippy -p nexus-sync -p nexus-crypto --all-targets -- -D warnings` (`0`, `0.55s`), `cargo test -p nexus-sync -p nexus-crypto` (`11/11` passed, `0`).
 #### Validated
 - **`S8-P8.2-01`** marked `VALIDATED` with explicit user approval (`cargo fmt --check`, `clippy -D warnings`, `cargo test -p nexus-sync -p nexus-crypto` `11/11`).
+
+
+### Recovery Roadmap v2 — Stage 8 / `S8-P8.2-02` (2026-12-22)
+#### Added / Changed
+- `apps/nexus_app/lib/core/contracts/nexus_service_dtos.dart`, `nexus_repository.dart` & `core/bridge/bridge_bootstrap_io.dart`: Added `SecurityPostureDto`, `ConsentGrantDto`, `getSecurityPosture`, `listConsentGrants`, and `revokeConsent` (honest `modelUnavailable` pending FRB refresh `DEBT-007`).
+- `apps/nexus_app/lib/features/views/connected_views.dart` & `test/connected_views_test.dart`: Upgraded `NexusSyncView` with the honest **Security & Privacy Posture** card (`DEBT-017`, OS keystore availability, offline-first, `EC-16`), **Cloud Consent Grants (Default OFF)** list with immediate **Revoke** action, and **Conflict Policy & Relay Scope** card (`DEBT-020`) + widget test.
+- Updated `ROADMAP.md`, `TODO.md`, `docs/PROJECT_STATUS.md`, and `docs/TEST_EVIDENCE.md` (`S8-P8.2-02` → `IMPLEMENTED`, awaiting sign-off to close Phase `P8.2` & **Stage 8**).
+#### Verification
+- `flutter analyze` (`No issues found!`, `5.0s`), `flutter test` (`37/37` passed, `28s`), `flutter build web --release` (`Built build\web`, `44.4s`, Wasm dry run OK).
+#### Validated
+- **`S8-P8.2-02`** marked `VALIDATED`; **Phase `P8.2` (`2/2`)** and **Stage 8 (`Security, Privacy and Sync`) closed** with explicit user approval (`flutter analyze` 0, `flutter test` `37/37`, `flutter build web --release` exit `0`).

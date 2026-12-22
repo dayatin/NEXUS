@@ -710,3 +710,41 @@ class WorkflowPreviewDto {
   final String outcome;
   final String detail;
 }
+
+class SecurityPostureDto {
+  const SecurityPostureDto({
+    required this.sqliteAtRestEncrypted,
+    required this.osKeystoreAvailable,
+    required this.activeConsentGrants,
+    required this.offlineFirstEnforced,
+    required this.untrustedFirewallActive,
+    required this.e2eSyncConfigured,
+    required this.summaryNote,
+  });
+
+  final bool sqliteAtRestEncrypted;
+  final bool osKeystoreAvailable;
+  final int activeConsentGrants;
+  final bool offlineFirstEnforced;
+  final bool untrustedFirewallActive;
+  final bool e2eSyncConfigured;
+  final String summaryNote;
+}
+
+class ConsentGrantDto {
+  const ConsentGrantDto({
+    required this.id,
+    required this.provider,
+    required this.scope,
+    required this.grantedAtMs,
+    this.revokedAtMs,
+  });
+
+  final String id;
+  final String provider;
+  final String scope;
+  final int grantedAtMs;
+  final int? revokedAtMs;
+
+  bool get isActive => revokedAtMs == null;
+}

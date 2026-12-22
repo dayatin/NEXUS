@@ -468,6 +468,43 @@ class _FakeLinkedRepository implements NexusEngineRepository {
     required bool sourceIsUntrustedContent,
   }) async =>
       const [];
+
+  SecurityPostureDto securityPosture = const SecurityPostureDto(
+    sqliteAtRestEncrypted: false,
+    osKeystoreAvailable: false,
+    activeConsentGrants: 0,
+    offlineFirstEnforced: true,
+    untrustedFirewallActive: true,
+    e2eSyncConfigured: false,
+    summaryNote: 'SQLite encryption and OS keystore pending.',
+  );
+  List<ConsentGrantDto> consentGrants = const [];
+  final List<String> revokedConsents = <String>[];
+
+  @override
+  Future<SecurityPostureDto> getSecurityPosture() async => securityPosture;
+
+  @override
+  Future<List<ConsentGrantDto>> listConsentGrants() async => consentGrants;
+
+  @override
+  Future<int> revokeConsent(String provider, String scope) async {
+    revokedConsents.add('$provider:$scope');
+    consentGrants = consentGrants
+        .map(
+          (g) => g.provider == provider && g.scope == scope
+              ? ConsentGrantDto(
+                  id: g.id,
+                  provider: g.provider,
+                  scope: g.scope,
+                  grantedAtMs: g.grantedAtMs,
+                  revokedAtMs: 1734860005000,
+                )
+              : g,
+        )
+        .toList(growable: false);
+    return 1;
+  }
 }
 
 Future<void> _navigateTo(WidgetTester tester, NexusDestination dest) async {
@@ -857,6 +894,45 @@ void main() {
     expect(find.text('Configured'), findsOneWidget);
     expect(find.text('Disconnected'), findsOneWidget);
     expect(find.text('Relay unreachable — working offline.'), findsOneWidget);
+  });
+
+  testWidgets('Sync view renders honest security posture and revokes consent grants',
+      (tester) async {
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final repo = _FakeLinkedRepository()
+      ..consentGrants = const [
+        ConsentGrantDto(
+          id: 'g1',
+          provider: 'openai',
+          scope: 'cloud_inference',
+          grantedAtMs: 1734860000000,
+        ),
+      ];
+    await tester.pumpWidget(
+      NexusApp(
+        repository: repo,
+        themeController: ThemeController(ThemeMode.dark),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await _navigateTo(tester, NexusDestination.sync);
+    await tester.drag(find.byType(ListView).last, const Offset(0, -400));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Security & Privacy Posture'), findsOneWidget);
+    expect(find.text('SQLite unencrypted (DEBT-017)'), findsOneWidget);
+    expect(find.text('OS keystore unavailable'), findsOneWidget);
+    expect(find.text('EC-16 firewall active'), findsOneWidget);
+    expect(find.text('openai · cloud_inference'), findsOneWidget);
+
+    await tester.tap(find.text('Revoke'));
+    await tester.pumpAndSettle();
+    expect(repo.revokedConsents, ['openai:cloud_inference']);
+    expect(find.textContaining('Revoked consent'), findsOneWidget);
   });
 
   testWidgets('Browse handles safe rename, undo, copy, conflict error, and multi-select batch move',

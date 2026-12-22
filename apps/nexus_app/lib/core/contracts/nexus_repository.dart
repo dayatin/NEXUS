@@ -77,6 +77,9 @@ abstract interface class NexusEngineRepository {
     required String tag,
     required bool sourceIsUntrustedContent,
   });
+  Future<SecurityPostureDto> getSecurityPosture();
+  Future<List<ConsentGrantDto>> listConsentGrants();
+  Future<int> revokeConsent(String provider, String scope);
 }
 
 /// Honest pre-link repository used before `flutter_rust_bridge` 2.13.0 native linking (`S2-P2.1-02`).
@@ -311,5 +314,16 @@ class UnlinkedEngineRepository implements NexusEngineRepository {
     required String tag,
     required bool sourceIsUntrustedContent,
   }) async =>
+      throw _unlinkedError;
+
+  @override
+  Future<SecurityPostureDto> getSecurityPosture() async => throw _unlinkedError;
+
+  @override
+  Future<List<ConsentGrantDto>> listConsentGrants() async =>
+      throw _unlinkedError;
+
+  @override
+  Future<int> revokeConsent(String provider, String scope) async =>
       throw _unlinkedError;
 }

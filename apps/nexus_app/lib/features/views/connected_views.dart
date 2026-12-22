@@ -1918,6 +1918,9 @@ class _NexusSyncViewState extends State<NexusSyncView> {
   bool _loading = true;
   Object? _error;
   SyncStatusDto? _status;
+  SecurityPostureDto? _posture;
+  List<ConsentGrantDto> _consents = const [];
+  String? _banner;
 
   @override
   void initState() {
@@ -1932,9 +1935,25 @@ class _NexusSyncViewState extends State<NexusSyncView> {
     });
     try {
       final status = await widget.repository.getSyncStatus();
+      SecurityPostureDto? posture;
+      List<ConsentGrantDto> consents = const [];
+      if (widget.repository.isEngineLinked) {
+        try {
+          posture = await widget.repository.getSecurityPosture();
+        } catch (_) {
+          // Honest absence when bridge refresh pending (`DEBT-007`).
+        }
+        try {
+          consents = await widget.repository.listConsentGrants();
+        } catch (_) {
+          // Honest absence when bridge refresh pending (`DEBT-007`).
+        }
+      }
       if (!mounted) return;
       setState(() {
         _status = status;
+        _posture = posture;
+        _consents = consents;
         _loading = false;
       });
     } catch (e) {
@@ -1943,6 +1962,21 @@ class _NexusSyncViewState extends State<NexusSyncView> {
         _error = e;
         _loading = false;
       });
+    }
+  }
+
+  Future<void> _revoke(ConsentGrantDto grant) async {
+    try {
+      await widget.repository.revokeConsent(grant.provider, grant.scope);
+      await _load();
+      if (!mounted) return;
+      setState(
+        () => _banner =
+            'Revoked consent for ${grant.provider}:${grant.scope} immediately.',
+      );
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _error = e);
     }
   }
 
@@ -1961,11 +1995,12 @@ class _NexusSyncViewState extends State<NexusSyncView> {
     }
 
     final status = _status!;
+    final scheme = Theme.of(context).colorScheme;
     final kind = !widget.repository.isEngineLinked || !status.configured
         ? NexusStateKind.offline
         : (status.connected ? NexusStateKind.empty : NexusStateKind.offline);
 
-    return NexusEmptyState(
+    final statusCard = NexusEmptyState(
       kind: kind,
       icon: status.connected
           ? Icons.sync_outlined
@@ -1979,6 +2014,168 @@ class _NexusSyncViewState extends State<NexusSyncView> {
           'Binary files never silently merge; conflicts produce explicit copies (Stage 8 P8.2).',
       actionLabel: 'Refresh status',
       onAction: _load,
+    );
+
+    if (!widget.repository.isEngineLinked) {
+      return statusCard;
+    }
+
+    final posture = _posture;
+    return ListView(
+      padding: const EdgeInsets.all(NexusTokens.spaceLg),
+      children: [
+        statusCard,
+        if (_banner != null) ...[
+          const SizedBox(height: NexusTokens.spaceSm),
+          Text(
+            _banner!,
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: scheme.primary,
+                ),
+          ),
+        ],
+        if (posture != null) ...[
+          const SizedBox(height: NexusTokens.spaceMd),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(NexusTokens.spaceMd),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Security & Privacy Posture',
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    children: [
+                      NexusStatusPill(
+                        icon: posture.offlineFirstEnforced
+                            ? Icons.shield_outlined
+                            : Icons.warning_amber_outlined,
+                        label: posture.offlineFirstEnforced
+                            ? 'Offline-first enforced'
+                            : 'Offline-first disabled',
+                        color: posture.offlineFirstEnforced
+                            ? scheme.primary
+                            : scheme.error,
+                      ),
+                      NexusStatusPill(
+                        icon: posture.untrustedFirewallActive
+                            ? Icons.verified_user_outlined
+                            : Icons.warning_amber_outlined,
+                        label: posture.untrustedFirewallActive
+                            ? 'EC-16 firewall active'
+                            : 'EC-16 firewall inactive',
+                        color: posture.untrustedFirewallActive
+                            ? scheme.primary
+                            : scheme.error,
+                      ),
+                      NexusStatusPill(
+                        icon: posture.sqliteAtRestEncrypted
+                            ? Icons.lock_outlined
+                            : Icons.lock_open_outlined,
+                        label: posture.sqliteAtRestEncrypted
+                            ? 'SQLite encrypted'
+                            : 'SQLite unencrypted (DEBT-017)',
+                        color: posture.sqliteAtRestEncrypted
+                            ? scheme.primary
+                            : scheme.tertiary,
+                      ),
+                      NexusStatusPill(
+                        icon: posture.osKeystoreAvailable
+                            ? Icons.key_outlined
+                            : Icons.key_off_outlined,
+                        label: posture.osKeystoreAvailable
+                            ? 'OS keystore linked'
+                            : 'OS keystore unavailable',
+                        color: posture.osKeystoreAvailable
+                            ? scheme.primary
+                            : scheme.onSurfaceVariant,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    posture.summaryNote,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+        const SizedBox(height: NexusTokens.spaceMd),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(NexusTokens.spaceMd),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Cloud Consent Grants (Default OFF)',
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                const SizedBox(height: 8),
+                if (_consents.isEmpty)
+                  Text(
+                    'No cloud AI or remote provider consent grants recorded.',
+                    style: TextStyle(color: scheme.onSurfaceVariant),
+                  )
+                else
+                  for (final g in _consents)
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: Icon(
+                        g.isActive
+                            ? Icons.cloud_done_outlined
+                            : Icons.cloud_off_outlined,
+                      ),
+                      title: Text('${g.provider} · ${g.scope}'),
+                      subtitle: Text(
+                        g.isActive
+                            ? 'Active since ${formatTimestampUtc(g.grantedAtMs)}'
+                            : 'Revoked ${formatTimestampUtc(g.revokedAtMs ?? 0)}',
+                      ),
+                      trailing: g.isActive
+                          ? OutlinedButton(
+                              onPressed: () => _revoke(g),
+                              child: const Text('Revoke'),
+                            )
+                          : null,
+                    ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: NexusTokens.spaceMd),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(NexusTokens.spaceMd),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(Icons.file_copy_outlined, color: scheme.primary),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    'Conflict Policy & Relay Scope: Concurrent binary edits never CRDT-merge — '
+                    'explicit conflict copies preserve both versions. Persistent zero-knowledge '
+                    'DiskRelay (NXE1/NXM1) is verified; WAN TLS/QUIC relay server remains tracked under DEBT-020.',
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

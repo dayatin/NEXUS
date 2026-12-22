@@ -108,12 +108,12 @@ Master recovery & production roadmap (**Stages 0–11**) plus preserved historic
 |---|---|---|---|---|---|
 | P8.1 | `S8-P8.1-01` | OS keystores, encryption, key lifecycle, permissions, privacy, revocation, recovery, audit & secure cleanup | Stage 7 | Security + Platform | `VALIDATED` *(Phase `P8.1` closed with user approval; `vault.rs` rotation/revocation + `OsKeystore` trait + `best_effort_wipe_file` + `security_posture`; `14/14` Rust OK)* |
 | P8.2 | `S8-P8.2-01` | Device identity/auth, encrypted protocol & self-hosted relay implementation | `S8-P8.1-01` | Security + Rust Core | `VALIDATED` *(user approved; persistent zero-knowledge `DiskRelay` storing opaque `NXE1`/`NXM1` blobs + adversarial tests; `11/11` Rust OK)* |
-| P8.2 | `S8-P8.2-02` | Selective/resumable sync, binary conflict copies, remote access, Sync UI & offline/adversarial/recovery tests | `S8-P8.2-01` | Security + Flutter UI + QA | `IN_PROGRESS` *(approved — Sync UI security posture, consent revocation & conflict-copy policy)* |
+| P8.2 | `S8-P8.2-02` | Selective/resumable sync, binary conflict copies, remote access, Sync UI & offline/adversarial/recovery tests | `S8-P8.2-01` | Security + Flutter UI + QA | `VALIDATED` *(Phase `P8.2` & **Stage 8 closed** with user approval; Sync UI security posture, consent revocation & conflict-copy policy; `37/37` Flutter + Web OK)* |
 
 ### STAGE 9 — Cross-Platform and UX
 | Phase | Subphase | Scope / Deliverable | Depends On | Owner | Status |
 |---|---|---|---|---|---|
-| P9.1 | `S9-P9.1-01` | Desktop validation: Windows, Linux & macOS builds, runtime, background daemon, native storage permissions & security | Stage 8 | Platform + DevOps | `NOT_STARTED` |
+| P9.1 | `S9-P9.1-01` | Desktop validation: Windows, Linux & macOS builds, runtime, background daemon, native storage permissions & security | Stage 8 | Platform + DevOps | `IN_PROGRESS` *(approved — honest desktop config, permission, CI matrix & toolchain audit)* |
 | P9.1 | `S9-P9.1-02` | Mobile & Web validation: Android, iOS & Web/PWA builds, runtime, permissions, sandbox & security | `S9-P9.1-01` | Platform + QA | `NOT_STARTED` |
 | P9.2 | `S9-P9.2-01` | All 16-view navigation/interactions, discoverability, adaptive layouts, split views, keyboard/touch & drag/drop | `S9-P9.1-02` | Flutter UI | `NOT_STARTED` |
 | P9.2 | `S9-P9.2-02` | Accessibility, themes (light/dark/system), localization/RTL, 200% text scaling, onboarding & all UI states | `S9-P9.2-01` | Flutter UI + QA | `NOT_STARTED` |
