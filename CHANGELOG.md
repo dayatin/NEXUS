@@ -954,3 +954,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Updated `ROADMAP.md`, `TODO.md`, `docs/PROJECT_STATUS.md`, and `docs/TEST_EVIDENCE.md`.
 #### Validated
 - **`S5-P5.1-01`** marked `VALIDATED` with explicit user approval (`cargo fmt --check`, `clippy -D warnings`, `cargo test -p nexus-semantic -p nexus-api` `14/14`).
+
+### Recovery Roadmap v2 — Stage 5 / `S5-P5.1-02` (2026-12-22)
+#### Added / Changed
+- `crates/nexus-api/src/slice3.rs` & `tests/engine_slice3.rs`: Added `hybrid_search_filtered()` enforcing both `allowed_roots` and `allowed_modalities` isolation cleanly alongside backward-compatible `hybrid_search()`.
+- `crates/nexus-semantic/examples/vector_bench.rs`: Reproducible `--release` `NXV1` `i8` benchmark (`10k × 384-dim` synthetic unit vectors, zero deps).
+- Updated `ROADMAP.md`, `TODO.md`, `docs/PROJECT_STATUS.md`, and `docs/TEST_EVIDENCE.md`.
+#### Validated
+- **`S5-P5.1-02`** marked `VALIDATED` and **Phase `P5.1` (`2/2`) closed** with explicit user approval (`cargo fmt --check`, `clippy -D warnings`, `cargo test -p nexus-semantic -p nexus-api` `14/14`, `--release` `vector_bench` `recall@10=0.9750`).

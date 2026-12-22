@@ -169,5 +169,37 @@ fn engine_slice3_classify_storage_editors_formats_and_honest_ai_sync() {
         .expect("hybrid empty allowed");
     assert!(denied.is_empty());
 
+    // Modality filtering excludes Text vectors when only Image is requested (`S5-P5.1-02`).
+    let img_only = engine
+        .hybrid_search_filtered(
+            &nexus_api::SearchRequestDto {
+                text: "nonexistent_term_xyz".to_owned(),
+                limit: 10,
+                ..nexus_api::SearchRequestDto::default()
+            },
+            &[1.0, 0.0, 0.0],
+            Some(&["r1".to_owned()]),
+            Some(&[nexus_semantic::ChunkModality::Image]),
+            10,
+        )
+        .expect("image modality only");
+    assert!(img_only.is_empty());
+
+    let text_only = engine
+        .hybrid_search_filtered(
+            &nexus_api::SearchRequestDto {
+                text: "nonexistent_term_xyz".to_owned(),
+                limit: 10,
+                ..nexus_api::SearchRequestDto::default()
+            },
+            &[1.0, 0.0, 0.0],
+            Some(&["r1".to_owned()]),
+            Some(&[nexus_semantic::ChunkModality::Text]),
+            10,
+        )
+        .expect("text modality only");
+    assert_eq!(text_only.len(), 2);
+    assert_eq!(text_only[0].file_id, md_id);
+
     let _ = fs::remove_dir_all(&base);
 }

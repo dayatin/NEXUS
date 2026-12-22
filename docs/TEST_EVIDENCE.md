@@ -78,3 +78,7 @@
 | `TEST-RS-FMT-S5P5101` | `S5-P5.1-01` | `cargo fmt --all -- --check` | Pass | `0` | — | 2026-12-22 | Clean formatting |
 | `TEST-RS-CLIPPY-S5P5101` | `S5-P5.1-01` | `cargo clippy -p nexus-semantic -p nexus-api --all-targets -- -D warnings` | Pass | `0` | `4.32s` | 2026-12-22 | Zero warnings |
 | `TEST-RS-TEST-S5P5101` | `S5-P5.1-01` | `cargo test -p nexus-semantic -p nexus-api` | **`14/14` passed** (`8` semantic + `6` api) | `0` | `14.44s` build + `1.21s` run | 2026-12-22 | Loopback SSRF guard, real local HTTP `/api/embed`, `NXV1` shard reload, permission-isolated `hybrid_search` |
+| `TEST-RS-FMT-S5P5102` | `S5-P5.1-02` | `cargo fmt --all -- --check` | Pass | `0` | — | 2026-12-22 | Clean formatting |
+| `TEST-RS-CLIPPY-S5P5102` | `S5-P5.1-02` | `cargo clippy -p nexus-semantic -p nexus-api --all-targets -- -D warnings` | Pass | `0` | `2.59s` | 2026-12-22 | Zero warnings |
+| `TEST-RS-TEST-S5P5102` | `S5-P5.1-02` | `cargo test -p nexus-semantic -p nexus-api` | **`14/14` passed** (`8` semantic + `6` api) | `0` | `6.75s` build + `1.15s` run | 2026-12-22 | Includes `hybrid_search_filtered` modality + root isolation |
+| `TEST-RS-VBENCH-S5P5102` | `S5-P5.1-02` | `cargo run --release -p nexus-semantic --example vector_bench` | **Pass** (`10k × 384-dim`) | `0` | `14.00s` build | 2026-12-22 | `ingest=361,432.3 vecs/s` (`0.028s`), `shard=4,091,336 B`, `save=26.09 ms`, `load_verify=21.34 ms`, `search p50/p95/p99=1.800/1.878/2.125 ms`, `recall@10=0.9750` (synthetic RAM; i7-9750H) |

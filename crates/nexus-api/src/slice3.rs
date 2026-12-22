@@ -504,6 +504,18 @@ impl EngineSession {
         allowed_roots: Option<&[String]>,
         limit: usize,
     ) -> NexusResult<Vec<HybridHitDto>> {
+        self.hybrid_search_filtered(req, query_embedding, allowed_roots, None, limit)
+    }
+
+    /// Run permission- and modality-isolated hybrid lexical + semantic RRF fusion search (`S5-P5.1-02`).
+    pub fn hybrid_search_filtered(
+        &self,
+        req: &crate::slice2::SearchRequestDto,
+        query_embedding: &[f32],
+        allowed_roots: Option<&[String]>,
+        allowed_modalities: Option<&[nexus_semantic::ChunkModality]>,
+        limit: usize,
+    ) -> NexusResult<Vec<HybridHitDto>> {
         use nexus_semantic::{RrfConfig, VectorIndex, VectorSearchFilter, rrf_fuse};
         use std::collections::HashSet;
 
@@ -528,6 +540,8 @@ impl EngineSession {
                 .map(|r| nexus_kernel::RootId(r.clone()))
                 .collect()
         });
+        let allowed_mod_set: Option<HashSet<nexus_semantic::ChunkModality>> =
+            allowed_modalities.map(|m| m.iter().copied().collect());
 
         let lex_hits = search_idx.search(&nexus_search::SearchQuery {
             text: req.text.clone(),
@@ -562,7 +576,7 @@ impl EngineSession {
             query_embedding,
             &VectorSearchFilter {
                 allowed_roots: allowed_set,
-                allowed_modalities: None,
+                allowed_modalities: allowed_mod_set,
                 limit: limit.clamp(1, MAX_PAGE_LIMIT),
             },
         )?;
