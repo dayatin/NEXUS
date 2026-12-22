@@ -412,5 +412,14 @@ fn engine_slice3_classify_storage_editors_formats_and_honest_ai_sync() {
             .any(|a| a.outcome == "blocked_untrusted")
     );
 
+    // S8-P8.1-01: Honest runtime security posture snapshot
+    let posture = engine.security_posture().expect("security posture");
+    assert!(!posture.sqlite_at_rest_encrypted);
+    assert!(!posture.os_keystore_available);
+    assert_eq!(posture.active_consent_grants, 0);
+    assert!(posture.offline_first_enforced);
+    assert!(posture.untrusted_firewall_active);
+    assert!(!posture.e2e_sync_configured);
+
     let _ = fs::remove_dir_all(&base);
 }

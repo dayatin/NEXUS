@@ -136,3 +136,6 @@
 | `TEST-FL-ANALYZE-S7P7301` | `S7-P7.3-01` | `flutter analyze` | **`No issues found!`** | `0` | `8.2s` | 2026-12-22 | Includes `NexusWorkflowsView`, `NexusActivityView` & DTOs |
 | `TEST-FL-TEST-S7P7301` | `S7-P7.3-01` | `flutter test` | **`36/36` passed** | `0` | `25s` | 2026-12-22 | Added `automation_views_test.dart` (unlinked, dry run, `EC-16` block, Activity retry) |
 | `TEST-FL-WEB-S7P7301` | `S7-P7.3-01` | `flutter build web --release` | **Built `build\web`** (Wasm dry run OK) | `0` | `45.9s` | 2026-12-22 | Zero `dart:ffi` contamination |
+| `TEST-RS-FMT-S8P8101` | `S8-P8.1-01` | `cargo fmt --all -- --check` | Pass | `0` | — | 2026-12-22 | Clean formatting |
+| `TEST-RS-CLIPPY-S8P8101` | `S8-P8.1-01` | `cargo clippy -p nexus-crypto -p nexus-api --all-targets -- -D warnings` | Pass | `0` | `7.37s` | 2026-12-22 | Zero warnings; `unsafe_code = "forbid"` preserved |
+| `TEST-RS-TEST-S8P8101` | `S8-P8.1-01` | `cargo test -p nexus-crypto -p nexus-api` | **`14/14` passed** (`6` crypto + `8` api) | `0` | `17.27s` build + `2.18s` run | 2026-12-22 | `VaultEnvelope` seal/unwrap/rotate/revoke/AAD-swap, `UnavailableKeystore` honesty, best-effort wipe & `security_posture()` |

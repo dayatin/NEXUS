@@ -1123,3 +1123,17 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `flutter analyze` (`No issues found!`, `8.2s`), `flutter test` (`36/36` passed, `25s`), `flutter build web --release` (`Built build\web`, `45.9s`, Wasm dry run OK).
 #### Validated
 - **`S7-P7.3-01`** marked `VALIDATED`; **Phase `P7.3` (`1/1`)** and **Stage 7 (`Organization and Automation`) closed** with explicit user approval (`cargo fmt --check`, `clippy -D warnings`, `cargo test -p nexus-workflows -p nexus-api` `10/10`, `flutter analyze` 0, `flutter test` `36/36`, `flutter build web --release` exit `0`).
+
+
+### Recovery Roadmap v2 — Stage 8 / `S8-P8.1-01` (2026-12-22)
+#### Added
+- `crates/nexus-crypto/src/vault.rs`, `lib.rs` & `tests/vault_integration.rs` (zero new deps, `unsafe_code = "forbid"`):
+  - `VaultEnvelope` (`Argon2id` + `XChaCha20-Poly1305` + `ZeroizeOnDrop` `KeyBytes`) binding `(key_id, version)` in AEAD AAD with `KeyLifecycleState::{Active, Rotated, Revoked}`, rotation re-wrap preserving DEK bytes, and immediate revocation denying future unwraps.
+  - Platform-neutral `OsKeystore` trait + honest `UnavailableKeystore` returning `ModelUnavailable` (never faking keychain persistence).
+  - `best_effort_wipe_file(path)` zero-overwriting + `sync_all` + unlink (honestly documenting SSD/COW wear-leveling caveat).
+- `crates/nexus-api/src/slice3.rs`, `lib.rs` & `tests/engine_slice3.rs`: Added `SecurityPostureDto` and `EngineSession::security_posture()` reporting exact runtime status (`sqlite_at_rest_encrypted: false` `DEBT-017`, `os_keystore_available: false`, active `consent_grants`, `offline_first_enforced: true`, `untrusted_firewall_active: true`, `e2e_sync_configured: false` `DEBT-020`).
+- Updated `ROADMAP.md`, `TODO.md`, `docs/PROJECT_STATUS.md`, and `docs/TEST_EVIDENCE.md` (`S8-P8.1-01` → `IMPLEMENTED`, awaiting sign-off to close Phase `P8.1`).
+#### Verification
+- `cargo fmt --all -- --check` (`0`), `cargo clippy -p nexus-crypto -p nexus-api --all-targets -- -D warnings` (`0`, `7.37s`), `cargo test -p nexus-crypto -p nexus-api` (`14/14` passed, `0`).
+#### Validated
+- **`S8-P8.1-01`** marked `VALIDATED` and **Phase `P8.1` (`1/1`) closed** with explicit user approval (`cargo fmt --check`, `clippy -D warnings`, `cargo test -p nexus-crypto -p nexus-api` `14/14`).

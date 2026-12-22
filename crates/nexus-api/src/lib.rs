@@ -18,9 +18,9 @@ pub use slice2::{
 pub use slice3::{
     CleanupRecDto, ConsentGrantDto, EditSessionDto, ExtensionUsageDto, FormatFidelityDto,
     FormatSupportDto, HybridHitDto, OrganizationPlanItemDto, RecommendationDto, RecoveryDraftDto,
-    RecoveryResultDto, RelatedFileDto, RootUsageDto, StorageSummaryDto, SyncStatusDto,
-    TabularPreviewDto, TagSuggestionDto, TextMetaDto, VideoRecipeCheckDto, WavExportRequestDto,
-    WorkflowActionInfoDto, WorkflowPreviewDto,
+    RecoveryResultDto, RelatedFileDto, RootUsageDto, SecurityPostureDto, StorageSummaryDto,
+    SyncStatusDto, TabularPreviewDto, TagSuggestionDto, TextMetaDto, VideoRecipeCheckDto,
+    WavExportRequestDto, WorkflowActionInfoDto, WorkflowPreviewDto,
 };
 
 use nexus_kernel::API_VERSION;

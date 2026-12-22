@@ -3,6 +3,7 @@
 pub mod aead;
 pub mod identity;
 pub mod keys;
+pub mod vault;
 
 pub use aead::{
     ENVELOPE_MAGIC, ENVELOPE_VERSION, EncryptedEnvelope, open_aead, seal_aead, unwrap_root_key,
@@ -14,6 +15,9 @@ pub use identity::{
 pub use keys::{
     Argon2Params, KeyBytes, derive_key_argon2id, generate_nonce_24, generate_random_key,
     generate_salt_16, sha256_bytes,
+};
+pub use vault::{
+    KeyLifecycleState, OsKeystore, UnavailableKeystore, VaultEnvelope, best_effort_wipe_file,
 };
 
 /// Canonical module name matching `SYSTEM_ARCHITECTURE.md`.

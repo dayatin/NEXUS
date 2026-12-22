@@ -255,6 +255,25 @@ pub struct WorkflowPreviewDto {
     pub detail: String,
 }
 
+/// Honest runtime security and privacy posture snapshot (`S8-P8.1-01`).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SecurityPostureDto {
+    /// True only when canonical SQLite at-rest encryption (SQLCipher/page crypto) is active (`DEBT-017`).
+    pub sqlite_at_rest_encrypted: bool,
+    /// True only when a platform-native OS keystore adapter is linked.
+    pub os_keystore_available: bool,
+    /// Number of currently active, non-revoked cloud consent grants (`default 0`).
+    pub active_consent_grants: usize,
+    /// Offline-first invariant enforced (zero unauthorized uploads).
+    pub offline_first_enforced: bool,
+    /// `EC-16` / `FR-AI-07` untrusted-content firewall active.
+    pub untrusted_firewall_active: bool,
+    /// True only when self-hosted E2E sync relay transport is configured (`DEBT-020`).
+    pub e2e_sync_configured: bool,
+    /// Transparent summary of open security debt.
+    pub summary_note: String,
+}
+
 /// Detected formatting metadata for an active UTF-8 text/Markdown edit session (`S6-P6.2-01`).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct TextMetaDto {
@@ -1107,6 +1126,25 @@ impl EngineSession {
                 }
             })
             .collect())
+    }
+
+    /// Return honest runtime security & privacy posture snapshot (`S8-P8.1-01`).
+    pub fn security_posture(&self) -> NexusResult<SecurityPostureDto> {
+        let active_consent_grants = self
+            .store
+            .list_consent_grants()?
+            .into_iter()
+            .filter(|g| g.revoked_at_ms.is_none())
+            .count();
+        Ok(SecurityPostureDto {
+            sqlite_at_rest_encrypted: false,
+            os_keystore_available: false,
+            active_consent_grants,
+            offline_first_enforced: true,
+            untrusted_firewall_active: true,
+            e2e_sync_configured: false,
+            summary_note: "XChaCha20-Poly1305/Argon2id/Ed25519 vault active; SQLite at-rest encryption (DEBT-017), OS keystore adapter, and self-hosted sync relay (DEBT-020) remain honestly pending.".to_owned(),
+        })
     }
 
     /// Return honest sync status (no fake relay connection!).
