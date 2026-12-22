@@ -312,3 +312,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 #### Validated
 - **P6.2 / S1** marked `validated` and **Phase P6.2** closed (commit `59c1d65`, 20/20 crates + 12 integration suites green, zero warnings, zero `Cargo.lock` changes, 23 clean commits on `main`) with explicit user approval.
+
+### Stage 6 — P6.3 / S1 (2026-12-22)
+#### Added
+- `crates/nexus-editor/src/media_editor.rs`: Bounded `RgbaImage` ops (`crop`, `rotate_90_cw`, `flip_horizontal`, `adjust_brightness`, true pixel `redact_rect`) guarded by `MediaLimits`, NaN/Inf-safe PCM ops (`trim_pcm_f32`, `fade_in_out_pcm_f32`, `normalize_peak_pcm_f32`), `validate_video_edit_plan` banning GPL/`nonfree` codecs (`libx264`, `libx265`, `libfdk_aac`), and honest `MediaExporter` / `UnavailableMediaExporter`.
+- `crates/nexus-editor/tests/media_editors_integration.rs`: 3 integration tests covering image/audio/video edit ops, pixel-flood guards, banned-codec rejection, and honest exporter unavailability. Zero changes to `Cargo.toml` or `Cargo.lock`.
+#### Changed
+- Updated `crates/nexus-editor/src/lib.rs`, `ROADMAP.md`, and `TODO.md` to record P6.3/S1 as `implemented` (awaiting sign-off to close P6.3).

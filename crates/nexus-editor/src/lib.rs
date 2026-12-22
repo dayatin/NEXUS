@@ -2,6 +2,7 @@
 
 pub mod csv_editor;
 pub mod formats;
+pub mod media_editor;
 pub mod recovery;
 pub mod session;
 pub mod text_editor;
@@ -10,6 +11,10 @@ pub use csv_editor::CsvDocument;
 pub use formats::{
     DocumentFormatEditor, EditingTier, FormatSupportInfo, UnavailableFormatEditor,
     format_support_registry,
+};
+pub use media_editor::{
+    BANNED_CODECS, MediaExporter, RgbaImage, UnavailableMediaExporter, VideoEditOp,
+    fade_in_out_pcm_f32, normalize_peak_pcm_f32, trim_pcm_f32, validate_video_edit_plan,
 };
 pub use recovery::{
     RECOVERY_MAGIC, RECOVERY_VERSION, RecoveryOutcome, RecoverySnapshot, discard_recovery,

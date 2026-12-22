@@ -64,7 +64,7 @@ One subphase is executed at a time with explicit user approval before starting a
 |---|---|---|---|
 | P6.1 | S1 | Edit sessions, bounded undo/redo, `NXRS` autosave/crash recovery & external-edit conflict copies (`nexus-editor`) | P3.2 | `validated` |
 | P6.2 | S1 | Pure-Rust TXT/Markdown/CSV/TSV editors (BOM, CRLF, quoting & formula guard) + honest PDF/DOCX/ODT/XLSX traits (`nexus-editor`) | P6.1 | `validated` |
-| P6.3 | Image, audio, video editing and export/conversion | P6.1 | `planned` |
+| P6.3 | S1 | Bounded image/audio/video editing ops, codec license guards (`NFR-LIC-01`) & export traits (`nexus-editor`) | P6.1 | `implemented` |
 | P6.4 | Format compatibility, round-trip fidelity, performance, and recovery validation | P6.2, P6.3 | `planned` |
 
 ## Stage 7 — Security, Sync and Storage
