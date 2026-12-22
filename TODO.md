@@ -48,7 +48,11 @@ Status labels: `planned` · `in progress` · `blocked` · `implemented` · `test
 - [x] **P3.2/S1**: Tags, manual/smart collections, browse/sort filters, duplicate reclaimable-bytes report & safe rename/copy/move helpers (`validated` — commit `821760e`, **Phase P3.2 closed**)
 
 ## Stage 3 — P3.3
-- [x] **P3.3/S1**: Rebuildable Tantivy `0.27` search engine, `search_outbox` consumer, BM25/fuzzy/facet filters & rebuild-from-SQLite (`implemented` — awaiting sign-off to close P3.3 & Stage 3)
+- [x] **P3.3/S1**: Rebuildable Tantivy `0.27` search engine, `search_outbox` consumer, BM25/fuzzy/facet filters & rebuild-from-SQLite (`validated` — commit `92d6688`, **Phase P3.3 & Stage 3 closed**)
+
+## Stage 4 — P4.1
+- [x] **P4.1/S1**: Safe bounded text/Markdown/CSV/TSV extraction & citation-anchored chunking (`nexus-documents`) (`implemented` — awaiting sign-off)
+- [ ] **P4.1/S2**: PDF/DOCX/ODT/XLSX/OCR provider traits & safe archive extraction guard (`EC-09`) (`planned`)
 
 ## Environment Prerequisites (Flagged from S1 Inspection)
 - [ ] **ENV-01** (`blocked` for P0.2+): `I:` drive has **15.9 GB free** — decide alternate path or free space for Rust target cache, AI models, and 10 GB/100 GB benchmark fixtures (`C:` has 61.6 GB free).

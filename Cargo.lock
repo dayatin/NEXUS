@@ -637,6 +637,7 @@ dependencies = [
  "nexus-jobs",
  "nexus-kernel",
  "nexus-metadata",
+ "sha2",
 ]
 
 [[package]]

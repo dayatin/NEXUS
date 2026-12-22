@@ -225,3 +225,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `crates/nexus-search`: Rebuildable Tantivy `0.27` secondary search engine (`schema.rs` w/ untokenized `rel_path_exact` `STRING` field, `lib.rs` w/ BM25, Levenshtein-1 fuzzy, root/ext/tag/size filters, 15 MB bounded writer heap, `sync_outbox_batch`, `rebuild_from_store`) and `tests/search_integration.rs`.
 #### Changed
 - Updated root `Cargo.toml` (`tantivy = "0.27"`), `ROADMAP.md`, and `TODO.md` to record P3.3/S1 as `implemented` (awaiting sign-off to close P3.3 & Stage 3).
+
+#### Validated
+- **P3.3 / S1** marked `validated`, closing **Phase P3.3 and Stage 3** (commit `92d6688`, 20/20 crates + 5 integration suites green, zero warnings, 14 clean commits on `main`) with explicit user approval.
+
+### Stage 4 — P4.1 / S1 (2026-12-22)
+#### Added
+- `crates/nexus-documents`: Bounded, cancellable safe extraction for TXT/Markdown/CSV/TSV (`extractors.rs`, `lib.rs`, `tests/documents_integration.rs`), code-fence-safe Markdown outlines & frontmatter, CSV formula-injection risk warnings, binary-spoof rejection (`EC-08`), deterministic 16-byte SHA-256 `span_hash` anchors (`FR-AI-04`), and mandatory `untrusted = true` firewall tagging (`FR-AI-07`). Zero new external crates.
+#### Changed
+- Updated `nexus-documents/Cargo.toml`, `ROADMAP.md`, and `TODO.md` to record P4.1/S1 as `implemented` (awaiting sign-off).

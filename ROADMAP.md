@@ -42,12 +42,13 @@ One subphase is executed at a time with explicit user approval before starting a
 | P3.1 | S1 | Safe path guards, symlink-loop-safe discovery & atomic write primitives (`nexus-filesystem`) | P2.3/S2 | `validated` |
 | P3.1 | S2 | Live watcher (`notify`), metadata/hashing (`nexus-metadata`) & indexer reconciliation (`nexus-indexer`) | P3.1/S1 | `validated` |
 | P3.2 | S1 | Tags, manual/smart collections, browse filters, duplicate summary & safe file-op helpers | P3.1/S2 | `validated` |
-| P3.3 | S1 | Rebuildable Tantivy `0.27` search engine, `search_outbox` consumer, fuzzy/facet search & rebuild | P3.2/S1 | `implemented` |
+| P3.3 | S1 | Rebuildable Tantivy `0.27` search engine, `search_outbox` consumer, fuzzy/facet search & rebuild | P3.2/S1 | `validated` |
 
 ## Stage 4 — Content Intelligence
 | Phase | Scope | Depends On | Status |
 |---|---|---|---|
-| P4.1 | Document extraction, OCR, PDF structure/table extraction | P3.3 | `planned` |
+| P4.1 | S1 | Safe bounded text/Markdown/CSV/TSV extraction & citation-anchored chunking (`nexus-documents`) | P3.3/S1 | `implemented` |
+| P4.1 | S2 | PDF/DOCX/ODT/XLSX/OCR adapter traits & safe archive extraction guard (`EC-09`) | P4.1/S1 | `planned` |
 | P4.2 | Image indexing/similarity, audio/transcription, video indexing/scenes | P3.3 | `planned` |
 | P4.3 | Embeddings, semantic/hybrid retrieval, reranking, cross-media search | P4.1, P4.2 | `planned` |
 
