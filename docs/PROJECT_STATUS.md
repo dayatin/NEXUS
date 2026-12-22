@@ -18,7 +18,7 @@
 | **6** | Editing | `VALIDATED` | `P6.1` **`1/1`** · `P6.2` **`2/2`** · `P6.3` **`1/1`** · `P6.4` **`1/1`** — **CLOSED** *(DEFLATE/PDF/video pending `ENV-05`)* |
 | **7** | Organization and Automation | `VALIDATED` | `P7.1` **`1/1`** · `P7.2` **`1/1`** · `P7.3` **`1/1`** — **CLOSED** *(background daemon deferred)* |
 | **8** | Security, Privacy and Sync | `VALIDATED` | `P8.1` **`1/1`** · `P8.2` **`2/2`** — **CLOSED** *(SQLite crypto `DEBT-017`, WAN TLS `DEBT-020` tracked)* |
-| **9** | Cross-Platform and UX | `IN_PROGRESS` | `S9-P9.1-01` `IN_PROGRESS` *(desktop validation: Windows, Linux, macOS)* |
+| **9** | Cross-Platform and UX | `IN_PROGRESS` | `P9.1` **`2/2`** · `S9-P9.2-01` `IN_PROGRESS` *(wiring final 4 modality views → 16/16)* |
 | **10** | Quality and Acceptance | `NOT_STARTED` | Baseline tests pass (`81/81` Rust, `13/13` Flutter); no E2E/fuzz/live evals/coverage |
 | **11** | Production Release | `NOT_STARTED` | Unsigned CI only; release gates incomplete (`DEBT-014`) |
 

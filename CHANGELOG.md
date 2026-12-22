@@ -1161,3 +1161,25 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `flutter analyze` (`No issues found!`, `5.0s`), `flutter test` (`37/37` passed, `28s`), `flutter build web --release` (`Built build\web`, `44.4s`, Wasm dry run OK).
 #### Validated
 - **`S8-P8.2-02`** marked `VALIDATED`; **Phase `P8.2` (`2/2`)** and **Stage 8 (`Security, Privacy and Sync`) closed** with explicit user approval (`flutter analyze` 0, `flutter test` `37/37`, `flutter build web --release` exit `0`).
+
+
+### Recovery Roadmap v2 — Stage 9 / `S9-P9.1-01` (2026-12-22)
+#### Added / Fixed
+- `apps/nexus_app/macos/Runner/Release.entitlements` & `DebugProfile.entitlements`: Added `com.apple.security.files.user-selected.read-write = true` so sandboxed macOS builds can grant user-selected storage root access (no default `network.client` entitlement added in Release).
+- `docs/platform/DESKTOP_VALIDATION_S9.md`: Recorded honest local toolchain (`flutter doctor -v`: Windows 11, Flutter `3.38.4`, `ENV-02` & `ENV-03` missing) and per-OS desktop build/permission/signing/daemon matrix (no unrun Linux/macOS builds claimed).
+- Updated `ROADMAP.md`, `TODO.md`, `docs/PROJECT_STATUS.md`, and `docs/TEST_EVIDENCE.md` (`S9-P9.1-01` → `IMPLEMENTED`, awaiting sign-off).
+#### Validated
+- **`S9-P9.1-01`** marked `VALIDATED` with explicit user approval (macOS `user-selected.read-write` entitlement fix validated + `DESKTOP_VALIDATION_S9.md`).
+
+
+### Recovery Roadmap v2 — Stage 9 / `S9-P9.1-02` (2026-12-22)
+#### Added / Fixed
+- `apps/nexus_app/android/app/src/main/AndroidManifest.xml`: Added `android:allowBackup="false"` and `android:fullBackupContent="false"` to prevent silent OS cloud/ADB backup of local SQLite DBs, indexes, and recovery drafts (`INTERNET` remains absent from `main/` manifest).
+- `apps/nexus_app/web/index.html`: Added `<meta name="referrer" content="no-referrer">` and `<meta name="theme-color" content="#0B6E7D">` (aligned with `manifest.json`); verified all 4 PWA icon PNGs and `favicon.png` exist on disk.
+- `docs/platform/MOBILE_WEB_VALIDATION_S9.md`: Recorded honest Android/iOS/Web/PWA audit matrix, deployment CSP/COOP/COEP header recommendations, and remaining gaps (no unrun APK/IPA claims).
+- Updated `ROADMAP.md`, `TODO.md`, `docs/PROJECT_STATUS.md`, and `docs/TEST_EVIDENCE.md` (`S9-P9.1-02` → `IMPLEMENTED`, awaiting sign-off to close Phase `P9.1`).
+#### Verification
+- XML/JSON checks: `ANDROID_ALLOW_BACKUP=false`, `ANDROID_FULL_BACKUP=false`, `IOS_PLIST_OK=True`, `WEB_MANIFEST_OK=True` (`0`).
+- `flutter build web --release` → `Built build\web` (`39.1s`, Wasm dry run OK, `0`).
+#### Validated
+- **`S9-P9.1-02`** marked `VALIDATED` and **Phase `P9.1` (`2/2`) closed** with explicit user approval (Android `allowBackup="false"`/`fullBackupContent="false"`, Web `no-referrer`/`theme-color`, `MOBILE_WEB_VALIDATION_S9.md`, `flutter build web --release` exit `0`).
