@@ -103,11 +103,14 @@ fn csv_tsv_round_trip_leading_zeros_formula_guard_and_session_integration() {
 fn format_registry_honesty_and_unavailable_binary_editors() {
     let reg = format_support_registry();
     assert!(!reg.is_empty());
-    // FR-ED-03: no format may claim FullRoundTrip before P6.4 golden validation.
-    assert!(
-        reg.iter()
-            .all(|f| f.current_tier != EditingTier::FullRoundTrip)
-    );
+    // Post-P6.4: only UTF-8 txt/md/csv/tsv hold verified FullRoundTrip; binary formats stay ReadOnly.
+    for id in ["txt", "md", "csv", "tsv"] {
+        let info = reg
+            .iter()
+            .find(|f| f.format_id == id)
+            .expect("format present");
+        assert_eq!(info.current_tier, EditingTier::FullRoundTrip);
+    }
     for id in ["pdf", "docx", "odt", "xlsx"] {
         let info = reg
             .iter()

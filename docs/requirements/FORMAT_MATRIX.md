@@ -1,7 +1,7 @@
 # NEXUS — Supported Formats & Editing Fidelity Matrix
 
 **Document ID**: `NEXUS-FMT-001`  
-**Status**: `validated` (Phase P0.1 closed; all format editing statuses remain honestly `planned`)  
+**Status**: `validated` (P6.4/S1 verified UTF-8 `txt`/`md`/`csv`/`tsv` at `Full Round-Trip`; binary document/media formats remain honestly `Read-Only` pending native engines)  
 **Traces To**: `FR-FM-04`, `FR-CI-01..05`, `FR-ED-01..03`, `NFR-SEC-01`, `NFR-LIC-01`, `EC-08/09/13`, `OQ-04`
 
 > **Strict Fidelity Rule (`FR-ED-03`)**: NO format may be advertised as **`Full Round-Trip`** until P6.4 automated golden fixture tests verify formatting preservation, metadata retention, structure integrity, and export correctness. Current status of every format is honestly **`planned`**.

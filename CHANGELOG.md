@@ -322,3 +322,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 #### Validated
 - **P6.3 / S1** marked `validated` and **Phase P6.3** closed (commit `bca87eb`, 20/20 crates + 13 integration suites green, zero warnings, zero `Cargo.lock` changes, 24 clean commits on `main`) with explicit user approval.
+
+### Stage 6 — P6.4 / S1 (2026-12-22)
+#### Added
+- `crates/nexus-editor/tests/golden_roundtrip.rs`: 5 golden validation tests covering byte-exact UTF-8 TXT/Markdown/CSV/TSV round-trips (BOM, LF/CRLF/Mixed, multilingual/RTL/emoji, quoted multiline, leading zeros, empty/no-EOL), non-UTF-8 rejection, multi-cycle `NXRS` crash recovery & `EC-11` conflict copies, image/PCM geometric & normalization identities, and 50k-line MD / 20k-row CSV bounded scale checks.
+#### Changed
+- `crates/nexus-editor/src/formats.rs` & `tests/document_editors_integration.rs`: Promoted **only** verified UTF-8 `txt`/`md`/`csv`/`tsv` to `EditingTier::FullRoundTrip`; `pdf`/`docx`/`odt`/`xlsx` remain honestly `ReadOnly`.
+- Updated `docs/requirements/FORMAT_MATRIX.md`, `ROADMAP.md`, and `TODO.md` to record P6.4/S1 as `implemented` (awaiting sign-off to close P6.4 & Stage 6). Zero changes to `Cargo.toml` or `Cargo.lock`.

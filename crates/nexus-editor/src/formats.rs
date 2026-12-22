@@ -31,32 +31,35 @@ pub struct FormatSupportInfo {
     pub note: &'static str,
 }
 
-/// Return the honest document format capability registry (zero premature `FullRoundTrip` claims).
+/// Return the honest document format capability registry.
+///
+/// Only UTF-8 `txt`/`md`/`csv`/`tsv` are promoted to [`EditingTier::FullRoundTrip`]
+/// following P6.4 golden byte-exact round-trip verification (`golden_roundtrip.rs`).
 pub fn format_support_registry() -> &'static [FormatSupportInfo] {
     &[
         FormatSupportInfo {
             format_id: "txt",
-            current_tier: EditingTier::StructuredEdit,
+            current_tier: EditingTier::FullRoundTrip,
             target_tier: EditingTier::FullRoundTrip,
-            note: "UTF-8 BOM & LF/CRLF preserved; awaiting P6.4 golden validation.",
+            note: "UTF-8 BOM & LF/CRLF/Mixed verified in P6.4; non-UTF-8 legacy encodings rejected honestly.",
         },
         FormatSupportInfo {
             format_id: "md",
-            current_tier: EditingTier::StructuredEdit,
+            current_tier: EditingTier::FullRoundTrip,
             target_tier: EditingTier::FullRoundTrip,
-            note: "UTF-8 BOM, line endings & YAML frontmatter preserved; awaiting P6.4 validation.",
+            note: "UTF-8 BOM, line endings & YAML frontmatter verified in P6.4; non-UTF-8 rejected honestly.",
         },
         FormatSupportInfo {
             format_id: "csv",
-            current_tier: EditingTier::StructuredEdit,
+            current_tier: EditingTier::FullRoundTrip,
             target_tier: EditingTier::FullRoundTrip,
-            note: "RFC-4180 quoting, leading zeros & formula-injection guards; awaiting P6.4 validation.",
+            note: "UTF-8 RFC-4180 quoting, leading zeros & formula guards verified in P6.4.",
         },
         FormatSupportInfo {
             format_id: "tsv",
-            current_tier: EditingTier::StructuredEdit,
+            current_tier: EditingTier::FullRoundTrip,
             target_tier: EditingTier::FullRoundTrip,
-            note: "Tab-delimited quoting, leading zeros & formula-injection guards; awaiting P6.4 validation.",
+            note: "UTF-8 tab-delimited quoting, leading zeros & formula guards verified in P6.4.",
         },
         FormatSupportInfo {
             format_id: "pdf",
