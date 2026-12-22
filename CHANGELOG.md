@@ -1227,3 +1227,17 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Updated `ROADMAP.md`, `TODO.md`, `docs/PROJECT_STATUS.md`, and `docs/TEST_EVIDENCE.md` (`S10-P10.2-01` → `IMPLEMENTED`, awaiting sign-off).
 #### Validated
 - **`S10-P10.2-01`** marked `VALIDATED` with explicit user approval (`cargo deny`/`audit` exit `0`, `0` CVEs, `0` core `unsafe`, `malformed_inputs_stress.rs` `365 × 10` green).
+
+
+### Recovery Roadmap v2 — Stage 10 / `S10-P10.2-02` (2026-12-22)
+#### Added / Verified
+- `crates/nexus-api/tests/security_attack_suite.rs`: Cross-module adversarial security suite (`4/4` passed, `0.15s`) verifying:
+  - Non-loopback SSRF & unauthorized egress blocking (`LoopbackEndpoint`) and persistent default-OFF `consent_grants` across disk reopen.
+  - Prompt-injection XML delimiter escaping & warning detection (`build_grounded_request` / `RagSourceChunk`) and `EC-16` untrusted workflow trigger blocking (`preview_workflow_tag_rule`).
+  - Path traversal, absolute paths, Windows ADS (`:`), NUL bytes, archive zip-slip, VBA macro (`word/vbaProject.bin`), XXE (`<!DOCTYPE ... ENTITY>`), and banned GPL/nonfree codec (`NFR-LIC-01`) rejection.
+  - Sync disabled-consent & revoked-device immediate rejection on `DiskRelay`.
+- Updated `ROADMAP.md`, `TODO.md`, `docs/PROJECT_STATUS.md`, and `docs/TEST_EVIDENCE.md` (`S10-P10.2-02` → `IMPLEMENTED`, awaiting sign-off to close Phase `P10.2`).
+#### Verification
+- `cargo fmt --all -- --check` (`0`), `cargo clippy -p nexus-api --all-targets -- -D warnings` (`0`, `0.72s`), `cargo test -p nexus-api --test security_attack_suite` (`4/4` passed, `4.35s` build + `0.15s` run).
+#### Validated
+- **`S10-P10.2-02`** marked `VALIDATED` and **Phase `P10.2` (`2/2`) closed** with explicit user approval (`security_attack_suite.rs` `4/4` passed, `0` warnings).

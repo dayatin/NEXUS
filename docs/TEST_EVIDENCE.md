@@ -161,3 +161,4 @@
 | `TEST-SEC-AUDIT-S10` | `S10-P10.2-01` | `cargo audit` | **`0` vulnerabilities** (`278` deps vs `1,683` advisories) | `0` | — | 2026-12-22 | Fresh RustSec advisory DB pull |
 | `TEST-SEC-UNSAFE-S10` | `S10-P10.2-01` | PowerShell scan across 20 core crates | **`CORE_UNSAFE_HITS=0`** | `0` | — | 2026-12-22 | Excludes isolated `nexus-frb-glue` shim |
 | `TEST-RS-STRESS-S10` | `S10-P10.2-01` | `cargo test -p nexus-api --test malformed_inputs_stress` | **`1/1` passed** (`365` inputs × `10` parsers, `0` panics) | `0` | `5.85s` build + `0.00s` run | 2026-12-22 | Deterministic stress suite; not nightly libFuzzer |
+| `TEST-RS-SEC-ATTACK-S10` | `S10-P10.2-02` | `cargo test -p nexus-api --test security_attack_suite` | **`4/4` passed** (`0` failed, `0` ignored) | `0` | `4.35s` build + `0.15s` run | 2026-12-22 | SSRF/loopback, default-OFF consent persistence, prompt-injection escaping + `EC-16`, path/ADS/zip-slip/VBA/XXE/banned-codec, disabled-sync/revoked-device guards |

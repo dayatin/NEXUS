@@ -183,5 +183,5 @@ Status labels: `planned` · `in progress` · `blocked` · `implemented` · `test
 - [x] **S9-P9.2-02**: A11y/RTL/200% text-scale matrix, onboarding card & `UX_A11Y_VALIDATION_S9.md` (`VALIDATED` — **Phase `P9.2` & Stage 9 closed** with user approval; `42/42` Flutter + Web OK)
 - [x] **S10-P10.1-01**: Reproducible `--release` search/vector benchmarks & full Rust workspace baseline (`VALIDATED` — **Phase `P10.1` closed** with user approval; `126/126` Rust + `STAGE10_PERF_REPORT.md`)
 - [x] **S10-P10.2-01**: Dependency audits, `unsafe` verification & malformed-input stress suite (`VALIDATED` — user approved; `cargo deny`/`audit` `0` CVEs, `0` core `unsafe`, stress test OK)
-- [ ] **S10-P10.2-02**: Cross-module security attack verification suite (`IN_PROGRESS` — approved)
+- [x] **S10-P10.2-02**: Cross-module security attack verification suite (`VALIDATED` — **Phase `P10.2` closed** with user approval; `security_attack_suite.rs` `4/4` passed, `0` warnings)
 - [x] **BUG-008 fix (`nexus-search` + `nexus-indexer`)**: Preserve SQLite `chunks.text_excerpt` (1 MiB UTF-8-safe cap) during Tantivy `sync_outbox_batch` and `rebuild_from_store`, use real `now_ms`, and preserve `volume_uuid`/`sync_enabled`/`created_at_ms` during `index_storage_root` (`VALIDATED` — user approved; regression tests green)
