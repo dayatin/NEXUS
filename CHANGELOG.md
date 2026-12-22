@@ -411,3 +411,6 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 #### Changed
 - Updated `README.md` with verified current status (20/20 Rust modules, 79/79 Rust tests, 13/13 Flutter tests, `v0.1.0` pre-release notice) and links to onboarding, governance, audit, and release-readiness docs.
 - Updated `ROADMAP.md` and `TODO.md` to record P9.2/S1 as `implemented` (NOT `released`) and P9.2/S2 as honestly `blocked` on `OQ-07`, remote GitHub repo, native SDKs, and signing certs.
+
+#### Validated
+- **P9.2 / S1** marked `validated` (commit `147d9d2`), closing all executable local Stages 0–9 foundations (`v0.1.0` pre-release; **NOT** tagged, signed, or `released`). `P1.3/S2`, `P9.2/S2`, `OQ-07`, and `ENV-01..05` remain honestly open/blocked awaiting user/external inputs.

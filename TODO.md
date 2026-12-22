@@ -100,7 +100,7 @@ Status labels: `planned` · `in progress` · `blocked` · `implemented` · `test
 - [x] **P9.1/S1**: Full Rust (79/79 + `--release` + `wasm32`) & Flutter (13/13 + web release) regression, `cargo-audit` (0 CVEs), `cargo-deny` (0 3rd-party failures; 20 `nexus-*` await `OQ-07`), secrets/unsafe/SPDX audit & `P9_1_VERIFICATION_AND_AUDIT_REPORT.md` (`validated` — commit `ecce5c1`, **Phase P9.1 closed**)
 
 ## Stage 9 — P9.2
-- [x] **P9.2/S1**: `RELEASE_READINESS_v0.1.0.md`, `docs/ONBOARDING.md` & updated `README.md` (`implemented` — `v0.1.0` pre-release; awaiting user sign-off; **NOT** tagged/signed/`released`)
+- [x] **P9.2/S1**: `RELEASE_READINESS_v0.1.0.md`, `docs/ONBOARDING.md` & updated `README.md` (`validated` — commit `147d9d2`, **local Stages 0–9 foundation closed**; `v0.1.0` pre-release — **NOT** tagged/signed/`released`)
 - [ ] **P9.2/S2**: Signed cross-OS installers, `git tag v0.1.0` & GitHub Release publication (`blocked` — awaiting `OQ-07` license, `P1.3/S2` remote, native SDKs/runners & signing secrets)
 
 ## Environment Prerequisites (Flagged from S1 Inspection)
