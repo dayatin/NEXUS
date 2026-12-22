@@ -1217,3 +1217,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Updated `ROADMAP.md`, `TODO.md`, `docs/PROJECT_STATUS.md`, and `docs/TEST_EVIDENCE.md` (`S10-P10.1-01` → `IMPLEMENTED`, awaiting sign-off to close Phase `P10.1`).
 #### Validated
 - **`S10-P10.1-01`** marked `VALIDATED` and **Phase `P10.1` (`1/1`) closed** with explicit user approval (`126/126` Rust workspace tests across `78` harnesses, fresh `--release` `search_bench`/`vector_bench`, `STAGE10_PERF_REPORT.md`).
+
+
+### Recovery Roadmap v2 — Stage 10 / `S10-P10.2-01` (2026-12-22)
+#### Added / Verified
+- Fresh `cargo deny check` (`advisories ok, bans ok, licenses ok, sources ok`, exit `0`), `cargo audit` (`0` vulnerabilities across `278` deps vs `1,683` advisories), and `0` `unsafe` hits across all 20 core crates.
+- Added `crates/nexus-api/tests/malformed_inputs_stress.rs` testing `365` malformed/random/magic-prefixed payloads across `10` pure-safe parsers (`0` panics, `0.00s`).
+- Authored `docs/security/STAGE10_AUDIT_AND_STRESS_REPORT.md` documenting results and honest open security debt (`DEBT-017`, `DEBT-020`, `SEC-003`, nightly `cargo-fuzz` not run on Windows host).
+- Updated `ROADMAP.md`, `TODO.md`, `docs/PROJECT_STATUS.md`, and `docs/TEST_EVIDENCE.md` (`S10-P10.2-01` → `IMPLEMENTED`, awaiting sign-off).
+#### Validated
+- **`S10-P10.2-01`** marked `VALIDATED` with explicit user approval (`cargo deny`/`audit` exit `0`, `0` CVEs, `0` core `unsafe`, `malformed_inputs_stress.rs` `365 × 10` green).
