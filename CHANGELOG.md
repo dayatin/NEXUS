@@ -448,3 +448,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Post-P9.2 — CI Flutter SDK Pin Fix (2026-12-22)
 #### Fixed
 - Pinned `flutter-version: "3.38.4"` in `.github/workflows/ci.yml` and `.github/workflows/build-matrix.yml` after unpinned `channel: stable` pulled Flutter `3.47+` on GitHub Actions, emitting 12 `deprecated_member_use` infos for `package:flutter/material.dart` and aborting `flutter analyze` before Android APK compilation. Matches the locally verified Flutter `3.38.4` / Dart `3.10.3` toolchain (`0` issues); full migration to `package:material_ui/material_ui.dart` can be scheduled as a dedicated Flutter upgrade subphase.
+
+### Post-P9.2 — Cross-Platform Portable Packaging & Windows VC++ Runtime Fix (2026-12-22)
+#### Fixed
+- **Windows (`MSVCP140D.dll` missing)**: Root cause was launching a `debug` CI artifact (non-redistributable MSVC Debug CRT). Updated `apps/nexus_app/windows/CMakeLists.txt` to bundle redistributable **Release** VC++ CRT DLLs via `InstallRequiredSystemLibraries` (excluding `*D.dll`), updated `Runner.rc` product metadata to `NEXUS`, added per-user Inno Setup 6 installer script `apps/nexus_app/windows/installer/nexus.iss`, and added a `pwsh` verification/bundling step in `.github/workflows/build-matrix.yml` emitting both a flat portable `.zip` and `-setup.exe` (when `ISCC.exe` is present) on `release`, plus an unmistakable `NOT_PORTABLE_DEBUG_BUILD.txt` warning on `debug`.
+- **Linux**: Switched `.github/workflows/build-matrix.yml` to `tar -czf` so `+x` executable permissions and `$ORIGIN/lib` symlinks survive `upload-artifact@v4`, and captured `ldd` diagnostics.
+- **macOS & iOS**: Fixed overly broad `build/macos/Build/Products/*` copy and switched both to Apple `ditto -c -k --keepParent` so `.app` framework symlinks and executable permissions stay intact.
+- **Android**: Renamed APK cleanly to `${ARTIFACT_NAME}.apk` and updated `metadata.json` honesty noting CI release APKs use Flutter's debug keystore until production keystore signing is configured.
+- **Web/PWA**: Archived `build/web` into `${ARTIFACT_NAME}.zip` with `LAUNCH_README.txt` explaining local HTTP serving (since `file://` blocks ES modules / service workers).
+- Added explicit `portable` field and platform-specific `LAUNCH_README.txt` / honest `installability_note` in `.github/workflows/build-matrix.yml`.

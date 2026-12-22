@@ -106,3 +106,25 @@ install(DIRECTORY "${PROJECT_BUILD_DIR}/${FLUTTER_ASSET_DIR_NAME}"
 install(FILES "${AOT_LIBRARY}" DESTINATION "${INSTALL_BUNDLE_DATA_DIR}"
   CONFIGURATIONS Profile;Release
   COMPONENT Runtime)
+
+# Bundle redistributable Release VC++ runtime DLLs next to nexus_app.exe for
+# portable Release/Profile builds (never redistribute non-redistributable Debug CRT DLLs).
+set(CMAKE_INSTALL_SYSTEM_RUNTIME_LIBS_SKIP TRUE)
+set(CMAKE_INSTALL_DEBUG_LIBRARIES FALSE)
+include(InstallRequiredSystemLibraries)
+if(CMAKE_INSTALL_SYSTEM_RUNTIME_LIBS)
+  set(_nexus_release_crt_libs "")
+  foreach(_crt_lib ${CMAKE_INSTALL_SYSTEM_RUNTIME_LIBS})
+    get_filename_component(_crt_name "${_crt_lib}" NAME_WE)
+    # Strictly exclude any Debug CRT library (*d.dll / ucrtbased.dll).
+    if(NOT _crt_name MATCHES "(d|D)$")
+      list(APPEND _nexus_release_crt_libs "${_crt_lib}")
+    endif()
+  endforeach()
+  if(_nexus_release_crt_libs)
+    install(FILES ${_nexus_release_crt_libs}
+      DESTINATION "${INSTALL_BUNDLE_LIB_DIR}"
+      CONFIGURATIONS Profile;Release
+      COMPONENT Runtime)
+  endif()
+endif()
