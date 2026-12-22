@@ -72,7 +72,7 @@ One subphase is executed at a time with explicit user approval before starting a
 |---|---|---|---|
 | P7.1 | S1 | `XChaCha20-Poly1305` AEAD, `Argon2id` KDF, AAD-bound key wrap, `Zeroize` keys & Ed25519 identity (`nexus-crypto`) | P2.3 | `validated` |
 | P7.2 | S1 | Zero-knowledge E2E encrypted sync, Ed25519 device auth/revocation, selective sync & binary conflict copies (`nexus-sync`) | P7.1 | `validated` |
-| P7.3 | S1 | Read-only storage analytics & approval-gated cleanup recommendations (`nexus-storage`) | P3.2 | `implemented` |
+| P7.3 | S1 | Read-only storage analytics & approval-gated cleanup recommendations (`nexus-storage`) | P3.2 | `validated` |
 
 ## Stage 8 — Automation and Advanced Features
 | Phase | Scope | Depends On | Status |

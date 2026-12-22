@@ -88,7 +88,7 @@ Status labels: `planned` · `in progress` · `blocked` · `implemented` · `test
 - [x] **P7.2/S1**: Zero-knowledge E2E encrypted sync protocol, selective sync, resumable chunks, Ed25519 device revocation & binary conflict copies (`nexus-sync`) (`validated` — commit `596250c`, **Phase P7.2 closed**)
 
 ## Stage 7 — P7.3
-- [x] **P7.3/S1**: Read-only storage summary, large/stale/missing queries & approval-gated `dry_run` cleanup recommendations (`nexus-storage`) (`implemented` — awaiting sign-off to close P7.3 & Stage 7)
+- [x] **P7.3/S1**: Read-only storage summary, large/stale/missing queries & approval-gated `dry_run` cleanup recommendations (`nexus-storage`) (`validated` — commit `15489e3`, **Phase P7.3 & Stage 7 closed**)
 
 ## Environment Prerequisites (Flagged from S1 Inspection)
 - [ ] **ENV-01** (`blocked` for P0.2+): `I:` drive has **15.9 GB free** — decide alternate path or free space for Rust target cache, AI models, and 10 GB/100 GB benchmark fixtures (`C:` has 61.6 GB free).
