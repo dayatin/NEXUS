@@ -91,7 +91,7 @@ Status labels: `planned` · `in progress` · `blocked` · `implemented` · `test
 - [x] **P7.3/S1**: Read-only storage summary, large/stale/missing queries & approval-gated `dry_run` cleanup recommendations (`nexus-storage`) (`validated` — commit `15489e3`, **Phase P7.3 & Stage 7 closed**)
 
 ## Stage 8 — P8.1
-- [x] **P8.1/S1**: Safe workflow engine with typed allowlisted actions, default `dry_run`, approval gates, `EC-16` untrusted-content firewall & SQLite `audit_log` (`nexus-workflows`) (`implemented` — awaiting sign-off to close P8.1)
+- [x] **P8.1/S1**: Safe workflow engine with typed allowlisted actions, default `dry_run`, approval gates, `EC-16` untrusted-content firewall & SQLite `audit_log` (`nexus-workflows`) (`validated` — commit `d32d775`, **Phase P8.1 closed**)
 
 ## Environment Prerequisites (Flagged from S1 Inspection)
 - [ ] **ENV-01** (`blocked` for P0.2+): `I:` drive has **15.9 GB free** — decide alternate path or free space for Rust target cache, AI models, and 10 GB/100 GB benchmark fixtures (`C:` has 61.6 GB free).

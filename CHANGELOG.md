@@ -376,3 +376,6 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `crates/nexus-workflows/tests/workflows_integration.rs`: Verifies dry-run preview, approval pause, hard `EC-16` blocking even when `approval_granted = true`, sync-consent gate, condition filtering, and audit trail. Zero changes to `Cargo.toml` or `Cargo.lock`.
 #### Changed
 - Updated `crates/nexus-workflows/src/lib.rs`, `ROADMAP.md`, and `TODO.md` to record P8.1/S1 as `implemented` (awaiting sign-off to close P8.1).
+
+#### Validated
+- **P8.1 / S1** marked `validated` and **Phase P8.1** closed (commit `d32d775`, 20/20 crates + 18 integration suites green, zero warnings, zero `Cargo.lock` changes, 29 clean commits on `main`) with explicit user approval.
