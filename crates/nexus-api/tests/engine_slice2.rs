@@ -125,8 +125,52 @@ fn engine_slice2_search_tags_collections_duplicates_and_previews() {
         .expect("pdf id");
     let err = engine
         .extract_text_preview(pdf_id, 64 * 1024)
-        .expect_err("pdf unavailable honestly");
+        .expect_err("pdf text extraction unavailable honestly");
     assert_eq!(err.code, NexusErrorCode::ModelUnavailable);
+
+    // Unified preview_file handles PDF header, PNG header, and text honestly (`S4-P4.2-01`).
+    match engine
+        .preview_file(pdf_id, 64 * 1024)
+        .expect("pdf header preview")
+    {
+        nexus_api::FilePreviewDto::PdfHeader {
+            version,
+            is_page_count_exact,
+            ..
+        } => {
+            assert_eq!(version, "1.4");
+            assert!(!is_page_count_exact);
+        }
+        other => panic!("expected PdfHeader, got {other:?}"),
+    }
+
+    let mut png = vec![0u8; 24];
+    png[0..8].copy_from_slice(b"\x89PNG\r\n\x1a\n");
+    png[12..16].copy_from_slice(b"IHDR");
+    png[16..20].copy_from_slice(&128u32.to_be_bytes());
+    png[20..24].copy_from_slice(&64u32.to_be_bytes());
+    fs::write(root.join("icon.png"), &png).expect("write png");
+    engine.index_root("r1", true, None).expect("reindex png");
+    engine.sync_search_outbox(50).expect("sync png");
+    let png_id = engine
+        .exact_path_lookup("icon.png")
+        .expect("png")
+        .expect("id");
+    match engine.preview_file(png_id, 64 * 1024).expect("png preview") {
+        nexus_api::FilePreviewDto::ImageHeader {
+            format,
+            width,
+            height,
+            safe_for_decode,
+            ..
+        } => {
+            assert_eq!(
+                (format.as_str(), width, height, safe_for_decode),
+                ("png", 128, 64, true)
+            );
+        }
+        other => panic!("expected ImageHeader, got {other:?}"),
+    }
 
     let _ = fs::remove_dir_all(&base);
 }

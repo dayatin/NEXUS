@@ -218,6 +218,46 @@ pub struct PreviewChunkDto {
     pub untrusted: bool,
 }
 
+/// Serializable unified safe file preview dispatched honestly by MIME (`S4-P4.2-01`).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum FilePreviewDto {
+    /// Bounded UTF-8 text/Markdown/CSV/TSV preview (`untrusted = true`).
+    Text(TextPreviewDto),
+    /// Safe image header/dimension inspection (no pixel buffer decoded).
+    ImageHeader {
+        /// Canonical file ID.
+        file_id: u64,
+        /// Container format (`png`, `jpeg`, `gif`, `webp`, `bmp`).
+        format: String,
+        /// Width in pixels.
+        width: u32,
+        /// Height in pixels.
+        height: u32,
+        /// True when dimensions pass `EC-08` pixel-flood limits.
+        safe_for_decode: bool,
+        /// Optional safety warning.
+        warning: Option<String>,
+    },
+    /// Safe bounded PDF header preview (never executes JS; full render awaits `P4.3`).
+    PdfHeader {
+        /// Canonical file ID.
+        file_id: u64,
+        /// Detected PDF version string.
+        version: String,
+        /// True if `/Encrypt` dictionary token was detected.
+        encrypted_hint: bool,
+        /// Heuristic count of `/Type /Page` entries in scanned bytes.
+        estimated_pages: usize,
+        /// Always `false` until SPDX-clean PDF parser lands in `P4.3`.
+        is_page_count_exact: bool,
+        /// True when file exceeded header scan byte cap.
+        truncated: bool,
+        /// Honest capability note.
+        note: String,
+    },
+}
+
 /// Serializable text preview response for UTF-8 `txt`/`md`/`csv`/`tsv`.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct TextPreviewDto {
@@ -437,6 +477,64 @@ impl EngineSession {
             has_warnings: !doc.warnings.is_empty(),
             untrusted: doc.untrusted,
         })
+    }
+
+    /// Unified bounded preview dispatched safely by file format (`S4-P4.2-01`).
+    ///
+    /// Supports UTF-8 text/Markdown/CSV/TSV, pure-safe image header/dimension inspection
+    /// (`png`/`jpeg`/`gif`/`webp`/`bmp`), and bounded PDF header sanity metadata.
+    /// Honestly returns `ModelUnavailable` for audio/video/Office/archive formats pending `S4-P4.2-02`/`P4.3`.
+    pub fn preview_file(&self, file_id: u64, max_bytes: u64) -> NexusResult<FilePreviewDto> {
+        let file = self.store.get_file(FileId(file_id))?.ok_or_else(|| {
+            NexusError::new(
+                NexusErrorCode::NotFound,
+                format!("file not found: {file_id}"),
+                false,
+            )
+        })?;
+        let ext = file.ext.to_ascii_lowercase();
+        if matches!(ext.as_str(), "txt" | "md" | "markdown" | "csv" | "tsv") {
+            return Ok(FilePreviewDto::Text(
+                self.extract_text_preview(file_id, max_bytes)?,
+            ));
+        }
+        let root_path = self.canonical_root_path(&file.root_id.0)?;
+        let abs = nexus_filesystem::resolve_within_root(&root_path, &file.rel_path)?;
+        if matches!(
+            ext.as_str(),
+            "png" | "jpg" | "jpeg" | "gif" | "webp" | "bmp"
+        ) || file.mime.starts_with("image/")
+        {
+            let info =
+                nexus_media::inspect_image_file_header(&abs, &nexus_media::MediaLimits::default())?;
+            return Ok(FilePreviewDto::ImageHeader {
+                file_id,
+                format: info.format,
+                width: info.width,
+                height: info.height,
+                safe_for_decode: info.safe_for_decode,
+                warning: info.warning,
+            });
+        }
+        if ext == "pdf" || file.mime == "application/pdf" {
+            let info = nexus_documents::inspect_pdf_file_header(&abs)?;
+            return Ok(FilePreviewDto::PdfHeader {
+                file_id,
+                version: info.version,
+                encrypted_hint: info.encrypted_hint,
+                estimated_pages: info.estimated_pages,
+                is_page_count_exact: info.is_page_count_exact,
+                truncated: info.truncated,
+                note: info.note,
+            });
+        }
+        Err(NexusError::new(
+            NexusErrorCode::ModelUnavailable,
+            format!(
+                "preview backend for '.{ext}' is not yet available (scheduled S4-P4.2-02 / P4.3)"
+            ),
+            false,
+        ))
     }
 
     fn require_search(&self) -> NexusResult<&NexusSearchIndex> {

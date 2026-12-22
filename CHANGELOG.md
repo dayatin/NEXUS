@@ -913,3 +913,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Updated `ROADMAP.md`, `TODO.md`, `docs/PROJECT_STATUS.md`, and `docs/TEST_EVIDENCE.md`.
 #### Validated
 - **`S4-P4.1-02`** marked `VALIDATED` and **Phase `P4.1` (`2/2`) closed** with explicit user approval (`cargo fmt --check`, `clippy -D warnings`, `cargo test -p nexus-search` `7/7`, `--release` `search_bench`, `flutter analyze` 0, `flutter test` `25/25`, `flutter build web --release` exit `0`).
+
+### Recovery Roadmap v2 — Stage 4 / `S4-P4.2-01` (2026-12-22)
+#### Added
+- `crates/nexus-media/src/image_header.rs` & `tests/image_header_integration.rs`: Pure-safe (`unsafe_code = "forbid"`, zero new deps) `PNG`/`GIF`/`BMP`/`JPEG`/`WebP` header & dimension inspection enforced by `MediaLimits` (`EC-08` pixel-flood cap).
+- `crates/nexus-documents/src/pdf_header.rs`: Pure-safe bounded `%PDF-` header, `/Encrypt` hint, and heuristic `/Type /Page` count inspector (never executes JS; explicitly marks `is_page_count_exact = false`).
+- `crates/nexus-api/src/slice2.rs` & `lib.rs`: Added `FilePreviewDto` enum (`Text` / `ImageHeader` / `PdfHeader`) and unified `EngineSession::preview_file()`, honestly returning `ModelUnavailable` for audio/video/Office/archive formats pending `S4-P4.2-02`/`P4.3`.
+- Updated `ROADMAP.md`, `TODO.md`, `docs/PROJECT_STATUS.md`, and `docs/TEST_EVIDENCE.md`.
+#### Validated
+- **`S4-P4.2-01`** marked `VALIDATED` with explicit user approval (`cargo fmt --check`, `clippy -D warnings`, `cargo test -p nexus-media -p nexus-documents -p nexus-api` `17/17`).

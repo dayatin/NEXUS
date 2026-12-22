@@ -2,12 +2,16 @@
 
 pub mod algorithms;
 pub mod guards;
+pub mod image_header;
 pub mod providers;
 
 pub use algorithms::{
     compute_dhash_9x8, compute_waveform_peaks, detect_scene_boundaries, hamming_distance,
 };
 pub use guards::{MediaLimits, validate_duration_ms, validate_image_dimensions};
+pub use image_header::{
+    ImageHeaderInfo, MAX_IMAGE_HEADER_BYTES, inspect_image_file_header, parse_image_header,
+};
 pub use providers::{Transcriber, TranscriptSegment, UnavailableMediaBackend, VideoDecoder};
 
 /// Canonical module name matching `SYSTEM_ARCHITECTURE.md`.

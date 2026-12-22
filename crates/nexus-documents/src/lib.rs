@@ -2,12 +2,16 @@
 
 pub mod archive_guard;
 pub mod extractors;
+pub mod pdf_header;
 pub mod providers;
 
 pub use archive_guard::{ArchiveEntryMeta, ArchiveLimits, validate_archive_entries};
 pub use extractors::{
     DocumentWarning, ExtractedChunk, HeadingEntry, chunk_lines, compute_span_hash,
     extract_markdown_structure, inspect_delimited, looks_binary,
+};
+pub use pdf_header::{
+    MAX_PDF_HEADER_SCAN_BYTES, PdfHeaderInfo, inspect_pdf_file_header, parse_pdf_header,
 };
 pub use providers::{
     OcrEngine, OcrResult, OfficeExtractor, PdfExtractor, PdfTable, UnavailableBackend,

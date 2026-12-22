@@ -215,3 +215,22 @@ fn unavailable_backends_report_model_unavailable_honestly() {
         NexusErrorCode::ModelUnavailable
     );
 }
+
+#[test]
+fn pdf_header_inspector_parses_version_pages_encrypt_and_rejects_invalid() {
+    use nexus_documents::parse_pdf_header;
+
+    let sample = b"%PDF-1.7\n1 0 obj << /Type /Pages /Count 2 >> endobj\n\
+        2 0 obj << /Type /Page >> endobj\n\
+        3 0 obj << /Type\n/Page >> endobj\n\
+        4 0 obj << /Encrypt 5 0 R >> endobj\n";
+    let info = parse_pdf_header(sample, sample.len() as u64 + 500).expect("pdf header");
+    assert_eq!(info.version, "1.7");
+    assert!(info.encrypted_hint);
+    assert_eq!(info.estimated_pages, 2);
+    assert!(!info.is_page_count_exact);
+    assert!(info.truncated);
+
+    let err = parse_pdf_header(b"not a pdf", 9).expect_err("must reject invalid");
+    assert_eq!(err.code, NexusErrorCode::CorruptData);
+}
