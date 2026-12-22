@@ -41,3 +41,6 @@
 | `TEST-RS-FMT-S3P3102` | `S3-P3.1-02` | `cargo fmt --all -- --check` | Pass | `0` | — | 2026-12-22 | Clean formatting |
 | `TEST-RS-CLIPPY-S3P3102` | `S3-P3.1-02` | `cargo clippy -p nexus-filesystem --all-targets -- -D warnings` | Pass | `0` | `2.02s` | 2026-12-22 | Zero warnings |
 | `TEST-RS-TEST-S3P3102` | `S3-P3.1-02` | `cargo test -p nexus-filesystem` | **`10/10` passed** | `0` | `3.09s` build + `0.02s` run | 2026-12-22 | Real junction/symlink escape, nested ancestor, NFC+NFD, ADS colon, exact `max_entries` truncation |
+| `TEST-RS-FMT-S3P3201` | `S3-P3.2-01` | `cargo fmt --all -- --check` | Pass | `0` | — | 2026-12-22 | Clean formatting |
+| `TEST-RS-CLIPPY-S3P3201` | `S3-P3.2-01` | `cargo clippy -p nexus-indexer --all-targets -- -D warnings` | Pass | `0` | `0.79s` | 2026-12-22 | After fixing `manual_ok_err` lint |
+| `TEST-RS-TEST-S3P3201` | `S3-P3.2-01` | `cargo test -p nexus-indexer` | **`5/5` passed** | `0` | `1.69s` build + `0.35s` run | 2026-12-22 | Live create/rename/delete + overflow/`notify::Error`/`Flag::Rescan` fault injection |

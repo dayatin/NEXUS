@@ -854,3 +854,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Updated `ROADMAP.md`, `TODO.md`, `docs/PROJECT_STATUS.md`, and `docs/TEST_EVIDENCE.md`.
 #### Validated
 - **`S3-P3.1-02`** marked `VALIDATED` and **Phase `P3.1` (`2/2`) closed** with explicit user approval (`cargo fmt --check`, `clippy -D warnings`, `cargo test -p nexus-filesystem` `10/10`).
+
+### Recovery Roadmap v2 — Stage 3 / `S3-P3.2-01` (2026-12-22)
+#### Fixed (`BUG-010`)
+- `crates/nexus-indexer/src/watcher.rs` & `lib.rs`:
+  - Stopped silently swallowing `notify::Error` events; added atomic `WatchHealth` (`overflowed`, `error_count`, `last_error`) and `WatchBatch` (`needs_full_rescan()`).
+  - Propagated `event.need_rescan()` and `TrySendError::Full` queue overflows so callers always trigger a full incremental reconciliation even when `paths` is empty.
+  - Added `wait_for_batch()`, `reconcile_batch()`, `drain_health()`, and pure `process_notify_result()` while preserving compatibility of `wait_for_changes()` and `reconcile_next_change()`.
+#### Added / Verified
+- `crates/nexus-indexer/tests/watcher_integration.rs`: Expanded to test real live `notify` create → rename → delete reconciliation plus deterministic overflow, `notify::Error`, and `Flag::Rescan` fault-injection tests.
+- Updated `ROADMAP.md`, `TODO.md`, `docs/PROJECT_STATUS.md`, and `docs/TEST_EVIDENCE.md`.
+#### Validated
+- **`S3-P3.2-01`** marked `VALIDATED` with explicit user approval (`cargo fmt --check`, `clippy -D warnings`, `cargo test -p nexus-indexer` `5/5`).

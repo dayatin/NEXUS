@@ -62,8 +62,8 @@ Master recovery & production roadmap (**Stages 0–11**) plus preserved historic
 |---|---|---|---|---|---|
 | P3.1 | `S3-P3.1-01` | Platform volume/drive detection, root registration & OS permission flows | Stage 2 | Filesystem + Platform | `VALIDATED` *(user approved; safe `std` `volumes.rs` + `nexus-api` helpers; `14/14` tests green)* |
 | P3.1 | `S3-P3.1-02` | Recursive scanning, removable drives, symlink/loop & inaccessible-path safety | `S3-P3.1-01` | Filesystem | `VALIDATED` *(Phase `P3.1` closed with user approval; hardened junction/symlink ancestor escape, ADS colon, file-root, `max_entries`; `10/10` fs tests green)* |
-| P3.2 | `S3-P3.2-01` | Stable file identity, incremental indexing & live OS watcher reconciliation (`notify`) | `S3-P3.1-02` | Filesystem + Search | `IN_PROGRESS` *(approved)* |
-| P3.2 | `S3-P3.2-02` | Rename/move/delete/external-change handling & interrupted-scan recovery | `S3-P3.2-01` | Filesystem | `NOT_STARTED` |
+| P3.2 | `S3-P3.2-01` | Stable file identity, incremental indexing & live OS watcher reconciliation (`notify`) | `S3-P3.1-02` | Filesystem + Search | `VALIDATED` *(user approved; `BUG-010` fixed: `WatchHealth`, `WatchBatch`, overflow/rescan/`notify::Error`; `5/5` indexer tests green)* |
+| P3.2 | `S3-P3.2-02` | Rename/move/delete/external-change handling & interrupted-scan recovery | `S3-P3.2-01` | Filesystem | `IN_PROGRESS` *(approved)* |
 | P3.3 | `S3-P3.3-01` | Real directory navigation, listings, sorting, filtering, pagination & metadata inspector | `S3-P3.2-02` | Flutter UI + Filesystem | `NOT_STARTED` |
 | P3.3 | `S3-P3.3-02` | Safe operations, multi-select, undo & virtualized large-directory UI | `S3-P3.3-01` | Flutter UI + Filesystem | `NOT_STARTED` |
 

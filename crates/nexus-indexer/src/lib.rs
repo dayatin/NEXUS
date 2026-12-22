@@ -2,7 +2,9 @@
 
 pub mod watcher;
 
-pub use watcher::{DEFAULT_WATCH_QUEUE_CAP, RootWatcher};
+pub use watcher::{
+    DEFAULT_WATCH_QUEUE_CAP, RootWatcher, WatchBatch, WatchHealth, process_notify_result,
+};
 
 use nexus_domain::Availability;
 use nexus_events::{DomainEvent, EventBus};
