@@ -23,6 +23,7 @@ jobs:
 
       - uses: dtolnay/rust-toolchain@stable
         with:
+          toolchain: "1.99.1"
           components: rustfmt, clippy
           targets: wasm32-unknown-unknown
 
@@ -76,7 +77,7 @@ jobs:
       - name: Verify no forbidden artifacts or secrets tracked
         shell: bash
         run: |
-          if git ls-files | grep -E '(^|/)(target|\.dart_tool|build)/|\.(dll|so|dylib|exe|sqlite|sqlite-wal|sqlite-shm|nxv|gguf|onnx|env|key|pem|p12|jks|keystore)$'; then
+          if git ls-files | grep -E '(^|/)(target|\.dart_tool|build|node_modules)/|\.(dll|so|dylib|exe|pdb|apk|aab|ipa|zip|tar|gz|7z|db|sqlite|sqlite3|sqlite-wal|sqlite-shm|nxv|nxrs|gguf|onnx|bin|safetensors|pt|env|key|pem|pfx|p12|jks|keystore)$'; then
             echo "::error::Forbidden build artifact, DB, model, or key file tracked in Git."
             exit 1
           fi

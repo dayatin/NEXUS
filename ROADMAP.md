@@ -42,8 +42,8 @@ Master recovery & production roadmap (**Stages 0–11**) plus preserved historic
 | P1.1 | `S1-P1.1-02` | Dependency fixes, architecture stabilization, dev commands & Rust/Flutter baseline | `S1-P1.1-01` | Rust Core + Flutter UI | `VALIDATED` *(Phase `P1.1` closed)* |
 | P1.2 | `S1-P1.2-01` | Global contract, specialist agent charters (12), rules & engineering standards | `S0-P0.1-04` | Principal Architect | `VALIDATED` *(user approved)* |
 | P1.2 | `S1-P1.2-02` | Skills, workflows, progress-tracking templates & approval gates | `S1-P1.2-01` | Principal Architect | `VALIDATED` *(Phase `P1.2` closed)* |
-| P1.3 | `S1-P1.3-01` | GitHub branch/security policies & live CI + security/dependency audits (`gh` / UI) | `S1-P1.1-02` | DevOps + Security | `READY` *(blocked on `P1.2` close approval)* |
-| P1.3 | `S1-P1.3-02` | Selective/all-platform build matrix, flat artifacts, checksums, manifests, SBOM & release gates (verify `6073bae` live) | `S1-P1.3-01` | DevOps | `NOT_STARTED` |
+| P1.3 | `S1-P1.3-01` | GitHub branch/security policies & live CI + security/dependency audits (`gh` / UI) | `S1-P1.1-02` | DevOps + Security | `VALIDATED` *(user approved; live GH settings pending `gh`)* |
+| P1.3 | `S1-P1.3-02` | Selective/all-platform build matrix, flat artifacts, checksums, manifests, SBOM & release gates (verify `6073bae` live) | `S1-P1.3-01` | DevOps | `IMPLEMENTED` *(pushed to `origin/main`; live Actions check awaiting user/UI)* |
 
 ### STAGE 2 — Rust–Flutter Integration
 | Phase | Subphase | Scope / Deliverable | Depends On | Owner | Status |

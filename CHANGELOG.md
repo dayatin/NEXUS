@@ -691,3 +691,19 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Updated `ROADMAP.md`, `TODO.md`, and `docs/PROJECT_STATUS.md` (`S1-P1.2-02` `IMPLEMENTED`, awaiting approval to close `P1.2`; `S1-P1.3-01` `READY`).
 #### Validated
 - **`S1-P1.2-02`** marked `VALIDATED` and **Phase `P1.2` (`2/2`) closed** with explicit user approval.
+
+### Recovery Roadmap v2 — Stage 1 / `S1-P1.3-01` (2026-12-22)
+#### Changed
+- Pinned Rust toolchain `"1.99.1"` in `ci.yml`, `security-audit.yml`, `performance.yml`, and `build-matrix.yml` (`DEBT-013`).
+- `security-audit.yml`: Added `actions/cache@v4` caching for `cargo-deny` and `cargo-audit` binaries (`DEBT-013`).
+- `ci.yml`: Widened governance artifact grep to cover `.pdb`, `.apk`, `.aab`, `.ipa`, `.zip`, `.tar`, `.gz`, `.7z`, `.db`, `.sqlite3`, `.nxrs`, `.bin`, `.safetensors`, `.pt`, `.pfx`, and `node_modules/`.
+- `release.yml`: Added `concurrency` guard (`cancel-in-progress: false`) and stopped double-zipping single-file `*-setup` Windows installer `.exe` artifacts (`DEBT-014`).
+- Honestly left open: `SEC-003` (40-char Action SHA pinning — no fabricated SHAs), live branch-protection/alerts verification (`gh` CLI `ENV-04` missing), and `release.yml` signing/CI-gate secrets.
+- Updated `ROADMAP.md`, `TODO.md`, and `docs/PROJECT_STATUS.md`.
+#### Validated
+- **`S1-P1.3-01`** marked `VALIDATED` with explicit user approval.
+
+### Recovery Roadmap v2 — Stage 1 / `S1-P1.3-02` (2026-12-22)
+#### Changed
+- Committed `S1-P1.3-01` workflow hardening and pushed Stage 0 + Stage 1 commits cleanly to `origin/main` (`https://github.com/dayatin/NEXUS.git`).
+- Marked `S1-P1.3-02` `IMPLEMENTED` *(live GitHub Actions run status & Windows `release` matrix re-run cannot be polled locally without `gh` CLI; awaiting user confirmation to close Stage 1 and begin Stage 2 `S2-P2.1-01`)*.

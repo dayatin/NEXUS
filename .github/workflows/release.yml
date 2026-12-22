@@ -11,6 +11,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: release-${{ inputs.tag }}
+  cancel-in-progress: false
+
 jobs:
   build_all:
     uses: ./.github/workflows/build-matrix.yml
@@ -40,19 +44,27 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ inputs.tag }}
         run: |
-          mkdir -p release-zips
+          mkdir -p release-assets
           for d in release-artifacts/nexus-*; do
             [ -d "$d" ] || continue
             name=$(basename "$d")
-            (cd "$d" && zip -r "../../release-zips/${name}.zip" .)
+            case "$name" in
+              *-setup)
+                # Copy single-file Windows installer exe directly without double-zipping.
+                cp "$d"/* release-assets/
+                ;;
+              *)
+                (cd "$d" && zip -r "../../release-assets/${name}.zip" .)
+                ;;
+            esac
           done
-          (cd release-zips && sha256sum *.zip > RELEASE_SHA256SUMS.txt)
+          (cd release-assets && sha256sum * > RELEASE_SHA256SUMS.txt)
           cat > release-notes.md <<EOF
           Draft release \`${TAG}\` generated from commit \`${GITHUB_SHA}\`.
 
           > **Signing Notice**: Assets built without configured signing secrets are **unsigned CI outputs** and are **NOT normally installable** on macOS (Gatekeeper), iOS (requires Apple Developer signing), or without warnings on Windows (SmartScreen) / Android. Verify \`RELEASE_SHA256SUMS.txt\` and per-platform \`sbom.cdx.json\` before publishing.
           EOF
-          gh release create "$TAG" release-zips/* \
+          gh release create "$TAG" release-assets/* \
             --draft \
             --title "NEXUS ${TAG} (Draft)" \
             --notes-file release-notes.md

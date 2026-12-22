@@ -16,6 +16,8 @@ jobs:
       - uses: actions/checkout@v4
 
       - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: "1.99.1"
 
       - name: Run 10k release smoke benchmark
         working-directory: prototypes/p02_search_bench
