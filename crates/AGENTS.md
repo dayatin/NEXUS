@@ -1,6 +1,6 @@
 # NEXUS — Rust Workspace Rules (`crates/`)
 
-Applies to all 20 crates under `crates/nexus-*`.
+Applies to all 20 core crates under `crates/nexus-*` plus the isolated bridge leaf shim `crates/nexus-frb-glue/` (`21` workspace crates total).
 
 - Enforce workspace lints: `unsafe_code = "forbid"`, `missing_docs = "warn"`, `clippy::all` (`-D warnings` in CI).
 - Preserve the strict acyclic DAG (`SYSTEM_ARCHITECTURE.md`). Never add reverse or circular crate dependencies.

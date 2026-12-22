@@ -674,3 +674,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Updated `ROADMAP.md`, `TODO.md`, and `docs/PROJECT_STATUS.md` (`S1-P1.1-02` `IMPLEMENTED`, awaiting approval to close `P1.1`).
 #### Validated
 - **`S1-P1.1-02`** marked `VALIDATED` and **Phase `P1.1` (`2/2`) closed** with explicit user approval.
+
+### Recovery Roadmap v2 — Stage 1 / `S1-P1.2-01` (2026-12-22)
+#### Changed
+- `AGENTS.md`: Updated status enum to Master Roadmap v2 uppercase values, noted `nexus-frb-glue` leaf shim (`21` crates), and listed the 6 permanent master registers.
+- `crates/AGENTS.md`: Updated workspace crate wording (`20` core crates + `nexus-frb-glue`).
+- `docs/engineering/AGENTS_REGISTRY.md`: Assigned `crates/nexus-frb-glue/` and the 6 master registers to Principal Architect (`DEBT-011` partially resolved; skill updates follow in `S1-P1.2-02`).
+- Updated `ROADMAP.md`, `TODO.md`, and `docs/PROJECT_STATUS.md` (`S1-P1.2-01` `IMPLEMENTED`, awaiting approval; `S1-P1.2-02` `READY`).
+#### Validated
+- **`S1-P1.2-01`** marked `VALIDATED` with explicit user approval.
