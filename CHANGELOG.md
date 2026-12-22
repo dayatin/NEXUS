@@ -342,3 +342,6 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `crates/nexus-crypto/tests/crypto_integration.rs`: 3 integration tests verifying AEAD, unique nonces, AAD/tamper/wrong-key rejection, Argon2id determinism, cross-root key-transplant rejection, Ed25519 sign/verify, redacted `Debug`, and SHA-256 vector.
 #### Changed
 - Updated `crates/nexus-crypto/src/lib.rs`, `Cargo.lock`, `ROADMAP.md`, and `TODO.md` to record P7.1/S1 as `implemented` (awaiting sign-off to close P7.1).
+
+#### Validated
+- **P7.1 / S1** marked `validated` and **Phase P7.1** closed (commit `693f80a`, 20/20 crates + 15 integration suites green, zero warnings, 27/27 permissive SPDX verified, 26 clean commits on `main`) with explicit user approval.
