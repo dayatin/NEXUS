@@ -1366,3 +1366,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `flutter analyze` (`No issues found!`, `7.7s`), `flutter test` (`43/43` passed), `flutter build windows --release` (`136.5s`).
 - Live `nexus_app.exe` launch verified: `ALIVE=True LOADED_GLUE=nexus_frb_glue.dll DB_EXISTS=True`.
 - Rebuilt local unsigned Inno Setup installer: `C:\nexus-bench\out\nexus-windows-x64-0.1.0-local-setup.exe` (`12.83 MB`, SHA-256 `063320A9036876766C60FB67A8AAB4EFCE571C9762BDB7965614061440A025FE`).
+
+
+### Pre-GA Hardening Wave — `GA-07` (Indexed File Pickers, Auto KG Ingest & Office Fidelity Labels) (2026-12-22)
+#### Added / Fixed
+- `apps/nexus_app/lib/shared/widgets/indexed_file_picker.dart`: Shared dropdown picker populated from `searchFilesPage` (zero raw `File ID` typing), wired into **Knowledge Graph**, **Editors** (filtered to editable text/MD/CSV/TSV), and **Workflows**.
+- `crates/nexus-frb-glue/src/api.rs`: Auto-ingested factual folder/format/tag metadata into the SQLite Knowledge Graph inside `index_root_json` (bounded at 500 files per index call).
+- `crates/nexus-editor/src/formats.rs`: Promoted `docx`, `odt`, and `xlsx` to `EditingTier::StructuredEdit` with accurate `flate2` XML-patch notes (`pdf` remains `ReadOnly`), updated `document_editors_integration.rs` & `stored_office_integration.rs`, and rendered `structured_edit` chips as `(xml patch)` in `NexusEditorsView`.
+- Updated `apps/nexus_app/test/connected_views_test.dart` (scroll right-hand fidelity list after picker layout change).
+#### Verification
+- `cargo fmt --all -- --check` (`0`), `cargo clippy -p nexus-editor -p nexus-frb-glue --all-targets -- -D warnings` (`0`), `cargo test -p nexus-editor` (`20/20`), `cargo +stable-x86_64-pc-windows-msvc rustc --release -p nexus-frb-glue --lib --crate-type cdylib` + `cargo test --release -p nexus-frb-glue` (`2/2`).
+- `flutter analyze` (`0` issues), `flutter test` (`43/43` passed), `flutter build windows --release` (`32.5s`), local Inno Setup installer rebuilt (`ISCC_EXIT=0`, SHA-256 `A780DD3407548C1D3B7E5560EFB81D76AC38237E0F4101541E34EC43EF920CC1`).

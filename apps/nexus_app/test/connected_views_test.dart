@@ -1350,6 +1350,11 @@ void main() {
     );
     expect(find.text('Crash Recovery Drafts'), findsOneWidget);
     expect(find.text('Format Fidelity & Limitations'), findsOneWidget);
+    await tester.drag(
+      find.text('Format Fidelity & Limitations'),
+      const Offset(0, -160),
+    );
+    await tester.pumpAndSettle();
     expect(find.textContaining('AGPL MuPDF banned'), findsOneWidget);
 
     await tester.tap(find.text('Discard').last);

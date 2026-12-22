@@ -4,6 +4,7 @@ import '../../core/contracts/nexus_contracts.dart';
 import '../../core/contracts/nexus_repository.dart';
 import '../../core/contracts/nexus_service_dtos.dart';
 import '../../core/theme/nexus_theme.dart';
+import '../../shared/widgets/indexed_file_picker.dart';
 import '../../shared/widgets/nexus_empty_state.dart';
 import '../../shared/widgets/nexus_status_pill.dart';
 
@@ -2755,6 +2756,14 @@ class _NexusKnowledgeGraphViewState extends State<NexusKnowledgeGraphView> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              IndexedFilePicker(
+                repository: widget.repository,
+                label: 'Pick indexed file to explore',
+                onSelected: (hit) {
+                  setState(() => _fileIdController.text = '${hit.fileId}');
+                  _explore();
+                },
+              ),
               Row(
                 children: [
                   Expanded(
@@ -3310,6 +3319,18 @@ class _NexusEditorsViewState extends State<NexusEditorsView> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              IndexedFilePicker(
+                repository: widget.repository,
+                label: 'Pick editable text/Markdown/CSV/TSV file',
+                filterExtensions: const {'txt', 'md', 'markdown', 'csv', 'tsv'},
+                onSelected: (hit) {
+                  setState(() {
+                    _rootIdController.text = hit.rootId;
+                    _fileIdController.text = '${hit.fileId}';
+                  });
+                  _open();
+                },
+              ),
               Wrap(
                 spacing: 8,
                 runSpacing: 8,
@@ -3404,15 +3425,22 @@ class _NexusEditorsViewState extends State<NexusEditorsView> {
                   children: [
                     for (final f in _formats)
                       NexusStatusPill(
-                        icon: f.currentTier == 'full_round_trip'
-                            ? Icons.edit_outlined
-                            : Icons.lock_outline,
-                        label: f.currentTier == 'full_round_trip'
-                            ? '${f.formatId} (edit)'
-                            : '${f.formatId} (read-only)',
-                        color: f.currentTier == 'full_round_trip'
-                            ? scheme.primary
-                            : scheme.onSurfaceVariant,
+                        icon: switch (f.currentTier) {
+                          'full_round_trip' => Icons.edit_outlined,
+                          'structured_edit' => Icons.code_outlined,
+                          _ => Icons.lock_outline,
+                        },
+                        label: switch (f.currentTier) {
+                          'full_round_trip' => '${f.formatId} (edit)',
+                          'structured_edit' => '${f.formatId} (xml patch)',
+                          _ => '${f.formatId} (read-only)',
+                        },
+                        color: switch (f.currentTier) {
+                          'full_round_trip' ||
+                          'structured_edit' =>
+                            scheme.primary,
+                          _ => scheme.onSurfaceVariant,
+                        },
                       ),
                   ],
                 ),

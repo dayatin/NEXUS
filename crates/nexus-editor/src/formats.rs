@@ -69,21 +69,21 @@ pub fn format_support_registry() -> &'static [FormatSupportInfo] {
         },
         FormatSupportInfo {
             format_id: "docx",
-            current_tier: EditingTier::ReadOnly,
+            current_tier: EditingTier::StructuredEdit,
             target_tier: EditingTier::StructuredEdit,
-            note: "OOXML editing adapter pending; VBA macros never executed.",
+            note: "Stored & DEFLATE OOXML XML text patching active (flate2); VBA macros refused & layout untouched.",
         },
         FormatSupportInfo {
             format_id: "odt",
-            current_tier: EditingTier::ReadOnly,
+            current_tier: EditingTier::StructuredEdit,
             target_tier: EditingTier::StructuredEdit,
-            note: "ODF XML editing adapter pending; external link auto-fetch disabled.",
+            note: "Stored & DEFLATE ODF content.xml text patching active (flate2); external link auto-fetch disabled.",
         },
         FormatSupportInfo {
             format_id: "xlsx",
-            current_tier: EditingTier::ReadOnly,
+            current_tier: EditingTier::StructuredEdit,
             target_tier: EditingTier::StructuredEdit,
-            note: "OOXML spreadsheet adapter pending; formulas/DDE/macros never executed.",
+            note: "Stored & DEFLATE OOXML sharedStrings/sheet1 text patching active (flate2); formulas/DDE/macros never executed.",
         },
     ]
 }

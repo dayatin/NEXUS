@@ -149,7 +149,8 @@ pub fn remove_root(root_id: String) -> Result<bool, String> {
     with_engine(|e| e.remove_root(&root_id).map_err(err_json))
 }
 
-/// Incrementally index a registered storage root and flush pending `search_outbox` entries to Tantivy.
+/// Incrementally index a registered storage root, flush `search_outbox` to Tantivy,
+/// and ingest factual file metadata into the SQLite Knowledge Graph (bounded).
 pub fn index_root_json(
     root_id: String,
     compute_hashes: bool,
@@ -165,6 +166,23 @@ pub fn index_root_json(
             let sync = e.sync_search_outbox(500).map_err(err_json)?;
             if sync.processed == 0 {
                 break;
+            }
+        }
+        // Auto-ingest factual folder/format/tag metadata into the Knowledge Graph (bounded at 500).
+        if let Ok(files) = e.browse_files(&BrowseRequest {
+            root_id: Some(root_id.clone()),
+            ext: None,
+            tag: None,
+            name_contains: None,
+            min_size_bytes: None,
+            sort: Default::default(),
+            page: PageRequest {
+                limit: 500,
+                offset: 0,
+            },
+        }) {
+            for f in files {
+                let _ = e.kg_ingest_file(f.id.0);
             }
         }
         to_json_res(&summary)

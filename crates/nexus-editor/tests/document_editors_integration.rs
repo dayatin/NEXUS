@@ -103,7 +103,7 @@ fn csv_tsv_round_trip_leading_zeros_formula_guard_and_session_integration() {
 fn format_registry_honesty_and_unavailable_binary_editors() {
     let reg = format_support_registry();
     assert!(!reg.is_empty());
-    // Post-P6.4: only UTF-8 txt/md/csv/tsv hold verified FullRoundTrip; binary formats stay ReadOnly.
+    // Post-GA-05: UTF-8 txt/md/csv/tsv hold FullRoundTrip; Office XML holds StructuredEdit; PDF stays ReadOnly.
     for id in ["txt", "md", "csv", "tsv"] {
         let info = reg
             .iter()
@@ -111,13 +111,18 @@ fn format_registry_honesty_and_unavailable_binary_editors() {
             .expect("format present");
         assert_eq!(info.current_tier, EditingTier::FullRoundTrip);
     }
-    for id in ["pdf", "docx", "odt", "xlsx"] {
+    for id in ["docx", "odt", "xlsx"] {
         let info = reg
             .iter()
             .find(|f| f.format_id == id)
             .expect("format present");
-        assert_eq!(info.current_tier, EditingTier::ReadOnly);
+        assert_eq!(info.current_tier, EditingTier::StructuredEdit);
     }
+    let pdf_info = reg
+        .iter()
+        .find(|f| f.format_id == "pdf")
+        .expect("pdf present");
+    assert_eq!(pdf_info.current_tier, EditingTier::ReadOnly);
 
     let pdf_ed = UnavailableFormatEditor::new("pdf", "no PDF engine linked");
     assert_eq!(pdf_ed.current_tier(), EditingTier::ReadOnly);

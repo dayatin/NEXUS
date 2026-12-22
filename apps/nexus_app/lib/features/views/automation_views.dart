@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../core/contracts/nexus_repository.dart';
 import '../../core/contracts/nexus_service_dtos.dart';
 import '../../core/theme/nexus_theme.dart';
+import '../../shared/widgets/indexed_file_picker.dart';
 import '../../shared/widgets/nexus_empty_state.dart';
 import '../../shared/widgets/nexus_status_pill.dart';
 import 'connected_views.dart';
@@ -170,6 +171,18 @@ class _NexusWorkflowsViewState extends State<NexusWorkflowsView> {
           style: Theme.of(context).textTheme.titleMedium,
         ),
         const SizedBox(height: NexusTokens.spaceSm),
+        IndexedFilePicker(
+          repository: widget.repository,
+          label: 'Pick indexed file to preview rule',
+          onSelected: (hit) {
+            setState(() {
+              _fileIdController.text = '${hit.fileId}';
+              if (_extController.text.trim().isEmpty && hit.ext.isNotEmpty) {
+                _extController.text = hit.ext;
+              }
+            });
+          },
+        ),
         Wrap(
           spacing: 8,
           runSpacing: 8,

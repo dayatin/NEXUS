@@ -246,16 +246,21 @@ fn stored_office_security_blocks_macros_xxe_zipslip_deflate_and_keeps_registry_h
             .contains("Verified DEFLATE <OK> & Safe")
     );
 
-    // 5. PDF stays honestly ReadOnly
+    // 5. PDF stays honestly ReadOnly; Office XML reports StructuredEdit post-GA-05
     let pdf_err = UnavailableFormatEditor::new("pdf", "AGPL MuPDF banned")
         .apply_patch(b"%PDF-1.4", "{}", &cancel)
         .expect_err("pdf unavailable");
     assert_eq!(pdf_err.code, NexusErrorCode::ModelUnavailable);
-    for fmt in ["pdf", "docx", "odt", "xlsx"] {
+    let pdf_info = format_support_registry()
+        .iter()
+        .find(|f| f.format_id == "pdf")
+        .expect("registered");
+    assert_eq!(pdf_info.current_tier, EditingTier::ReadOnly);
+    for fmt in ["docx", "odt", "xlsx"] {
         let info = format_support_registry()
             .iter()
             .find(|f| f.format_id == fmt)
             .expect("registered");
-        assert_eq!(info.current_tier, EditingTier::ReadOnly);
+        assert_eq!(info.current_tier, EditingTier::StructuredEdit);
     }
 }
