@@ -1303,3 +1303,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `docs/adr/ADR-006-SQLITE-AT-REST-ENCRYPTION.md`: Documented phased encryption strategy (`Option A` implemented now; `Option B` live SQLite page encryption / `DEBT-017` remains honestly open).
 #### Verification
 - `cargo fmt --all -- --check` (`0`), `cargo clippy -p nexus-crypto --all-targets -- -D warnings` (`0`), `cargo test -p nexus-crypto` (`8/8` passed across `4` harnesses).
+
+
+### Pre-GA Hardening Wave — `GA-04` (`EngineSession` Encrypted Snapshot Export & Verify) (2026-12-22)
+#### Added
+- `crates/nexus-api/src/slice3.rs`: Added `export_encrypted_metadata_snapshot` (exports `roots`, `collections`, `consent_grants`, and recent `audit_log` into an `NXBK` v1 encrypted snapshot using `atomic_write_if_unchanged`, refuses overwrite, never logs passphrases) and `verify_encrypted_metadata_snapshot` (size-bounded read, AEAD auth + JSON format check, read-only against live DB).
+- `crates/nexus-api/tests/encrypted_snapshot_api.rs`: Verified round-trip, zero passphrase leakage in ciphertext/audit log, overwrite refusal (`Conflict`), and wrong-passphrase denial (`PermissionDenied`).
+- Updated `docs/TEST_EVIDENCE.md` (`TEST-RS-SNAP-GA04`). Live SQLite page encryption (`DEBT-017`) remains honestly open per `ADR-006`.
+#### Verification
+- `cargo fmt --all -- --check` (`0`), `cargo clippy -p nexus-api --all-targets -- -D warnings` (`0`), `cargo test -p nexus-api --test encrypted_snapshot_api` (`1/1` passed, `0.66s`).

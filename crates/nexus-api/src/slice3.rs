@@ -1518,4 +1518,113 @@ impl EngineSession {
             })
             .collect())
     }
+
+    /// Export canonical metadata (`roots`, `collections`, `consent_grants`, recent `audit_log`)
+    /// into an `NXBK` v1 `Argon2id` + `XChaCha20-Poly1305` encrypted snapshot (`GA-04`).
+    ///
+    /// Refuses to overwrite an existing `dest_path`, writes atomically via a sibling temp file,
+    /// and never logs or persists `passphrase`. Does not claim live DB page encryption (`DEBT-017`).
+    pub fn export_encrypted_metadata_snapshot(
+        &mut self,
+        dest_path: &Path,
+        passphrase: &[u8],
+        kdf_params: nexus_crypto::Argon2Params,
+    ) -> NexusResult<usize> {
+        if dest_path.exists() {
+            return Err(NexusError::new(
+                NexusErrorCode::Conflict,
+                "snapshot destination already exists; refusing to overwrite",
+                false,
+            ));
+        }
+        let payload = serde_json::json!({
+            "format": "nexus_metadata_snapshot",
+            "version": 1,
+            "schema_version": self.schema_version()?,
+            "roots": self.list_roots()?,
+            "collections": self.list_collections()?,
+            "consent_grants": self.list_consent_grants()?,
+            "audit_log": self.list_audit_log(MAX_PAGE_LIMIT)?,
+        });
+        let raw = serde_json::to_vec(&payload).map_err(|e| {
+            NexusError::new(
+                NexusErrorCode::Internal,
+                format!("snapshot serialization failed: {e}"),
+                false,
+            )
+        })?;
+        let sealed = nexus_crypto::seal_snapshot(&raw, passphrase, kdf_params)?;
+        let parent = dest_path.parent().ok_or_else(|| {
+            NexusError::new(
+                NexusErrorCode::InvalidArgument,
+                "snapshot destination has no parent directory",
+                false,
+            )
+        })?;
+        let file_name = dest_path
+            .file_name()
+            .and_then(|n| n.to_str())
+            .ok_or_else(|| {
+                NexusError::new(
+                    NexusErrorCode::InvalidArgument,
+                    "snapshot destination has invalid filename",
+                    false,
+                )
+            })?;
+        nexus_filesystem::atomic_write_if_unchanged(parent, file_name, None, &sealed)?;
+        self.store.append_audit(
+            "user",
+            "export_encrypted_snapshot",
+            Some(file_name),
+            "ok",
+            Some(&format!("{{\"bytes\":{}}}", sealed.len())),
+            now_ms(),
+        )?;
+        Ok(sealed.len())
+    }
+
+    /// Authenticate, decrypt, and JSON-validate an `NXBK` v1 metadata snapshot without modifying the live DB.
+    pub fn verify_encrypted_metadata_snapshot(
+        &self,
+        snapshot_path: &Path,
+        passphrase: &[u8],
+    ) -> NexusResult<usize> {
+        let meta = std::fs::metadata(snapshot_path).map_err(|e| {
+            NexusError::new(
+                NexusErrorCode::NotFound,
+                format!("cannot stat snapshot: {e}"),
+                false,
+            )
+        })?;
+        if meta.len() > (nexus_crypto::MAX_SNAPSHOT_BYTES + 256) as u64 {
+            return Err(NexusError::new(
+                NexusErrorCode::ResourceLimit,
+                "snapshot file exceeds maximum allowed size",
+                false,
+            ));
+        }
+        let blob = std::fs::read(snapshot_path).map_err(|e| {
+            NexusError::new(
+                NexusErrorCode::NotFound,
+                format!("cannot read snapshot: {e}"),
+                false,
+            )
+        })?;
+        let plain = nexus_crypto::open_snapshot(&blob, passphrase)?;
+        let parsed: serde_json::Value = serde_json::from_slice(&plain).map_err(|e| {
+            NexusError::new(
+                NexusErrorCode::CorruptData,
+                format!("decrypted snapshot is not valid JSON: {e}"),
+                false,
+            )
+        })?;
+        if parsed.get("format").and_then(|v| v.as_str()) != Some("nexus_metadata_snapshot") {
+            return Err(NexusError::new(
+                NexusErrorCode::CorruptData,
+                "unexpected metadata snapshot format marker",
+                false,
+            ));
+        }
+        Ok(plain.len())
+    }
 }
