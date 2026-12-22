@@ -15,8 +15,8 @@
 | **3** | Filesystem and Storage | `VALIDATED` | `P3.1` **`2/2`** · `P3.2` **`2/2`** · `P3.3` **`2/2`** — **CLOSED** |
 | **4** | Search and Content Intelligence | `VALIDATED` | `P4.1` **`2/2`** · `P4.2` **`2/2`** · `P4.3` **`2/2`** — **CLOSED** |
 | **5** | Semantic Search and AI | `VALIDATED` | `P5.1` **`2/2`** · `P5.2` **`2/2`** · `P5.3` **`2/2`** — **CLOSED** *(live model evals pending `ENV-05`)* |
-| **6** | Editing | `IN_PROGRESS` | `P6.1` **`1/1`** · `P6.2` **`2/2`** · `P6.3` **`1/1`** · `S6-P6.4-01` `IN_PROGRESS` *(final Stage 6 subphase)* |
-| **7** | Organization and Automation | `NOT_STARTED` | DB/analytics/workflow engines real; no daemon/UI |
+| **6** | Editing | `VALIDATED` | `P6.1` **`1/1`** · `P6.2` **`2/2`** · `P6.3` **`1/1`** · `P6.4` **`1/1`** — **CLOSED** *(DEFLATE/PDF/video pending `ENV-05`)* |
+| **7** | Organization and Automation | `IN_PROGRESS` | `S7-P7.1-01` `IN_PROGRESS` *(collections/tags/duplicates/history UI + engine)* |
 | **8** | Security, Privacy and Sync | `NOT_STARTED` | Real RustCrypto; SQLite unencrypted (`DEBT-017`), `InMemoryRelay` only (`DEBT-020`) |
 | **9** | Cross-Platform and UX | `NOT_STARTED` | Windows Release local launch fixed (`6073bae`); `14/16` views static (`BUG-005`) |
 | **10** | Quality and Acceptance | `NOT_STARTED` | Baseline tests pass (`81/81` Rust, `13/13` Flutter); no E2E/fuzz/live evals/coverage |

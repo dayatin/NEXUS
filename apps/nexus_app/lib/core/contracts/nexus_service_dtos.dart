@@ -340,6 +340,69 @@ class FormatSupportDto {
       );
 }
 
+class FormatFidelityDto {
+  const FormatFidelityDto({
+    required this.formatId,
+    required this.currentTier,
+    required this.targetTier,
+    required this.note,
+  });
+
+  final String formatId;
+  final String currentTier;
+  final String targetTier;
+  final String note;
+
+  factory FormatFidelityDto.fromJson(Map<String, dynamic> json) =>
+      FormatFidelityDto(
+        formatId: json['format_id'] as String,
+        currentTier: json['current_tier'] as String,
+        targetTier: json['target_tier'] as String,
+        note: json['note'] as String,
+      );
+}
+
+class RecoveryDraftDto {
+  const RecoveryDraftDto({
+    required this.sessionId,
+    required this.relPath,
+    required this.byteLen,
+    required this.baseMtimeMs,
+  });
+
+  final String sessionId;
+  final String relPath;
+  final int byteLen;
+  final int baseMtimeMs;
+
+  factory RecoveryDraftDto.fromJson(Map<String, dynamic> json) =>
+      RecoveryDraftDto(
+        sessionId: json['session_id'] as String,
+        relPath: json['rel_path'] as String,
+        byteLen: json['byte_len'] as int,
+        baseMtimeMs: json['base_mtime_ms'] as int,
+      );
+}
+
+class RecoveryResultDto {
+  const RecoveryResultDto({
+    required this.session,
+    required this.externalChangedSinceOpen,
+  });
+
+  final EditSessionDto session;
+  final bool externalChangedSinceOpen;
+
+  factory RecoveryResultDto.fromJson(Map<String, dynamic> json) =>
+      RecoveryResultDto(
+        session: EditSessionDto.fromJson(
+          json['session'] as Map<String, dynamic>,
+        ),
+        externalChangedSinceOpen:
+            json['external_changed_since_open'] as bool? ?? false,
+      );
+}
+
 class EditSessionDto {
   const EditSessionDto({
     required this.sessionId,

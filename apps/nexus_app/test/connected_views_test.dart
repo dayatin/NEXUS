@@ -4,6 +4,7 @@ import 'package:nexus_app/core/contracts/nexus_contracts.dart';
 import 'package:nexus_app/core/contracts/nexus_repository.dart';
 import 'package:nexus_app/core/contracts/nexus_service_dtos.dart';
 import 'package:nexus_app/core/navigation/nexus_destinations.dart';
+import 'package:nexus_app/core/theme/nexus_theme.dart';
 import 'package:nexus_app/core/theme/theme_controller.dart';
 import 'package:nexus_app/features/views/connected_views.dart';
 import 'package:nexus_app/main.dart';
@@ -371,6 +372,62 @@ class _FakeLinkedRepository implements NexusEngineRepository {
     final existed = activeSession != null;
     activeSession = null;
     return existed;
+  }
+
+  List<FormatFidelityDto> fidelityReport = const [
+    FormatFidelityDto(
+      formatId: 'md',
+      currentTier: 'full_round_trip',
+      targetTier: 'full_round_trip',
+      note: 'UTF-8 BOM and line endings verified.',
+    ),
+    FormatFidelityDto(
+      formatId: 'pdf',
+      currentTier: 'read_only',
+      targetTier: 'annotate',
+      note: 'AGPL MuPDF banned; PDFium pending.',
+    ),
+  ];
+  List<RecoveryDraftDto> recoveryDrafts = const [];
+  final List<String> discardedDrafts = <String>[];
+
+  @override
+  Future<List<FormatFidelityDto>> getFormatFidelityReport() async =>
+      fidelityReport;
+
+  @override
+  Future<List<RecoveryDraftDto>> listRecoveryDrafts(String recoveryDir) async =>
+      recoveryDrafts;
+
+  @override
+  Future<RecoveryResultDto> recoverEditSession(
+    String rootId,
+    String recoveryDir,
+    String sessionId,
+  ) async =>
+      RecoveryResultDto(
+        session: EditSessionDto(
+          sessionId: sessionId,
+          relPath: 'notes.md',
+          state: 'recovered',
+          isDirty: true,
+          canUndo: false,
+          canRedo: false,
+          content: 'Recovered content',
+        ),
+        externalChangedSinceOpen: true,
+      );
+
+  @override
+  Future<bool> discardRecoveryDraft(
+    String recoveryDir,
+    String sessionId,
+  ) async {
+    discardedDrafts.add(sessionId);
+    recoveryDrafts = recoveryDrafts
+        .where((d) => d.sessionId != sessionId)
+        .toList(growable: false);
+    return true;
   }
 }
 
@@ -1082,5 +1139,106 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'Open'));
     await tester.pumpAndSettle();
     expect(find.textContaining('PDF editing is read-only'), findsOneWidget);
+  });
+
+  testWidgets(
+      'Editors split pane shows fidelity notes, recovers/discards drafts, and accepts Browse handoff',
+      (tester) async {
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    const root = RootDto(
+      id: 'r1',
+      label: 'Docs',
+      canonicalUri: 'C:/Docs',
+      availability: Availability.online,
+      syncEnabled: false,
+      createdAtMs: 1000,
+    );
+    final repo = _FakeLinkedRepository(
+      roots: const [root],
+      pagesByKey: const {
+        'r1||0': DirPageDto(
+          entries: [
+            DirEntryDto(
+              relPath: 'notes.md',
+              name: 'notes.md',
+              isDir: false,
+              sizeBytes: 120,
+              mtimeMs: 2000,
+            ),
+          ],
+          total: 1,
+          skipped: 0,
+        ),
+      },
+    )..recoveryDrafts = const [
+        RecoveryDraftDto(
+          sessionId: 'draft-1',
+          relPath: 'notes.md',
+          byteLen: 42,
+          baseMtimeMs: 1000,
+        ),
+        RecoveryDraftDto(
+          sessionId: 'draft-2',
+          relPath: 'old.txt',
+          byteLen: 12,
+          baseMtimeMs: 1000,
+        ),
+      ];
+
+    await tester.pumpWidget(
+      NexusApp(
+        repository: repo,
+        themeController: ThemeController(ThemeMode.dark),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Browse -> Open in Editor handoff
+    await _navigateTo(tester, NexusDestination.browse);
+    await tester.tap(find.text('notes.md'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Open in Editor'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.textContaining('Selected from Browse: notes.md'),
+      findsOneWidget,
+    );
+    expect(find.text('Crash Recovery Drafts'), findsOneWidget);
+    expect(find.text('Format Fidelity & Limitations'), findsOneWidget);
+    expect(find.textContaining('AGPL MuPDF banned'), findsOneWidget);
+
+    await tester.tap(find.text('Discard').last);
+    await tester.pumpAndSettle();
+    expect(repo.discardedDrafts, ['draft-2']);
+
+    await tester.tap(find.text('Recover').first);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('external disk change detected'), findsOneWidget);
+    expect(find.text('Save Conflict Copy'), findsOneWidget);
+  });
+
+  testWidgets('Editors shows compact Fidelity & Recovery sheet trigger at 400dp',
+      (tester) async {
+    tester.view.physicalSize = const Size(400, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final repo = _FakeLinkedRepository();
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: NexusTheme.light(),
+        home: Scaffold(body: NexusEditorsView(repository: repo)),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Fidelity & Recovery'), findsOneWidget);
+    await tester.tap(find.text('Fidelity & Recovery'));
+    await tester.pumpAndSettle();
+    expect(find.text('Format Fidelity & Limitations'), findsOneWidget);
   });
 }

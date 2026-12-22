@@ -52,6 +52,14 @@ abstract interface class NexusEngineRepository {
     String stamp,
   );
   Future<bool> closeEditSession(String sessionId);
+  Future<List<FormatFidelityDto>> getFormatFidelityReport();
+  Future<List<RecoveryDraftDto>> listRecoveryDrafts(String recoveryDir);
+  Future<RecoveryResultDto> recoverEditSession(
+    String rootId,
+    String recoveryDir,
+    String sessionId,
+  );
+  Future<bool> discardRecoveryDraft(String recoveryDir, String sessionId);
 }
 
 /// Honest pre-link repository used before `flutter_rust_bridge` 2.13.0 native linking (`S2-P2.1-02`).
@@ -218,5 +226,28 @@ class UnlinkedEngineRepository implements NexusEngineRepository {
 
   @override
   Future<bool> closeEditSession(String sessionId) async =>
+      throw _unlinkedError;
+
+  @override
+  Future<List<FormatFidelityDto>> getFormatFidelityReport() async =>
+      throw _unlinkedError;
+
+  @override
+  Future<List<RecoveryDraftDto>> listRecoveryDrafts(String recoveryDir) async =>
+      throw _unlinkedError;
+
+  @override
+  Future<RecoveryResultDto> recoverEditSession(
+    String rootId,
+    String recoveryDir,
+    String sessionId,
+  ) async =>
+      throw _unlinkedError;
+
+  @override
+  Future<bool> discardRecoveryDraft(
+    String recoveryDir,
+    String sessionId,
+  ) async =>
       throw _unlinkedError;
 }

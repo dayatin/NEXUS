@@ -118,3 +118,6 @@
 | `TEST-RS-FMT-S6P6301` | `S6-P6.3-01` | `cargo fmt --all -- --check` | Pass | `0` | — | 2026-12-22 | Clean formatting |
 | `TEST-RS-CLIPPY-S6P6301` | `S6-P6.3-01` | `cargo clippy -p nexus-editor -p nexus-api --all-targets -- -D warnings` | Pass | `0` | `10.44s` | 2026-12-22 | Zero warnings after `as_chunks::<2>().0` fix |
 | `TEST-RS-TEST-S6P6301` | `S6-P6.3-01` | `cargo test -p nexus-editor -p nexus-api` | **`28/28` passed** (`20` editor + `8` api) | `0` | `8.76s` build + `1.36s` run | 2026-12-22 | PCM16 WAV trim/fade/normalize non-destructive export, corrupt/non-PCM refusal, `NFR-LIC-01` banned codec enforcement |
+| `TEST-FL-ANALYZE-S6P6401` | `S6-P6.4-01` | `flutter analyze` | **`No issues found!`** | `0` | `2.6s` | 2026-12-22 | Includes split-pane `NexusEditorsView`, recovery drafts UI, fidelity report & Browse handoff |
+| `TEST-FL-TEST-S6P6401` | `S6-P6.4-01` | `flutter test` | **`31/31` passed** | `0` | `13s` | 2026-12-22 | Wide split pane (`1280×800`), compact sheet (`400dp`), recover/discard drafts & `Browse → Open in Editor` handoff |
+| `TEST-FL-WEB-S6P6401` | `S6-P6.4-01` | `flutter build web --release` | **Built `build\web`** (Wasm dry run OK) | `0` | `41.4s` | 2026-12-22 | Zero `dart:ffi` contamination (zero `lib/` edits after build) |

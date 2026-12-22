@@ -94,12 +94,12 @@ Master recovery & production roadmap (**Stages 0–11**) plus preserved historic
 | P6.2 | `S6-P6.2-01` | TXT, Markdown, CSV & TSV editing with golden round-trip verification | `S6-P6.1-01` | Document Editing | `VALIDATED` *(user approved; `inspect_text_session`, `set_markdown_frontmatter`, `inspect_tabular_session`, `update_tabular_cell` + `engine_editors_roundtrip.rs`; `22/22` Rust OK)* |
 | P6.2 | `S6-P6.2-02` | PDF, DOCX, ODT & XLSX editing backends with honest fidelity tiers & round-trip tests | `S6-P6.2-01` | Document Editing | `VALIDATED` *(Phase `P6.2` closed with user approval; `StoredOfficeEditor` w/ EC-09/macro/XXE/DEFLATE guards + `format_fidelity_report`; `34/34` Rust OK)* |
 | P6.3 | `S6-P6.3-01` | Non-destructive image, audio & video editing, export & conversion (codec/licensing `NFR-LIC-01` gate) | `S6-P6.1-01` | Media + Security | `VALIDATED` *(Phase `P6.3` closed with user approval; pure-safe `wav_pcm.rs` + `validate_video_edit_recipe` + `export_wav_edit_non_destructive`; `28/28` Rust OK)* |
-| P6.4 | `S6-P6.4-01` | Connect editors to browsing/previews, save/recovery UI, responsive split panes, format tests & limitations | `S6-P6.2-02`, `S6-P6.3-01` | Flutter UI + QA | `IN_PROGRESS` *(approved — split-pane `NexusEditorsView`, recovery drafts UI, fidelity notes & Browse handoff)* |
+| P6.4 | `S6-P6.4-01` | Connect editors to browsing/previews, save/recovery UI, responsive split panes, format tests & limitations | `S6-P6.2-02`, `S6-P6.3-01` | Flutter UI + QA | `VALIDATED` *(Phase `P6.4` & **Stage 6 closed** with user approval; split-pane `NexusEditorsView`, recovery drafts UI, fidelity notes & Browse handoff; `31/31` Flutter + Web OK)* |
 
 ### STAGE 7 — Organization and Automation
 | Phase | Subphase | Scope / Deliverable | Depends On | Owner | Status |
 |---|---|---|---|---|---|
-| P7.1 | `S7-P7.1-01` | Tags, collections, smart collections, duplicate review, batch ops & reversible history (UI + engine) | Stage 6 | Rust Core + Flutter UI | `NOT_STARTED` |
+| P7.1 | `S7-P7.1-01` | Tags, collections, smart collections, duplicate review, batch ops & reversible history (UI + engine) | Stage 6 | Rust Core + Flutter UI | `IN_PROGRESS` *(approved — `nexus-api` tag/collection helpers + `NexusCollectionsView`)* |
 | P7.2 | `S7-P7.2-01` | Storage intelligence analytics, root/extension charts, large/duplicate analysis, dry-run cleanup & archive recs | `S7-P7.1-01` | Rust Core + Flutter UI | `NOT_STARTED` |
 | P7.3 | `S7-P7.3-01` | Automation triggers, conditions, allowlisted actions, dry-run previews, approvals, audit & untrusted-content firewall | `S7-P7.2-01` | Security + Rust Core + Flutter UI | `NOT_STARTED` |
 

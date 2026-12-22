@@ -1070,3 +1070,17 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `cargo fmt --all -- --check` (`0`), `cargo clippy -p nexus-editor -p nexus-api --all-targets -- -D warnings` (`0`, `10.44s`), `cargo test -p nexus-editor -p nexus-api` (`28/28` passed, `0`).
 #### Validated
 - **`S6-P6.3-01`** marked `VALIDATED` and **Phase `P6.3` (`1/1`) closed** with explicit user approval (`cargo fmt --check`, `clippy -D warnings`, `cargo test -p nexus-editor -p nexus-api` `28/28`).
+
+
+### Recovery Roadmap v2 — Stage 6 / `S6-P6.4-01` (2026-12-22)
+#### Added / Changed
+- `apps/nexus_app/lib/core/contracts/nexus_service_dtos.dart`, `nexus_repository.dart` & `core/bridge/bridge_bootstrap_io.dart`: Added `FormatFidelityDto`, `RecoveryDraftDto`, `RecoveryResultDto`, `getFormatFidelityReport`, `listRecoveryDrafts`, `recoverEditSession`, and `discardRecoveryDraft` (honest `modelUnavailable` pending FRB refresh `DEBT-007`).
+- `apps/nexus_app/lib/features/views/connected_views.dart` & `nexus_view_body.dart`:
+  - Added optional `onOpenInEditor(rootId, relPath)` callback and Inspector **Open in Editor** button in `NexusBrowseView`, wired cleanly through stateful `NexusViewBody` into `NexusEditorsView` with pre-filled `Root ID` and selection hint banner.
+  - Upgraded `NexusEditorsView` with responsive split pane (`>= 900 dp` right panel, `< 900 dp` **Fidelity & Recovery** bottom sheet) displaying **Crash Recovery Drafts** (Refresh / Recover w/ external-drift conflict warning / Discard) and **Format Fidelity & Limitations**.
+- `apps/nexus_app/test/connected_views_test.dart`: Added wide split-pane + recovery/discard + Browse handoff test and compact `400dp` bottom-sheet test (`theme: NexusTheme.light()`).
+- Updated `ROADMAP.md`, `TODO.md`, `docs/PROJECT_STATUS.md`, and `docs/TEST_EVIDENCE.md` (`S6-P6.4-01` → `IMPLEMENTED`, awaiting sign-off to close Phase `P6.4` & **Stage 6**).
+#### Verification
+- `flutter analyze` (`No issues found!`, `2.6s`), `flutter test` (`31/31` passed, `13s`), `flutter build web --release` (`Built build\web`, `41.4s`, Wasm dry run OK).
+#### Validated
+- **`S6-P6.4-01`** marked `VALIDATED`; **Phase `P6.4` (`1/1`)** and **Stage 6 (`Editing`) closed** with explicit user approval (`flutter analyze` 0, `flutter test` `31/31`, `flutter build web --release` exit `0`).

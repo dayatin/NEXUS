@@ -104,9 +104,14 @@ class _UndoableOp {
 
 /// Live roots and safe paginated directory browser with sort, filter, breadcrumbs & inspector (`S3-P3.3-01`).
 class NexusBrowseView extends StatefulWidget {
-  const NexusBrowseView({super.key, required this.repository});
+  const NexusBrowseView({
+    super.key,
+    required this.repository,
+    this.onOpenInEditor,
+  });
 
   final NexusEngineRepository repository;
+  final void Function(String rootId, String relPath)? onOpenInEditor;
 
   @override
   State<NexusBrowseView> createState() => _NexusBrowseViewState();
@@ -558,6 +563,15 @@ class _NexusBrowseViewState extends State<NexusBrowseView> {
                   icon: const Icon(Icons.drive_file_move_outlined, size: 18),
                   label: const Text('Move'),
                 ),
+                if (widget.onOpenInEditor != null)
+                  OutlinedButton.icon(
+                    onPressed: () {
+                      onClose();
+                      widget.onOpenInEditor!(root.id, entry.relPath);
+                    },
+                    icon: const Icon(Icons.edit_note_outlined, size: 18),
+                    label: const Text('Open in Editor'),
+                  ),
               ],
             ),
             const SizedBox(height: 8),
@@ -2495,9 +2509,18 @@ class _NexusKnowledgeGraphViewState extends State<NexusKnowledgeGraphView> {
 /// Surfaces undo/redo, dirty state, external-edit conflicts, non-clobbering conflict
 /// copies, and honest read-only refusal for unsupported binary formats.
 class NexusEditorsView extends StatefulWidget {
-  const NexusEditorsView({super.key, required this.repository});
+  const NexusEditorsView({
+    super.key,
+    required this.repository,
+    this.initialRootId,
+    this.initialRelPathHint,
+    this.recoveryDir = 'recovery',
+  });
 
   final NexusEngineRepository repository;
+  final String? initialRootId;
+  final String? initialRelPathHint;
+  final String recoveryDir;
 
   @override
   State<NexusEditorsView> createState() => _NexusEditorsViewState();
@@ -2508,18 +2531,26 @@ class _NexusEditorsViewState extends State<NexusEditorsView> {
   final TextEditingController _fileIdController = TextEditingController();
   final TextEditingController _editorController = TextEditingController();
   List<FormatSupportDto> _formats = const [];
+  List<FormatFidelityDto> _fidelity = const [];
+  List<RecoveryDraftDto> _drafts = const [];
   EditSessionDto? _session;
   bool _loading = false;
   bool _hasConflict = false;
   bool _suppressEdit = false;
   String? _statusMessage;
+  String? _browseHint;
   Object? _error;
 
   @override
   void initState() {
     super.initState();
+    if (widget.initialRootId != null && widget.initialRootId!.isNotEmpty) {
+      _rootIdController.text = widget.initialRootId!;
+    }
+    _browseHint = widget.initialRelPathHint;
     if (widget.repository.isEngineLinked) {
       _loadFormats();
+      _loadFidelityAndDrafts();
     }
   }
 
@@ -2538,6 +2569,71 @@ class _NexusEditorsViewState extends State<NexusEditorsView> {
       setState(() => _formats = fmts);
     } catch (_) {
       // Optional metadata strip; errors surface honestly when opening a file.
+    }
+  }
+
+  Future<void> _loadFidelityAndDrafts() async {
+    try {
+      final report = await widget.repository.getFormatFidelityReport();
+      if (mounted) setState(() => _fidelity = report);
+    } catch (_) {
+      // Honest absence when endpoint pending FRB refresh.
+    }
+    try {
+      final drafts =
+          await widget.repository.listRecoveryDrafts(widget.recoveryDir);
+      if (mounted) setState(() => _drafts = drafts);
+    } catch (_) {
+      // Honest absence when endpoint pending FRB refresh.
+    }
+  }
+
+  Future<void> _recoverDraft(RecoveryDraftDto draft) async {
+    final rootId = _rootIdController.text.trim();
+    if (rootId.isEmpty) {
+      setState(() {
+        _statusMessage = 'Enter Root ID before recovering "${draft.sessionId}".';
+      });
+      return;
+    }
+    try {
+      final res = await widget.repository.recoverEditSession(
+        rootId,
+        widget.recoveryDir,
+        draft.sessionId,
+      );
+      if (!mounted) return;
+      _syncEditorText(res.session.content);
+      setState(() {
+        _session = res.session;
+        _hasConflict = res.externalChangedSinceOpen;
+        _error = null;
+        _statusMessage = res.externalChangedSinceOpen
+            ? 'Recovered "${draft.sessionId}" — external disk change detected; use Save Conflict Copy.'
+            : 'Recovered draft "${draft.sessionId}".';
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _error = e);
+    }
+  }
+
+  Future<void> _discardDraft(RecoveryDraftDto draft) async {
+    try {
+      await widget.repository.discardRecoveryDraft(
+        widget.recoveryDir,
+        draft.sessionId,
+      );
+      if (!mounted) return;
+      setState(() {
+        _drafts = _drafts
+            .where((d) => d.sessionId != draft.sessionId)
+            .toList(growable: false);
+        _statusMessage = 'Discarded recovery draft "${draft.sessionId}".';
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _error = e);
     }
   }
 
@@ -2754,6 +2850,23 @@ class _NexusEditorsViewState extends State<NexusEditorsView> {
                     onPressed: _loading || !fileIdValid ? null : _open,
                     child: const Text('Open'),
                   ),
+                  if (MediaQuery.sizeOf(context).width < 900)
+                    OutlinedButton.icon(
+                      onPressed: () {
+                        showModalBottomSheet<void>(
+                          context: context,
+                          isScrollControlled: true,
+                          builder: (ctx) => SafeArea(
+                            child: SizedBox(
+                              height: 460,
+                              child: _buildSidePanel(ctx),
+                            ),
+                          ),
+                        );
+                      },
+                      icon: const Icon(Icons.info_outline, size: 18),
+                      label: const Text('Fidelity & Recovery'),
+                    ),
                   if (s != null) ...[
                     OutlinedButton.icon(
                       onPressed: s.canUndo ? _undo : null,
@@ -2827,6 +2940,15 @@ class _NexusEditorsViewState extends State<NexusEditorsView> {
                   ],
                 ),
               ],
+              if (_browseHint != null && _browseHint!.isNotEmpty) ...[
+                const SizedBox(height: 6),
+                Text(
+                  'Selected from Browse: $_browseHint — enter indexed File ID to open.',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                ),
+              ],
               if (_statusMessage != null) ...[
                 const SizedBox(height: 6),
                 Text(
@@ -2874,31 +2996,150 @@ class _NexusEditorsViewState extends State<NexusEditorsView> {
           ),
         const Divider(height: 1),
         Expanded(
-          child: s == null
-              ? const NexusEmptyState(
-                  kind: NexusStateKind.empty,
-                  icon: Icons.edit_note_outlined,
-                  title: 'Open a text file to edit',
-                  description:
-                      'Full round-trip editing is supported for UTF-8 TXT, Markdown, CSV, and TSV with atomic saves and EC-11 conflict protection.',
-                )
-              : Padding(
-                  padding: const EdgeInsets.all(NexusTokens.spaceLg),
-                  child: TextField(
-                    key: const ValueKey('editor-buffer'),
-                    controller: _editorController,
-                    maxLines: null,
-                    expands: true,
-                    textAlignVertical: TextAlignVertical.top,
-                    style: const TextStyle(fontFamily: 'monospace'),
-                    onChanged: _onTextChanged,
-                    decoration: const InputDecoration(
-                      border: OutlineInputBorder(),
-                      hintText: 'UTF-8 document contents',
-                    ),
-                  ),
-                ),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final editorPane = s == null
+                  ? const NexusEmptyState(
+                      kind: NexusStateKind.empty,
+                      icon: Icons.edit_note_outlined,
+                      title: 'Open a text file to edit',
+                      description:
+                          'Full round-trip editing is supported for UTF-8 TXT, Markdown, CSV, and TSV with atomic saves and EC-11 conflict protection.',
+                    )
+                  : Padding(
+                      padding: const EdgeInsets.all(NexusTokens.spaceLg),
+                      child: TextField(
+                        key: const ValueKey('editor-buffer'),
+                        controller: _editorController,
+                        maxLines: null,
+                        expands: true,
+                        textAlignVertical: TextAlignVertical.top,
+                        style: const TextStyle(fontFamily: 'monospace'),
+                        onChanged: _onTextChanged,
+                        decoration: const InputDecoration(
+                          border: OutlineInputBorder(),
+                          hintText: 'UTF-8 document contents',
+                        ),
+                      ),
+                    );
+              if (constraints.maxWidth < 900) {
+                return editorPane;
+              }
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(child: editorPane),
+                  const VerticalDivider(width: 1),
+                  SizedBox(width: 320, child: _buildSidePanel(context)),
+                ],
+              );
+            },
+          ),
         ),
+      ],
+    );
+  }
+
+  Widget _buildSidePanel(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return ListView(
+      padding: const EdgeInsets.all(NexusTokens.spaceMd),
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                'Crash Recovery Drafts',
+                style: Theme.of(context).textTheme.titleSmall,
+              ),
+            ),
+            IconButton(
+              tooltip: 'Refresh drafts & fidelity',
+              icon: const Icon(Icons.refresh, size: 18),
+              onPressed: _loadFidelityAndDrafts,
+            ),
+          ],
+        ),
+        if (_drafts.isEmpty)
+          Text(
+            'No pending NXRS crash-recovery drafts.',
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
+          )
+        else
+          for (final d in _drafts)
+            Card(
+              margin: const EdgeInsets.symmetric(vertical: 4),
+              child: Padding(
+                padding: const EdgeInsets.all(10),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      d.relPath,
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    Text(
+                      '${d.sessionId} · ${formatBytes(d.byteLen)}',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
+                    ),
+                    const SizedBox(height: 6),
+                    Wrap(
+                      spacing: 6,
+                      children: [
+                        FilledButton.tonal(
+                          onPressed: () => _recoverDraft(d),
+                          child: const Text('Recover'),
+                        ),
+                        OutlinedButton(
+                          onPressed: () => _discardDraft(d),
+                          child: const Text('Discard'),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+        const SizedBox(height: NexusTokens.spaceMd),
+        const Divider(),
+        const SizedBox(height: NexusTokens.spaceSm),
+        Text(
+          'Format Fidelity & Limitations',
+          style: Theme.of(context).textTheme.titleSmall,
+        ),
+        const SizedBox(height: 6),
+        if (_fidelity.isEmpty)
+          Text(
+            'Format fidelity details appear once the Rust bridge is linked.',
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
+          )
+        else
+          for (final f in _fidelity)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '${f.formatId.toUpperCase()} · ${f.currentTier} → ${f.targetTier}',
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  Text(
+                    f.note,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                  ),
+                ],
+              ),
+            ),
       ],
     );
   }

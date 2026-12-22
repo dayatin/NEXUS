@@ -12,7 +12,7 @@ import 'connected_views.dart';
 /// Honest view renderer for all 16 required NEXUS views.
 ///
 /// Zero fake files, fabricated analytics, or mocked AI responses are rendered.
-class NexusViewBody extends StatelessWidget {
+class NexusViewBody extends StatefulWidget {
   const NexusViewBody({
     super.key,
     required this.destination,
@@ -33,16 +33,48 @@ class NexusViewBody extends StatelessWidget {
   final ValueChanged<NexusDestination> onNavigate;
 
   @override
+  State<NexusViewBody> createState() => _NexusViewBodyState();
+}
+
+class _NexusViewBodyState extends State<NexusViewBody> {
+  String? _editorRootId;
+  String? _editorRelPathHint;
+
+  void _openInEditor(String rootId, String relPath) {
+    setState(() {
+      _editorRootId = rootId;
+      _editorRelPathHint = relPath;
+    });
+    widget.onNavigate(NexusDestination.editors);
+  }
+
+  NexusDestination get destination => widget.destination;
+  NexusEngineRepository get repository => widget.repository;
+  ContractInfo? get contractInfo => widget.contractInfo;
+  Object? get contractError => widget.contractError;
+  bool get isEngineLinked => widget.isEngineLinked;
+  ThemeController get themeController => widget.themeController;
+  ValueChanged<NexusDestination> get onNavigate => widget.onNavigate;
+
+  @override
   Widget build(BuildContext context) {
     return switch (destination) {
       NexusDestination.home => _buildHome(context),
-      NexusDestination.browse => NexusBrowseView(repository: repository),
+      NexusDestination.browse => NexusBrowseView(
+          repository: repository,
+          onOpenInEditor: _openInEditor,
+        ),
       NexusDestination.search => NexusSearchView(repository: repository),
       NexusDestination.aiWorkspace =>
         NexusAiWorkspaceView(repository: repository),
       NexusDestination.knowledgeGraph =>
         NexusKnowledgeGraphView(repository: repository),
-      NexusDestination.editors => NexusEditorsView(repository: repository),
+      NexusDestination.editors => NexusEditorsView(
+          key: ValueKey('editors-${_editorRootId ?? ''}-${_editorRelPathHint ?? ''}'),
+          repository: repository,
+          initialRootId: _editorRootId,
+          initialRelPathHint: _editorRelPathHint,
+        ),
       NexusDestination.storageIntelligence =>
         NexusStorageView(repository: repository),
       NexusDestination.sync => NexusSyncView(repository: repository),

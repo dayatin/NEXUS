@@ -269,6 +269,49 @@ class RustBridgeEngineRepository implements NexusEngineRepository {
             'Edit session bridge endpoint pending FRB codegen refresh (DEBT-007).',
         retryable: false,
       );
+
+  @override
+  Future<List<FormatFidelityDto>> getFormatFidelityReport() async =>
+      throw const NexusError(
+        code: NexusErrorCode.modelUnavailable,
+        message:
+            'Format fidelity bridge endpoint pending FRB codegen refresh (DEBT-007).',
+        retryable: false,
+      );
+
+  @override
+  Future<List<RecoveryDraftDto>> listRecoveryDrafts(String recoveryDir) async =>
+      throw const NexusError(
+        code: NexusErrorCode.modelUnavailable,
+        message:
+            'Crash recovery bridge endpoint pending FRB codegen refresh (DEBT-007).',
+        retryable: false,
+      );
+
+  @override
+  Future<RecoveryResultDto> recoverEditSession(
+    String rootId,
+    String recoveryDir,
+    String sessionId,
+  ) async =>
+      throw const NexusError(
+        code: NexusErrorCode.modelUnavailable,
+        message:
+            'Crash recovery bridge endpoint pending FRB codegen refresh (DEBT-007).',
+        retryable: false,
+      );
+
+  @override
+  Future<bool> discardRecoveryDraft(
+    String recoveryDir,
+    String sessionId,
+  ) async =>
+      throw const NexusError(
+        code: NexusErrorCode.modelUnavailable,
+        message:
+            'Crash recovery bridge endpoint pending FRB codegen refresh (DEBT-007).',
+        retryable: false,
+      );
 }
 
 /// Initializes the native Rust bridge library if bundled; otherwise falls back honestly
