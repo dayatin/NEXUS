@@ -1109,3 +1109,17 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `flutter analyze` (`No issues found!`, `3.2s`), `flutter test` (`33/33` passed, `21s`), `flutter build web --release` (`Built build\web`, `44.9s`, Wasm dry run OK).
 #### Validated
 - **`S7-P7.2-01`** marked `VALIDATED` and **Phase `P7.2` (`1/1`) closed** with explicit user approval (`flutter analyze` 0, `flutter test` `33/33`, `flutter build web --release` exit `0`).
+
+
+### Recovery Roadmap v2 — Stage 7 / `S7-P7.3-01` (2026-12-22)
+#### Added / Changed
+- `crates/nexus-api/src/slice3.rs`, `lib.rs` & `tests/engine_slice3.rs` (zero new deps, `unsafe_code = "forbid"`):
+  - Added `WorkflowActionInfoDto`, `WorkflowPreviewDto`, `EngineSession::list_allowlisted_workflow_actions()` (`attach_rule_tag`, `request_cleanup_review`, `queue_sync_upload` — arbitrary shell/JS/macro exec unrepresentable), and `preview_workflow_tag_rule()` (`dry_run = true`, `requires_approval = true`, `EC-16` untrusted-content firewall, audited outcomes).
+- `apps/nexus_app/lib/core/contracts/nexus_service_dtos.dart`, `nexus_repository.dart` & `core/bridge/bridge_bootstrap_io.dart`: Added `WorkflowActionInfoDto`, `WorkflowPreviewDto`, `listAllowlistedWorkflowActions`, and `previewWorkflowTagRule` (honest `modelUnavailable` pending FRB refresh `DEBT-007`).
+- `apps/nexus_app/lib/features/views/automation_views.dart`, `nexus_view_body.dart` & `test/automation_views_test.dart`: Added honest `NexusWorkflowsView` (allowlist cards, `EC-16` firewall pills, dry-run preview form w/ untrusted simulation chip) and `NexusActivityView` (live `audit_log` timeline w/ error retry & blocked indicator) + widget tests.
+- Updated `ROADMAP.md`, `TODO.md`, `docs/PROJECT_STATUS.md`, and `docs/TEST_EVIDENCE.md` (`S7-P7.3-01` → `IMPLEMENTED`, awaiting sign-off to close Phase `P7.3` & **Stage 7**).
+#### Verification
+- `cargo fmt --all -- --check` (`0`), `cargo clippy -p nexus-workflows -p nexus-api --all-targets -- -D warnings` (`0`, `5.89s`), `cargo test -p nexus-workflows -p nexus-api` (`10/10` passed, `0`).
+- `flutter analyze` (`No issues found!`, `8.2s`), `flutter test` (`36/36` passed, `25s`), `flutter build web --release` (`Built build\web`, `45.9s`, Wasm dry run OK).
+#### Validated
+- **`S7-P7.3-01`** marked `VALIDATED`; **Phase `P7.3` (`1/1`)** and **Stage 7 (`Organization and Automation`) closed** with explicit user approval (`cargo fmt --check`, `clippy -D warnings`, `cargo test -p nexus-workflows -p nexus-api` `10/10`, `flutter analyze` 0, `flutter test` `36/36`, `flutter build web --release` exit `0`).

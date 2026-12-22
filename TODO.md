@@ -173,5 +173,6 @@ Status labels: `planned` · `in progress` · `blocked` · `implemented` · `test
 - [x] **S6-P6.4-01**: Responsive split-pane `NexusEditorsView`, recovery drafts UI, fidelity notes & Browse handoff (`VALIDATED` — **Phase `P6.4` & Stage 6 closed** with user approval; `31/31` Flutter + Web OK)
 - [x] **S7-P7.1-01**: Tags, collections, smart collections, duplicate review & reversible history (`VALIDATED` — **Phase `P7.1` closed** with user approval; `14/14` Rust + `33/33` Flutter + Web OK)
 - [x] **S7-P7.2-01**: Storage Intelligence root/extension breakdown bars & cleanup filters (`VALIDATED` — **Phase `P7.2` closed** with user approval; `33/33` Flutter + Web OK)
-- [ ] **S7-P7.3-01**: Automation dry-run previews, `EC-16` firewall, `NexusWorkflowsView` & `NexusActivityView` (`IN_PROGRESS` — approved)
+- [x] **S7-P7.3-01**: Automation dry-run previews, `EC-16` firewall, `NexusWorkflowsView` & `NexusActivityView` (`VALIDATED` — **Phase `P7.3` & Stage 7 closed** with user approval; `10/10` Rust + `36/36` Flutter + Web OK)
+- [ ] **S8-P8.1-01**: KeyVault lifecycle, `OsKeystore` trait, secure wipe & honest `security_posture` API (`IN_PROGRESS` — approved)
 - [x] **BUG-008 fix (`nexus-search` + `nexus-indexer`)**: Preserve SQLite `chunks.text_excerpt` (1 MiB UTF-8-safe cap) during Tantivy `sync_outbox_batch` and `rebuild_from_store`, use real `now_ms`, and preserve `volume_uuid`/`sync_enabled`/`created_at_ms` during `index_storage_root` (`VALIDATED` — user approved; regression tests green)

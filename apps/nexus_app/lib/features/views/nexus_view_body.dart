@@ -7,6 +7,7 @@ import '../../core/theme/nexus_theme.dart';
 import '../../core/theme/theme_controller.dart';
 import '../../shared/widgets/nexus_empty_state.dart';
 import '../../shared/widgets/nexus_status_pill.dart';
+import 'automation_views.dart';
 import 'collections_view.dart';
 import 'connected_views.dart';
 
@@ -78,6 +79,8 @@ class _NexusViewBodyState extends State<NexusViewBody> {
           initialRootId: _editorRootId,
           initialRelPathHint: _editorRelPathHint,
         ),
+      NexusDestination.workflows => NexusWorkflowsView(repository: repository),
+      NexusDestination.activity => NexusActivityView(repository: repository),
       NexusDestination.storageIntelligence =>
         NexusStorageView(repository: repository),
       NexusDestination.sync => NexusSyncView(repository: repository),

@@ -16,8 +16,8 @@
 | **4** | Search and Content Intelligence | `VALIDATED` | `P4.1` **`2/2`** · `P4.2` **`2/2`** · `P4.3` **`2/2`** — **CLOSED** |
 | **5** | Semantic Search and AI | `VALIDATED` | `P5.1` **`2/2`** · `P5.2` **`2/2`** · `P5.3` **`2/2`** — **CLOSED** *(live model evals pending `ENV-05`)* |
 | **6** | Editing | `VALIDATED` | `P6.1` **`1/1`** · `P6.2` **`2/2`** · `P6.3` **`1/1`** · `P6.4` **`1/1`** — **CLOSED** *(DEFLATE/PDF/video pending `ENV-05`)* |
-| **7** | Organization and Automation | `IN_PROGRESS` | `P7.1` **`1/1`** · `P7.2` **`1/1`** · `S7-P7.3-01` `IN_PROGRESS` *(final Stage 7 subphase)* |
-| **8** | Security, Privacy and Sync | `NOT_STARTED` | Real RustCrypto; SQLite unencrypted (`DEBT-017`), `InMemoryRelay` only (`DEBT-020`) |
+| **7** | Organization and Automation | `VALIDATED` | `P7.1` **`1/1`** · `P7.2` **`1/1`** · `P7.3` **`1/1`** — **CLOSED** *(background daemon deferred)* |
+| **8** | Security, Privacy and Sync | `IN_PROGRESS` | `S8-P8.1-01` `IN_PROGRESS` *(KeyVault, `OsKeystore` trait, honest `security_posture`; `DEBT-017`/`DEBT-020` tracked)* |
 | **9** | Cross-Platform and UX | `NOT_STARTED` | Windows Release local launch fixed (`6073bae`); `14/16` views static (`BUG-005`) |
 | **10** | Quality and Acceptance | `NOT_STARTED` | Baseline tests pass (`81/81` Rust, `13/13` Flutter); no E2E/fuzz/live evals/coverage |
 | **11** | Production Release | `NOT_STARTED` | Unsigned CI only; release gates incomplete (`DEBT-014`) |

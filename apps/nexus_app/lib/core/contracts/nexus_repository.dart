@@ -68,6 +68,15 @@ abstract interface class NexusEngineRepository {
   Future<bool> detachTag(int fileId, String tagName);
   Future<List<DuplicateGroupDto>> findDuplicates();
   Future<List<AuditDto>> listAuditLog({int limit = 50});
+  Future<List<WorkflowActionInfoDto>> listAllowlistedWorkflowActions();
+  Future<List<WorkflowPreviewDto>> previewWorkflowTagRule({
+    required String ruleId,
+    required String name,
+    required int fileId,
+    String? extFilter,
+    required String tag,
+    required bool sourceIsUntrustedContent,
+  });
 }
 
 /// Honest pre-link repository used before `flutter_rust_bridge` 2.13.0 native linking (`S2-P2.1-02`).
@@ -287,5 +296,20 @@ class UnlinkedEngineRepository implements NexusEngineRepository {
 
   @override
   Future<List<AuditDto>> listAuditLog({int limit = 50}) async =>
+      throw _unlinkedError;
+
+  @override
+  Future<List<WorkflowActionInfoDto>> listAllowlistedWorkflowActions() async =>
+      throw _unlinkedError;
+
+  @override
+  Future<List<WorkflowPreviewDto>> previewWorkflowTagRule({
+    required String ruleId,
+    required String name,
+    required int fileId,
+    String? extFilter,
+    required String tag,
+    required bool sourceIsUntrustedContent,
+  }) async =>
       throw _unlinkedError;
 }

@@ -101,12 +101,12 @@ Master recovery & production roadmap (**Stages 0–11**) plus preserved historic
 |---|---|---|---|---|---|
 | P7.1 | `S7-P7.1-01` | Tags, collections, smart collections, duplicate review, batch ops & reversible history (UI + engine) | Stage 6 | Rust Core + Flutter UI | `VALIDATED` *(Phase `P7.1` closed with user approval; `list_collections`/`delete_collection` + `NexusCollectionsView`; `14/14` Rust + `33/33` Flutter + Web OK)* |
 | P7.2 | `S7-P7.2-01` | Storage intelligence analytics, root/extension charts, large/duplicate analysis, dry-run cleanup & archive recs | `S7-P7.1-01` | Rust Core + Flutter UI | `VALIDATED` *(Phase `P7.2` closed with user approval; `byRoot`/`byExtension` breakdowns, cleanup filters & Cold-Storage Policy card; `33/33` Flutter + Web OK)* |
-| P7.3 | `S7-P7.3-01` | Automation triggers, conditions, allowlisted actions, dry-run previews, approvals, audit & untrusted-content firewall | `S7-P7.2-01` | Security + Rust Core + Flutter UI | `IN_PROGRESS` *(approved — `nexus-api` workflow dry-run + `NexusWorkflowsView` + `NexusActivityView`)* |
+| P7.3 | `S7-P7.3-01` | Automation triggers, conditions, allowlisted actions, dry-run previews, approvals, audit & untrusted-content firewall | `S7-P7.2-01` | Security + Rust Core + Flutter UI | `VALIDATED` *(Phase `P7.3` & **Stage 7 closed** with user approval; `preview_workflow_tag_rule` + `NexusWorkflowsView` + `NexusActivityView`; `10/10` Rust + `36/36` Flutter + Web OK)* |
 
 ### STAGE 8 — Security, Privacy and Sync
 | Phase | Subphase | Scope / Deliverable | Depends On | Owner | Status |
 |---|---|---|---|---|---|
-| P8.1 | `S8-P8.1-01` | OS keystores, encryption, key lifecycle, permissions, privacy, revocation, recovery, audit & secure cleanup | Stage 7 | Security + Platform | `NOT_STARTED` |
+| P8.1 | `S8-P8.1-01` | OS keystores, encryption, key lifecycle, permissions, privacy, revocation, recovery, audit & secure cleanup | Stage 7 | Security + Platform | `IN_PROGRESS` *(approved — `nexus-crypto` `vault.rs` key rotation/revocation + `OsKeystore` trait + honest `security_posture` API)* |
 | P8.2 | `S8-P8.2-01` | Device identity/auth, encrypted protocol & self-hosted relay implementation | `S8-P8.1-01` | Security + Rust Core | `NOT_STARTED` |
 | P8.2 | `S8-P8.2-02` | Selective/resumable sync, binary conflict copies, remote access, Sync UI & offline/adversarial/recovery tests | `S8-P8.2-01` | Security + Flutter UI + QA | `NOT_STARTED` |
 

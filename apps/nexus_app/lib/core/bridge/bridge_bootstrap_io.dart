@@ -383,6 +383,31 @@ class RustBridgeEngineRepository implements NexusEngineRepository {
             'Audit log bridge endpoint pending FRB codegen refresh (DEBT-007).',
         retryable: false,
       );
+
+  @override
+  Future<List<WorkflowActionInfoDto>> listAllowlistedWorkflowActions() async =>
+      throw const NexusError(
+        code: NexusErrorCode.modelUnavailable,
+        message:
+            'Workflows bridge endpoint pending FRB codegen refresh (DEBT-007).',
+        retryable: false,
+      );
+
+  @override
+  Future<List<WorkflowPreviewDto>> previewWorkflowTagRule({
+    required String ruleId,
+    required String name,
+    required int fileId,
+    String? extFilter,
+    required String tag,
+    required bool sourceIsUntrustedContent,
+  }) async =>
+      throw const NexusError(
+        code: NexusErrorCode.modelUnavailable,
+        message:
+            'Workflow dry-run bridge endpoint pending FRB codegen refresh (DEBT-007).',
+        retryable: false,
+      );
 }
 
 /// Initializes the native Rust bridge library if bundled; otherwise falls back honestly

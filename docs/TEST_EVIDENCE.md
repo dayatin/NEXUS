@@ -130,3 +130,9 @@
 | `TEST-FL-ANALYZE-S7P7201` | `S7-P7.2-01` | `flutter analyze` | **`No issues found!`** | `0` | `3.2s` | 2026-12-22 | Includes `RootUsageDto`/`ExtensionUsageDto`, breakdown bars & filter chips |
 | `TEST-FL-TEST-S7P7201` | `S7-P7.2-01` | `flutter test` | **`33/33` passed** | `0` | `21s` | 2026-12-22 | Codec `by_root`/`by_extension` test + Storage breakdown bars & kind-filter assertions |
 | `TEST-FL-WEB-S7P7201` | `S7-P7.2-01` | `flutter build web --release` | **Built `build\web`** (Wasm dry run OK) | `0` | `44.9s` | 2026-12-22 | Zero `dart:ffi` contamination |
+| `TEST-RS-FMT-S7P7301` | `S7-P7.3-01` | `cargo fmt --all -- --check` | Pass | `0` | — | 2026-12-22 | Clean formatting |
+| `TEST-RS-CLIPPY-S7P7301` | `S7-P7.3-01` | `cargo clippy -p nexus-workflows -p nexus-api --all-targets -- -D warnings` | Pass | `0` | `5.89s` | 2026-12-22 | Zero warnings; `unsafe_code = "forbid"` preserved |
+| `TEST-RS-TEST-S7P7301` | `S7-P7.3-01` | `cargo test -p nexus-workflows -p nexus-api` | **`10/10` passed** (`2` workflows + `8` api) | `0` | `12.42s` build + `1.01s` run | 2026-12-22 | Allowlisted actions, `dry_run_preview` zero side effects, `EC-16` `blocked_untrusted` audit |
+| `TEST-FL-ANALYZE-S7P7301` | `S7-P7.3-01` | `flutter analyze` | **`No issues found!`** | `0` | `8.2s` | 2026-12-22 | Includes `NexusWorkflowsView`, `NexusActivityView` & DTOs |
+| `TEST-FL-TEST-S7P7301` | `S7-P7.3-01` | `flutter test` | **`36/36` passed** | `0` | `25s` | 2026-12-22 | Added `automation_views_test.dart` (unlinked, dry run, `EC-16` block, Activity retry) |
+| `TEST-FL-WEB-S7P7301` | `S7-P7.3-01` | `flutter build web --release` | **Built `build\web`** (Wasm dry run OK) | `0` | `45.9s` | 2026-12-22 | Zero `dart:ffi` contamination |

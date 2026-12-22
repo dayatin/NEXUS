@@ -682,3 +682,31 @@ class AuditDto {
   final String outcome;
   final int createdAtMs;
 }
+
+class WorkflowActionInfoDto {
+  const WorkflowActionInfoDto({
+    required this.id,
+    required this.description,
+    required this.requiresApproval,
+  });
+
+  final String id;
+  final String description;
+  final bool requiresApproval;
+}
+
+class WorkflowPreviewDto {
+  const WorkflowPreviewDto({
+    required this.ruleId,
+    required this.fileId,
+    required this.action,
+    required this.outcome,
+    required this.detail,
+  });
+
+  final String ruleId;
+  final int fileId;
+  final String action;
+  final String outcome;
+  final String detail;
+}

@@ -453,6 +453,21 @@ class _FakeLinkedRepository implements NexusEngineRepository {
 
   @override
   Future<List<AuditDto>> listAuditLog({int limit = 50}) async => const [];
+
+  @override
+  Future<List<WorkflowActionInfoDto>> listAllowlistedWorkflowActions() async =>
+      const [];
+
+  @override
+  Future<List<WorkflowPreviewDto>> previewWorkflowTagRule({
+    required String ruleId,
+    required String name,
+    required int fileId,
+    String? extFilter,
+    required String tag,
+    required bool sourceIsUntrustedContent,
+  }) async =>
+      const [];
 }
 
 Future<void> _navigateTo(WidgetTester tester, NexusDestination dest) async {

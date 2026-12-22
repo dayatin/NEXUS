@@ -20,6 +20,7 @@ pub use slice3::{
     FormatSupportDto, HybridHitDto, OrganizationPlanItemDto, RecommendationDto, RecoveryDraftDto,
     RecoveryResultDto, RelatedFileDto, RootUsageDto, StorageSummaryDto, SyncStatusDto,
     TabularPreviewDto, TagSuggestionDto, TextMetaDto, VideoRecipeCheckDto, WavExportRequestDto,
+    WorkflowActionInfoDto, WorkflowPreviewDto,
 };
 
 use nexus_kernel::API_VERSION;

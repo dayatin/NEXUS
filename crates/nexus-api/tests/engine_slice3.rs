@@ -382,5 +382,35 @@ fn engine_slice3_classify_storage_editors_formats_and_honest_ai_sync() {
             .is_empty()
     );
 
+    // S7-P7.3-01: Workflow allowlist, dry-run zero-side-effect invariant & EC-16 untrusted block
+    let actions = engine.list_allowlisted_workflow_actions();
+    assert_eq!(actions.len(), 3);
+    assert!(actions.iter().all(|a| a.requires_approval));
+
+    let dry = engine
+        .preview_workflow_tag_rule("wf-1", "Tag MD", md_id, Some("md"), "auto-doc", false)
+        .expect("dry run");
+    assert_eq!(dry.len(), 1);
+    assert_eq!(dry[0].outcome, "dry_run_preview");
+    assert!(
+        !engine
+            .list_tags_for_file(md_id)
+            .unwrap()
+            .contains(&"auto-doc".to_owned())
+    );
+
+    let blocked = engine
+        .preview_workflow_tag_rule("wf-1", "Tag MD", md_id, Some("md"), "evil-tag", true)
+        .expect("blocked untrusted");
+    assert_eq!(blocked.len(), 1);
+    assert_eq!(blocked[0].outcome, "blocked_untrusted");
+    assert!(
+        engine
+            .list_audit_log(40)
+            .unwrap()
+            .iter()
+            .any(|a| a.outcome == "blocked_untrusted")
+    );
+
     let _ = fs::remove_dir_all(&base);
 }

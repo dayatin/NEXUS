@@ -18,6 +18,10 @@ use nexus_kernel::{FileId, NexusError, NexusErrorCode, NexusResult};
 use nexus_knowledge::{KnowledgeGraph, RecommendationReason};
 use nexus_media::MediaLimits;
 use nexus_storage::analytics::CleanupKind;
+use nexus_workflows::{
+    StepOutcome, WorkflowAction, WorkflowCondition, WorkflowEventContext, WorkflowRule,
+    WorkflowTrigger, execute_workflow,
+};
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -223,6 +227,32 @@ pub struct RecoveryResultDto {
     pub session: EditSessionDto,
     /// True when the original file on disk changed or vanished since autosave open.
     pub external_changed_since_open: bool,
+}
+
+/// Serializable metadata describing a strictly allowlisted workflow action (`S7-P7.3-01`).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct WorkflowActionInfoDto {
+    /// Action wire identifier (`attach_rule_tag`, `request_cleanup_review`, `queue_sync_upload`).
+    pub id: String,
+    /// Human-readable safety explanation.
+    pub description: String,
+    /// True when executing side effects requires explicit user approval.
+    pub requires_approval: bool,
+}
+
+/// Serializable outcome returned by a dry-run workflow rule preview (`S7-P7.3-01`).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct WorkflowPreviewDto {
+    /// Rule identifier.
+    pub rule_id: String,
+    /// Target indexed file ID.
+    pub file_id: u64,
+    /// Allowlisted action name.
+    pub action: String,
+    /// Explicit outcome (`dry_run_preview`, `blocked_untrusted`, `awaiting_approval`, `blocked_consent`, `executed`).
+    pub outcome: String,
+    /// Human-readable detail string.
+    pub detail: String,
 }
 
 /// Detected formatting metadata for an active UTF-8 text/Markdown edit session (`S6-P6.2-01`).
@@ -974,6 +1004,109 @@ impl EngineSession {
         doc.set_cell(row, col, value)?;
         doc.apply_to_session(session, neutralize_formulas);
         session_to_dto(session)
+    }
+
+    /// Return strictly allowlisted workflow actions (arbitrary shell/JS/macro exec is unrepresentable).
+    pub fn list_allowlisted_workflow_actions(&self) -> Vec<WorkflowActionInfoDto> {
+        vec![
+            WorkflowActionInfoDto {
+                id: "attach_rule_tag".to_owned(),
+                description:
+                    "Attach a rule-sourced tag in canonical SQLite (never modifies files)."
+                        .to_owned(),
+                requires_approval: true,
+            },
+            WorkflowActionInfoDto {
+                id: "request_cleanup_review".to_owned(),
+                description:
+                    "Queue a read-only dry-run cleanup review notice (never deletes originals)."
+                        .to_owned(),
+                requires_approval: true,
+            },
+            WorkflowActionInfoDto {
+                id: "queue_sync_upload".to_owned(),
+                description:
+                    "Request an E2E encrypted upload only when root selective sync is opted in."
+                        .to_owned(),
+                requires_approval: true,
+            },
+        ]
+    }
+
+    /// Evaluate a tag workflow rule strictly in `dry_run = true` mode with `EC-16` untrusted guard (`S7-P7.3-01`).
+    pub fn preview_workflow_tag_rule(
+        &mut self,
+        rule_id: &str,
+        name: &str,
+        file_id: u64,
+        ext_filter: Option<&str>,
+        tag: &str,
+        source_is_untrusted_content: bool,
+    ) -> NexusResult<Vec<WorkflowPreviewDto>> {
+        let clean_tag = validate_suggested_tag(tag)?;
+        let file = self.store.get_file(FileId(file_id))?.ok_or_else(|| {
+            NexusError::new(
+                NexusErrorCode::NotFound,
+                format!("file not found: {file_id}"),
+                false,
+            )
+        })?;
+        let tags = self.store.list_tags_for_file(FileId(file_id))?;
+        let rule = WorkflowRule::new(
+            rule_id,
+            name,
+            WorkflowTrigger::FileIndexed,
+            WorkflowCondition {
+                ext: ext_filter.map(str::to_owned),
+                ..WorkflowCondition::default()
+            },
+            vec![WorkflowAction::AttachRuleTag {
+                tag: clean_tag.to_owned(),
+            }],
+        );
+        let ctx = WorkflowEventContext {
+            trigger: WorkflowTrigger::FileIndexed,
+            file_id: file.id,
+            root_id: file.root_id.clone(),
+            root_sync_enabled: false,
+            display_name: file.display_name,
+            ext: file.ext,
+            size_bytes: file.size_bytes,
+            tags,
+            source_is_untrusted_content,
+        };
+        let outcomes = execute_workflow(&mut self.store, &rule, &ctx, false, now_ms())?;
+        Ok(outcomes
+            .into_iter()
+            .map(|o| {
+                let (outcome, detail) = match o {
+                    StepOutcome::DryRunPreview { action } => (
+                        "dry_run_preview",
+                        format!("Would run {action:?} (dry_run=true, zero side effects)"),
+                    ),
+                    StepOutcome::BlockedUntrusted { .. } => (
+                        "blocked_untrusted",
+                        "Blocked by EC-16 untrusted-content firewall (FR-AI-07)".to_owned(),
+                    ),
+                    StepOutcome::AwaitingApproval { .. } => (
+                        "awaiting_approval",
+                        "Paused awaiting explicit user approval".to_owned(),
+                    ),
+                    StepOutcome::BlockedConsent { .. } => (
+                        "blocked_consent",
+                        "Blocked because root selective sync opt-in is disabled".to_owned(),
+                    ),
+                    StepOutcome::Executed { .. } => ("executed", "Executed".to_owned()),
+                };
+                WorkflowPreviewDto {
+                    rule_id: rule_id.to_owned(),
+                    file_id,
+                    action: "attach_rule_tag".to_owned(),
+                    outcome: outcome.to_owned(),
+                    detail,
+                }
+            })
+            .collect())
     }
 
     /// Return honest sync status (no fake relay connection!).
