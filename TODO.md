@@ -85,7 +85,7 @@ Status labels: `planned` · `in progress` · `blocked` · `implemented` · `test
 - [x] **P7.1/S1**: Audited RustCrypto `XChaCha20-Poly1305` AEAD, `Argon2id` KDF, AAD-bound key wrapping, `Zeroize` keys & Ed25519 device identity (`nexus-crypto`, 27/27 permissive SPDX verified) (`validated` — commit `693f80a`, **Phase P7.1 closed**)
 
 ## Stage 7 — P7.2
-- [x] **P7.2/S1**: Zero-knowledge E2E encrypted sync protocol, selective sync, resumable chunks, Ed25519 device revocation & binary conflict copies (`nexus-sync`) (`implemented` — awaiting sign-off to close P7.2)
+- [x] **P7.2/S1**: Zero-knowledge E2E encrypted sync protocol, selective sync, resumable chunks, Ed25519 device revocation & binary conflict copies (`nexus-sync`) (`validated` — commit `596250c`, **Phase P7.2 closed**)
 
 ## Environment Prerequisites (Flagged from S1 Inspection)
 - [ ] **ENV-01** (`blocked` for P0.2+): `I:` drive has **15.9 GB free** — decide alternate path or free space for Rust target cache, AI models, and 10 GB/100 GB benchmark fixtures (`C:` has 61.6 GB free).

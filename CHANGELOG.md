@@ -355,3 +355,6 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `crates/nexus-sync/tests/sync_integration.rs`: 2 integration tests verifying zero plaintext leakage on relay, selective-sync blocking, chunk-reorder rejection, device revocation, and conflict-copy matrix. Reused existing workspace `serde` & `serde_json` (zero new external crates).
 #### Changed
 - Updated `crates/nexus-sync/Cargo.toml`, `Cargo.lock` (edge-only), `crates/nexus-sync/src/lib.rs`, `ROADMAP.md`, and `TODO.md` to record P7.2/S1 as `implemented` (awaiting sign-off to close P7.2).
+
+#### Validated
+- **P7.2 / S1** marked `validated` and **Phase P7.2** closed (commit `596250c`, 20/20 crates + 16 integration suites green, zero warnings, zero new external crates, 27 clean commits on `main`) with explicit user approval.
