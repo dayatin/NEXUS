@@ -467,3 +467,190 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 #### Fixed
 - Replaced PowerShell `Get-ChildItem -Path (Join-Path $winDir "*") -Exclude "*.pdb" | Copy-Item -Destination "out/app" -Recurse -Force` in `.github/workflows/build-matrix.yml` (which flattened `data/` contents — `app.so`, `icudtl.dat`, `flutter_assets/` — directly into `out/app/`, causing both the portable zip and Inno Setup installer to exit immediately with code `1`) with an explicit per-item `ForEach-Object` copy preserving `out/app/data/`.
 - Added fail-fast Windows bundle layout assertions verifying `nexus_app.exe`, `flutter_windows.dll`, `data/icudtl.dat`, `data/flutter_assets` (plus `data/app.so` and Release VC++ CRT DLLs on `release`), and asserting `app.so`/`icudtl.dat`/`flutter_assets` are never dumped at the root of `out/app/`.
+
+### Recovery Roadmap v2 — Stage 0 / `S0-P0.1-01` (2026-12-22)
+#### Added
+- `docs/stage0_recovery/S0_P0_1_01_REPO_AND_GIT_AUDIT.md`: Read-only repository and Git history audit covering all 57 commits on `main`, 350 tracked files (`1,523.0 KB`), zero tracked secrets/artifacts/binaries, license/version consistency, and logged findings (`BUG-001`, `DEBT-001`–`DEBT-006`, `SEC-001`).
+#### Changed
+- `ROADMAP.md`: Added complete Master Recovery & Production Roadmap (**Stages 0–11**, all phases & subphases, standardized status enum) while preserving the historical Stages 0–9 foundation table verbatim.
+- `TODO.md`: Appended Stage 0 Recovery Audit section recording `S0-P0.1-01` (`IMPLEMENTED`, awaiting approval) and `S0-P0.1-02` (`READY`, not started).
+#### Validated
+- **`S0-P0.1-01`** marked `VALIDATED` with explicit user approval.
+
+### Recovery Roadmap v2 — Stage 0 / `S0-P0.1-02` (2026-12-22)
+#### Added
+- `docs/stage0_recovery/S0_P0_1_02_RUST_ARCH_AND_DEPS_AUDIT.md`: Read-only Rust workspace audit covering 21-crate acyclic DAG (`cargo metadata`), `nexus-frb-glue` isolation (`DEPS_ON_FRB_GLUE=[]`), `15,791` Rust LOC, `0` real `unsafe` blocks, `0` `todo!()`/`unimplemented!()`, `cargo deny check` (`0`), `cargo audit` (`0` CVEs across `231` deps vs `1,673` advisories), `210` third-party SPDX licenses, and findings (`BUG-002`, `BUG-003`, `DEBT-007`–`DEBT-009`, `SEC-002`).
+#### Changed
+- Updated `ROADMAP.md` and `TODO.md` to record `S0-P0.1-02` (`IMPLEMENTED`, awaiting approval) and `S0-P0.1-03` (`READY`, not started).
+#### Validated
+- **`S0-P0.1-02`** marked `VALIDATED` with explicit user approval.
+
+### Recovery Roadmap v2 — Stage 0 / `S0-P0.1-03` (2026-12-22)
+#### Added
+- `docs/stage0_recovery/S0_P0_1_03_FLUTTER_UI_AND_CONTRACTS_AUDIT.md`: Read-only full-source audit of all 12 Dart `lib/` files (`1,738` LOC), 5 test files (`364` LOC), `flutter_rust_bridge.yaml`, `analysis_options.yaml`, and `pubspec.yaml`; verified zero mock data and logged `BUG-004`–`BUG-006`, `DEBT-010`.
+#### Changed
+- Updated `ROADMAP.md` and `TODO.md` to record `S0-P0.1-03` (`IMPLEMENTED`, awaiting approval) and `S0-P0.1-04` (`READY`, not started).
+#### Validated
+- **`S0-P0.1-03`** marked `VALIDATED` with explicit user approval.
+
+### Recovery Roadmap v2 — Stage 0 / `S0-P0.1-04` (2026-12-22)
+#### Added
+- `docs/stage0_recovery/S0_P0_1_04_ANTIGRAVITY_SYSTEM_AUDIT.md`: Read-only audit of all 4 `AGENTS.md` files, `AGENTS_REGISTRY.md` (12 specialist roles), and all 20 `.agents/skills/*/SKILL.md` files (YAML valid, no invented config formats); logged `DEBT-011`, `DEBT-012`.
+#### Changed
+- Updated `ROADMAP.md` and `TODO.md` to record `S0-P0.1-04` (`IMPLEMENTED`, awaiting approval) and `S0-P0.1-05` (`READY`, not started).
+#### Validated
+- **`S0-P0.1-04`** marked `VALIDATED` with explicit user approval.
+
+### Recovery Roadmap v2 — Stage 0 / `S0-P0.1-05` (2026-12-22)
+#### Added
+- `docs/stage0_recovery/S0_P0_1_05_GITHUB_CI_AND_RELEASE_AUDIT.md`: Read-only audit of all 5 `.github/workflows/*.yml` files (YAML OK, 0 tabs, `contents: read`), 5 `.github/` templates, `GITHUB_POLICIES.md`, and release/packaging gates; logged `SEC-003`, `DEBT-013`, `DEBT-014`.
+#### Changed
+- Updated `ROADMAP.md` and `TODO.md` to record `S0-P0.1-05` (`IMPLEMENTED`, awaiting approval) and `S0-P0.1-06` (`READY`, not started).
+#### Validated
+- **`S0-P0.1-05`** marked `VALIDATED` with explicit user approval.
+
+### Recovery Roadmap v2 — Stage 0 / `S0-P0.1-06` (2026-12-22)
+#### Added
+- `docs/stage0_recovery/S0_P0_1_06_ENV_AND_TOOLCHAINS_AUDIT.md`: Live Windows host SDK/toolchain/disk/RAM audit (`flutter doctor -v`, `rustup show`, Cargo plugins, native/media/AI tools, `C:\nexus-bench` `8.1 GB`, `I:` `15.79 GB` free, `1.85 GB` free RAM, logged `DEBT-015`).
+#### Changed
+- Updated `ROADMAP.md` and `TODO.md` to record `S0-P0.1-06` (`IMPLEMENTED`, awaiting approval to close Phase `P0.1`) and `S0-P0.2-01` (`READY`, not started).
+#### Validated
+- **`S0-P0.1-06`** marked `VALIDATED` and **Phase `P0.1` (`Repository Audit`, 6/6 subphases) closed** with explicit user approval.
+
+### Recovery Roadmap v2 — Stage 0 / `S0-P0.2-01` (2026-12-22)
+#### Added
+- `docs/stage0_recovery/S0_P0_2_01_REQUIREMENTS_TRACEABILITY_AUDIT.md`: Honest traceability matrix mapping all `46` `FR-*`, `12` `NFR-*`, `20` `EC-*`, and `9` `OQ-*` against real Rust crates, `nexus-api`, Flutter UI, and native backends; logged `DEBT-016`.
+#### Changed
+- Updated `ROADMAP.md` and `TODO.md` to record `S0-P0.2-01` (`IMPLEMENTED`, awaiting approval) and `S0-P0.2-02` (`READY`, not started).
+#### Validated
+- **`S0-P0.2-01`** marked `VALIDATED` with explicit user approval.
+
+### Recovery Roadmap v2 — Stage 0 / `S0-P0.2-02` (2026-12-22)
+#### Added
+- `docs/stage0_recovery/S0_P0_2_02_UI_VIEWS_FUNCTIONAL_AUDIT.md`: 1:1 spec-vs-code functional matrix for all 16 UI views, keyboard/touch/a11y controls, missing honest states, and required Stage 2 `nexus-api` endpoints (`2/16` partial, `14/16` static `planned`, `0/16` linked, `0/16` mocks).
+#### Changed
+- Updated `ROADMAP.md` and `TODO.md` to record `S0-P0.2-02` (`IMPLEMENTED`, awaiting approval) and `S0-P0.2-03` (`READY`, not started).
+#### Validated
+- **`S0-P0.2-02`** marked `VALIDATED` with explicit user approval.
+
+### Recovery Roadmap v2 — Stage 0 / `S0-P0.2-03` (2026-12-22)
+#### Added
+- `docs/stage0_recovery/S0_P0_2_03_FILESYSTEM_AND_STORAGE_AUDIT.md`: Source-level audit of `nexus-filesystem` (`672` LOC), `nexus-metadata` (`236` LOC), and `nexus-storage` (`1,893` LOC); logged `BUG-007` and `DEBT-017`.
+#### Changed
+- Updated `ROADMAP.md` and `TODO.md` to record `S0-P0.2-03` (`IMPLEMENTED`, awaiting approval) and `S0-P0.2-04` (`READY`, not started).
+#### Validated
+- **`S0-P0.2-03`** marked `VALIDATED` with explicit user approval.
+
+### Recovery Roadmap v2 — Stage 0 / `S0-P0.2-04` (2026-12-22)
+#### Added
+- `docs/stage0_recovery/S0_P0_2_04_INDEXING_AND_SEARCH_AUDIT.md`: Full read audit of `nexus-indexer` (`lib.rs`, `watcher.rs`) and `nexus-search` (`lib.rs`), uncovering `BUG-008` (empty body on outbox/rebuild + `upsert_root` resetting `volume_uuid`/`sync_enabled`), `BUG-009` (`now_ms=0`, missing cancel/pagination/snippets/facets), and `BUG-010` (swallowed `notify` errors, no rename reconciliation or async multi-root loop).
+#### Changed
+- Updated `ROADMAP.md` and `TODO.md` to record `S0-P0.2-04` (`IMPLEMENTED`, awaiting approval) and `S0-P0.2-05` (`READY`, not started).
+#### Validated
+- **`S0-P0.2-04`** marked `VALIDATED` with explicit user approval.
+
+### Recovery Roadmap v2 — Stage 0 / `S0-P0.2-05` (2026-12-22)
+#### Added
+- `docs/stage0_recovery/S0_P0_2_05_DOCUMENTS_AND_MEDIA_AUDIT.md`: Public API audit of `nexus-documents` (`624` LOC) and `nexus-media` (`376` LOC), separating real UTF-8 text/guard/math routines from `Unavailable*` PDF/Office/OCR/image/audio/video/STT trait-only stubs (`BUG-003`).
+#### Changed
+- Updated `ROADMAP.md` and `TODO.md` to record `S0-P0.2-05` (`IMPLEMENTED`, awaiting approval) and `S0-P0.2-06` (`READY`, not started).
+
+### Recovery Roadmap v2 — Stage 0 / `S0-P0.2-06` (2026-12-22)
+#### Validated
+- **`S0-P0.2-05`** marked `VALIDATED` with explicit user approval.
+#### Added
+- `docs/stage0_recovery/S0_P0_2_06_AI_AND_KNOWLEDGE_AUDIT.md`: Public API audit of `nexus-semantic`, `nexus-ai`, and `nexus-knowledge`, separating real `NXV1`/RRF/firewall/graph code from `Unavailable*` LLM/embedding/reranker traits and logging `DEBT-018` (`InMemoryConsentGate` only, no live LLM evals, no entity extractor).
+#### Changed
+- Updated `ROADMAP.md` and `TODO.md` to record `S0-P0.2-06` (`IMPLEMENTED`, awaiting approval) and `S0-P0.2-07` (`READY`, not started).
+
+### Recovery Roadmap v2 — Stage 0 / `S0-P0.2-07` (2026-12-22)
+#### Validated
+- **`S0-P0.2-06`** marked `VALIDATED` with explicit user approval.
+#### Added
+- `docs/stage0_recovery/S0_P0_2_07_EDITORS_AND_RECOVERY_AUDIT.md`: Audit of `nexus-editor` (`1,683` LOC) confirming honest `FullRoundTrip` (UTF-8 `txt`/`md`/`csv`/`tsv` only) vs `ReadOnly` (`pdf`/`docx`/`odt`/`xlsx`) and RAM-only media ops; logged `DEBT-019`.
+#### Changed
+- Updated `ROADMAP.md` and `TODO.md` to record `S0-P0.2-07` (`IMPLEMENTED`, awaiting approval) and `S0-P0.2-08` (`READY`, not started).
+
+### Recovery Roadmap v2 — Stage 0 / `S0-P0.2-06` (2026-12-22)
+#### Validated
+- **`S0-P0.2-05`** marked `VALIDATED` with explicit user approval.
+#### Added
+- `docs/stage0_recovery/S0_P0_2_06_AI_AND_KNOWLEDGE_AUDIT.md`: Public API audit of `nexus-semantic`, `nexus-ai`, and `nexus-knowledge`, separating real `NXV1`/RRF/firewall/graph code from `Unavailable*` LLM/embedding/reranker traits and logging `DEBT-018` (`InMemoryConsentGate` only, no live LLM evals, no entity extractor).
+#### Changed
+- Updated `ROADMAP.md` and `TODO.md` to record `S0-P0.2-06` (`IMPLEMENTED`, awaiting approval) and `S0-P0.2-07` (`READY`, not started).
+
+### Recovery Roadmap v2 — Stage 0 / `S0-P0.2-07` (2026-12-22)
+#### Validated
+- **`S0-P0.2-06`** marked `VALIDATED` with explicit user approval.
+#### Added
+- `docs/stage0_recovery/S0_P0_2_07_EDITORS_AND_RECOVERY_AUDIT.md`: Audit of `nexus-editor` (`1,683` LOC) confirming honest `FullRoundTrip` (UTF-8 `txt`/`md`/`csv`/`tsv` only) vs `ReadOnly` (`pdf`/`docx`/`odt`/`xlsx`) and RAM-only media ops; logged `DEBT-019`.
+#### Changed
+- Updated `ROADMAP.md` and `TODO.md` to record `S0-P0.2-07` (`IMPLEMENTED`, awaiting approval) and `S0-P0.2-08` (`READY`, not started).
+
+### Recovery Roadmap v2 — Stage 0 / `S0-P0.2-08` (2026-12-22)
+#### Validated
+- **`S0-P0.2-07`** marked `VALIDATED` with explicit user approval.
+#### Added
+- `docs/stage0_recovery/S0_P0_2_08_ORG_SYNC_CRYPTO_SECURITY_AUDIT.md`: Audit of `nexus-crypto`, `nexus-sync`, `nexus-workflows`, `nexus-plugins`, and `nexus-jobs`; logged `DEBT-020` (OS keystores, relay server/TLS, WASM plugin sandbox, persistent job queue, thermal/battery probes).
+#### Changed
+- Updated `ROADMAP.md` and `TODO.md` to record `S0-P0.2-08` (`IMPLEMENTED`, awaiting approval) and `S0-P0.2-09` (`READY`, not started).
+
+### Recovery Roadmap v2 — Stage 0 / `S0-P0.2-09` (2026-12-22)
+#### Validated
+- **`S0-P0.2-08`** marked `VALIDATED` with explicit user approval.
+#### Added
+- `docs/stage0_recovery/S0_P0_2_09_MOCKS_STUBS_DEADCODE_SWEEP.md`: Programmatic sweep confirming `7` `Unavailable*` backend structs, `2` `InMemory*` services, `1` `Unlinked*` repo, `0` `TODO`/`FIXME`/`HACK`/`dead_code`, `0` deceptive fake data, and `0` domain functions called across `19` core deps in `nexus-api/src/lib.rs`.
+#### Changed
+- Updated `ROADMAP.md` and `TODO.md` to record `S0-P0.2-09` (`IMPLEMENTED`, awaiting approval to close Phase `P0.2`) and `S0-P0.3-01` (`READY`, blocked on `P0.2` close approval).
+
+### Recovery Roadmap v2 — Stage 0 / `S0-P0.3-01` (2026-12-22)
+#### Validated
+- **`S0-P0.2-09`** marked `VALIDATED` and **Phase `P0.2` (`Functional Audit`, 9/9 subphases) closed** with explicit user approval.
+#### Added
+- `docs/stage0_recovery/S0_P0_3_01_BASELINE_VERIFICATION.md`: Live `7/7` pass baseline (`cargo fmt`, `clippy -D warnings`, `cargo test` `81/81` across `62` harnesses, Layer 0 `wasm32`, `flutter analyze`, `flutter test` `13/13`, `flutter build web --release` — `93.0s` total; plus `cargo deny` & `cargo audit` exit `0` from `S0-P0.1-02`).
+#### Changed
+- Updated `ROADMAP.md` and `TODO.md` to record `S0-P0.3-01` (`IMPLEMENTED`, awaiting approval) and `S0-P0.3-02` (`READY`, not started).
+
+### Recovery Roadmap v2 — Stage 0 / `S0-P0.3-02` (2026-12-22)
+#### Validated
+- **`S0-P0.3-01`** marked `VALIDATED` with explicit user approval.
+#### Added
+- `docs/stage0_recovery/S0_P0_3_02_DEFECT_CLASSIFICATION.md`: Consolidated, deduplicated defect register covering `33` unique findings (`10` `BUG-*`, `20` `DEBT-*`, `3` `SEC-*` — `2` Critical, `7` High, `14` Medium, `8` Low, `2` Info).
+#### Changed
+- Updated `ROADMAP.md` and `TODO.md` to record `S0-P0.3-02` (`IMPLEMENTED`, awaiting approval) and `S0-P0.3-03` (`READY`, not started).
+
+### Recovery Roadmap v2 — Stage 0 / `S0-P0.3-03` (2026-12-22)
+#### Validated
+- **`S0-P0.3-02`** marked `VALIDATED` with explicit user approval.
+#### Added
+- `docs/REQUIREMENT_TRACEABILITY.md`: Full `46` `FR-*` + `12` `NFR-*` traceability table with honest statuses.
+- `docs/IMPLEMENTATION_REGISTER.md`: Per-crate (`21`) and Flutter layer implementation register.
+- `docs/TEST_EVIDENCE.md`: Live executed test/audit evidence log (`10` checks) + missing-evidence ledger.
+#### Changed
+- Updated `ROADMAP.md` and `TODO.md` to record `S0-P0.3-03` (`IMPLEMENTED`, awaiting approval) and `S0-P0.3-04` (`READY`, not started).
+
+### Recovery Roadmap v2 — Stage 0 / `S0-P0.3-04` (2026-12-22)
+#### Validated
+- **`S0-P0.3-03`** marked `VALIDATED` with explicit user approval.
+#### Added
+- `docs/KNOWN_LIMITATIONS.md`: Permanent register of critical integration limits, missing native/runtime backends (`BUG-003`, `DEBT-017`–`020`), platform/signing limits, host environment blockers (`ENV-01`–`07`), and CI/governance caveats.
+#### Changed
+- Updated `ROADMAP.md` and `TODO.md` to record `S0-P0.3-04` (`IMPLEMENTED`, awaiting approval) and `S0-P0.3-05` (`READY`, not started).
+
+### Recovery Roadmap v2 — Stage 0 / `S0-P0.3-05` (2026-12-22)
+#### Validated
+- **`S0-P0.3-04`** marked `VALIDATED` with explicit user approval.
+#### Added
+- `docs/GAP_ANALYSIS.md` & `docs/PROJECT_STATUS.md`: Completed all 6/6 permanent master governance registers (`DEBT-004` resolved) with P0/P1/P2/P3 root-cause recovery sequencing.
+#### Changed
+- Updated `ROADMAP.md` and `TODO.md` to record `S0-P0.3-05` (`IMPLEMENTED`, awaiting approval) and `S0-P0.3-06` (`READY`, final subphase of Stage 0).
+
+### Recovery Roadmap v2 — Stage 0 / `S0-P0.3-06` (2026-12-22)
+#### Validated
+- **`S0-P0.3-05`** marked `VALIDATED` with explicit user approval.
+#### Added
+- `docs/stage0_recovery/S0_P0_3_06_RECOVERY_PLAN_AND_STAGE0_GATE.md`: Per-stage recovery estimates & token ceilings (Stages 1–11, `~226–432h` provisional across `53` subphases), complete Stage 0 exit gate (`21/21` delivered), and Stage 1 entry scope (`S1-P1.1-01`).
+#### Changed
+- Updated `ROADMAP.md`, `TODO.md`, and `docs/PROJECT_STATUS.md` (`S0-P0.3-06` `IMPLEMENTED`, awaiting approval to close Phase `P0.3` & Stage 0).
+#### Validated
+- **`S0-P0.3-06`** marked `VALIDATED`; **Phase `P0.3` (`6/6`) and Stage 0 (`21/21`) closed** with explicit user approval.

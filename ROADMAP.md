@@ -1,6 +1,142 @@
 # NEXUS — Roadmap
 
-Honest status labels: `planned` · `in progress` · `blocked` · `implemented` · `tested` · `validated` · `released`.
+Master recovery & production roadmap (**Stages 0–11**) plus preserved historical **Stages 0–9 foundation** baseline below.
+
+**Status enum (Master Roadmap v2):** `NOT_STARTED` · `READY` · `IN_PROGRESS` · `BLOCKED` · `IMPLEMENTED` · `TESTING` · `FAILED` · `PASSED` · `VALIDATED` · `APPROVED` · `DEFERRED` · `CANCELLED`.
+
+**Governance:** Execute **exactly ONE subphase at a time**. Obtain explicit user approval before starting each subphase, closing each phase, entering each stage, and before release or irreversible actions. Prior Stages 0–9 foundation records are preserved verbatim below for full audit history; *code-written ≠ feature-complete*.
+
+---
+
+## Master Recovery & Production Roadmap (Stages 0–11)
+
+### STAGE 0 — Audit and Gap Analysis
+| Phase | Subphase | Scope / Deliverable | Depends On | Owner | Status |
+|---|---|---|---|---|---|
+| P0.1 | `S0-P0.1-01` | Repository and Git history audit (57 commits, tracked inventory, secrets/artifacts, version drift) — [Report](docs/stage0_recovery/S0_P0_1_01_REPO_AND_GIT_AUDIT.md) | — | Principal Architect | `VALIDATED` *(user approved)* |
+| P0.1 | `S0-P0.1-02` | Rust architecture, 21-crate DAG, `Cargo.toml`/`Cargo.lock`, licenses & dependency audit — [Report](docs/stage0_recovery/S0_P0_1_02_RUST_ARCH_AND_DEPS_AUDIT.md) | `S0-P0.1-01` | Rust Core + Security | `VALIDATED` *(user approved)* |
+| P0.1 | `S0-P0.1-03` | Flutter app, UI, 16-view navigation, contracts & `UnlinkedEngineRepository` audit — [Report](docs/stage0_recovery/S0_P0_1_03_FLUTTER_UI_AND_CONTRACTS_AUDIT.md) | `S0-P0.1-01` | Flutter UI | `VALIDATED` *(user approved)* |
+| P0.1 | `S0-P0.1-04` | Antigravity agents, rules, skills (20) & workflow definitions audit — [Report](docs/stage0_recovery/S0_P0_1_04_ANTIGRAVITY_SYSTEM_AUDIT.md) | `S0-P0.1-01` | Principal Architect | `VALIDATED` *(user approved)* |
+| P0.1 | `S0-P0.1-05` | GitHub repo, 5 CI workflows, packaging, security policies & release gates audit — [Report](docs/stage0_recovery/S0_P0_1_05_GITHUB_CI_AND_RELEASE_AUDIT.md) | `S0-P0.1-01` | DevOps | `VALIDATED` *(user approved)* |
+| P0.1 | `S0-P0.1-06` | SDKs, toolchains (`flutter doctor`, Rust targets, native libs), disk & environment audit — [Report](docs/stage0_recovery/S0_P0_1_06_ENV_AND_TOOLCHAINS_AUDIT.md) | `S0-P0.1-01` | Platform + DevOps | `VALIDATED` *(Phase `P0.1` closed)* |
+| P0.2 | `S0-P0.2-01` | Requirements traceability audit (current `FR-*`/`NFR-*`/`REQ-*` vs actual code) — [Report](docs/stage0_recovery/S0_P0_2_01_REQUIREMENTS_TRACEABILITY_AUDIT.md) | P0.1 | Principal Architect | `VALIDATED` *(user approved)* |
+| P0.2 | `S0-P0.2-02` | Functional audit: all 16 UI views, interactions, states & controls — [Report](docs/stage0_recovery/S0_P0_2_02_UI_VIEWS_FUNCTIONAL_AUDIT.md) | `S0-P0.1-03` | Flutter UI + QA | `VALIDATED` *(user approved)* |
+| P0.2 | `S0-P0.2-03` | Functional audit: filesystem, volumes, storage & safe ops — [Report](docs/stage0_recovery/S0_P0_2_03_FILESYSTEM_AND_STORAGE_AUDIT.md) | `S0-P0.1-02` | Filesystem | `VALIDATED` *(user approved)* |
+| P0.2 | `S0-P0.2-04` | Functional audit: indexing, watchers & Tantivy search — [Report](docs/stage0_recovery/S0_P0_2_04_INDEXING_AND_SEARCH_AUDIT.md) | `S0-P0.1-02` | Search | `VALIDATED` *(user approved)* |
+| P0.2 | `S0-P0.2-05` | Functional audit: previews, extraction, OCR, audio & video media — [Report](docs/stage0_recovery/S0_P0_2_05_DOCUMENTS_AND_MEDIA_AUDIT.md) | `S0-P0.1-02` | Media + Doc Editing | `VALIDATED` *(user approved)* |
+| P0.2 | `S0-P0.2-06` | Functional audit: AI, embeddings, RAG, citations & knowledge graph — [Report](docs/stage0_recovery/S0_P0_2_06_AI_AND_KNOWLEDGE_AUDIT.md) | `S0-P0.1-02` | AI | `VALIDATED` *(user approved)* |
+| P0.2 | `S0-P0.2-07` | Functional audit: format-specific editors, undo/redo & crash recovery — [Report](docs/stage0_recovery/S0_P0_2_07_EDITORS_AND_RECOVERY_AUDIT.md) | `S0-P0.1-02` | Document Editing | `VALIDATED` *(user approved)* |
+| P0.2 | `S0-P0.2-08` | Functional audit: organization, workflows, plugins, sync, crypto & security — [Report](docs/stage0_recovery/S0_P0_2_08_ORG_SYNC_CRYPTO_SECURITY_AUDIT.md) | `S0-P0.1-02` | Security + Rust Core | `VALIDATED` *(user approved)* |
+| P0.2 | `S0-P0.2-09` | Mocks, stubs, dead code, placeholders & disconnected services sweep — [Report](docs/stage0_recovery/S0_P0_2_09_MOCKS_STUBS_DEADCODE_SWEEP.md) | `S0-P0.2-02`–`08` | QA + Architect | `VALIDATED` *(Phase `P0.2` closed)* |
+| P0.3 | `S0-P0.3-01` | Baseline verification runs (Rust tests/clippy/deny/audit, Flutter analyze/test/build) — [Report](docs/stage0_recovery/S0_P0_3_01_BASELINE_VERIFICATION.md) | P0.2 | QA | `VALIDATED` *(user approved)* |
+| P0.3 | `S0-P0.3-02` | Reproduce and classify defects (`BUG-*`, `DEBT-*`, `SEC-*`) — [Report](docs/stage0_recovery/S0_P0_3_02_DEFECT_CLASSIFICATION.md) | `S0-P0.3-01` | QA | `VALIDATED` *(user approved)* |
+| P0.3 | `S0-P0.3-03` | Build master requirement–feature–module–API–UI–test matrix ([Traceability](docs/REQUIREMENT_TRACEABILITY.md), [Impl](docs/IMPLEMENTATION_REGISTER.md), [Evidence](docs/TEST_EVIDENCE.md)) | `S0-P0.3-02` | Principal Architect | `VALIDATED` *(user approved)* |
+| P0.3 | `S0-P0.3-04` | Dependencies, native backend gaps & environment blocker register — [Known Limitations](docs/KNOWN_LIMITATIONS.md) | `S0-P0.3-03` | Principal Architect | `VALIDATED` *(user approved)* |
+| P0.3 | `S0-P0.3-05` | Severity prioritization & gap analysis report — [Gap Analysis](docs/GAP_ANALYSIS.md), [Project Status](docs/PROJECT_STATUS.md) | `S0-P0.3-04` | Principal Architect | `VALIDATED` *(user approved)* |
+| P0.3 | `S0-P0.3-06` | Recovery roadmap, estimates, token ceilings & acceptance criteria (Stage 0 gate) — [Stage 0 Gate](docs/stage0_recovery/S0_P0_3_06_RECOVERY_PLAN_AND_STAGE0_GATE.md) | `S0-P0.3-05` | Principal Architect | `VALIDATED` *(Stage 0 closed)* |
+
+### STAGE 1 — Engineering Foundation
+| Phase | Subphase | Scope / Deliverable | Depends On | Owner | Status |
+|---|---|---|---|---|---|
+| P1.1 | `S1-P1.1-01` | Config & repo hygiene (`.gitattributes`, `*.nxrs`, `pubspec.yaml` version/description sync `DEBT-001/002/006`, stale docs `DEBT-003`) | Stage 0 | DevOps + Rust Core | `READY` *(blocked on Stage 0 close approval)* |
+| P1.1 | `S1-P1.1-02` | Dependency fixes, architecture stabilization, dev commands & Rust/Flutter baseline | `S1-P1.1-01` | Rust Core + Flutter UI | `NOT_STARTED` |
+| P1.2 | `S1-P1.2-01` | Global contract, specialist agent charters (12), rules & engineering standards | `S0-P0.1-04` | Principal Architect | `NOT_STARTED` |
+| P1.2 | `S1-P1.2-02` | Skills, workflows, progress-tracking templates & approval gates | `S1-P1.2-01` | Principal Architect | `NOT_STARTED` |
+| P1.3 | `S1-P1.3-01` | GitHub branch/security policies & live CI + security/dependency audits (`gh` / UI) | `S1-P1.1-02` | DevOps + Security | `NOT_STARTED` |
+| P1.3 | `S1-P1.3-02` | Selective/all-platform build matrix, flat artifacts, checksums, manifests, SBOM & release gates (verify `6073bae` live) | `S1-P1.3-01` | DevOps | `NOT_STARTED` |
+
+### STAGE 2 — Rust–Flutter Integration
+| Phase | Subphase | Scope / Deliverable | Depends On | Owner | Status |
+|---|---|---|---|---|---|
+| P2.1 | `S2-P2.1-01` | Validate bridge architecture, toolchain (`flutter_rust_bridge_codegen 2.13.0`, MSVC/Android SDKs) & symbol export plan | Stage 1 | Rust Core + Platform | `NOT_STARTED` |
+| P2.1 | `S2-P2.1-02` | Generate pinned `flutter_rust_bridge` 2.13.0 bindings & resolve `cdylib` linking/exports (fix 65,535-symbol MinGW limit) | `S2-P2.1-01` | Rust Core | `NOT_STARTED` |
+| P2.1 | `S2-P2.1-03` | Typed contracts/errors, engine lifecycle, cancellation tokens & event streaming | `S2-P2.1-02` | Rust Core + Flutter UI | `NOT_STARTED` |
+| P2.2 | `S2-P2.2-01` | Connect storage, filesystem, metadata, indexing, watchers, browse & safe-op APIs | `S2-P2.1-03` | Rust Core + Filesystem | `NOT_STARTED` |
+| P2.2 | `S2-P2.2-02` | Connect search, collections, tags, duplicates, previews & media APIs | `S2-P2.2-01` | Rust Core + Search + Media | `NOT_STARTED` |
+| P2.2 | `S2-P2.2-03` | Connect AI, semantic, knowledge, editing, workflows, sync & settings APIs | `S2-P2.2-02` | Rust Core + AI + Security | `NOT_STARTED` |
+| P2.3 | `S2-P2.3-01` | Replace `UnlinkedEngineRepository` (`BUG-001`) with live `NexusEngineRepository` wiring | `S2-P2.2-03` | Flutter UI | `NOT_STARTED` |
+| P2.3 | `S2-P2.3-02` | Implement real loading/success/empty/error/permission/offline/unsupported states, progress, cancellation & navigation | `S2-P2.3-01` | Flutter UI + QA | `NOT_STARTED` |
+
+### STAGE 3 — Filesystem and Storage
+| Phase | Subphase | Scope / Deliverable | Depends On | Owner | Status |
+|---|---|---|---|---|---|
+| P3.1 | `S3-P3.1-01` | Platform volume/drive detection, root registration & OS permission flows | Stage 2 | Filesystem + Platform | `NOT_STARTED` |
+| P3.1 | `S3-P3.1-02` | Recursive scanning, removable drives, symlink/loop & inaccessible-path safety | `S3-P3.1-01` | Filesystem | `NOT_STARTED` |
+| P3.2 | `S3-P3.2-01` | Stable file identity, incremental indexing & live OS watcher reconciliation (`notify`) | `S3-P3.1-02` | Filesystem + Search | `NOT_STARTED` |
+| P3.2 | `S3-P3.2-02` | Rename/move/delete/external-change handling & interrupted-scan recovery | `S3-P3.2-01` | Filesystem | `NOT_STARTED` |
+| P3.3 | `S3-P3.3-01` | Real directory navigation, listings, sorting, filtering, pagination & metadata inspector | `S3-P3.2-02` | Flutter UI + Filesystem | `NOT_STARTED` |
+| P3.3 | `S3-P3.3-02` | Safe operations, multi-select, undo & virtualized large-directory UI | `S3-P3.3-01` | Flutter UI + Filesystem | `NOT_STARTED` |
+
+### STAGE 4 — Search and Content Intelligence
+| Phase | Subphase | Scope / Deliverable | Depends On | Owner | Status |
+|---|---|---|---|---|---|
+| P4.1 | `S4-P4.1-01` | Filename/path, metadata & Tantivy full-text search with filters, facets & fuzzy matching | Stage 3 | Search | `NOT_STARTED` |
+| P4.1 | `S4-P4.1-02` | Ranking tuning, progressive/cancellable UI results & reproducible benchmarks | `S4-P4.1-01` | Search + QA | `NOT_STARTED` |
+| P4.2 | `S4-P4.2-01` | Text, Markdown, PDF & image previews with safe bounds | `S4-P4.1-01` | Media + Flutter UI | `NOT_STARTED` |
+| P4.2 | `S4-P4.2-02` | Audio, video & secure archive previews; unsupported/malformed/oversized handling | `S4-P4.2-01` | Media + Security | `NOT_STARTED` |
+| P4.3 | `S4-P4.3-01` | Native document/PDF structure & table extraction + OCR backend integration (SPDX-clean) | `S4-P4.2-02` | Document Editing + Platform | `NOT_STARTED` |
+| P4.3 | `S4-P4.3-02` | Native image features/similarity, audio STT transcription, video scenes/timestamps & provenance | `S4-P4.3-01` | Media + AI | `NOT_STARTED` |
+
+### STAGE 5 — Semantic Search and AI
+| Phase | Subphase | Scope / Deliverable | Depends On | Owner | Status |
+|---|---|---|---|---|---|
+| P5.1 | `S5-P5.1-01` | Real embedding providers, vector persistence/indexing & semantic/hybrid search | Stage 4 | AI + Search | `NOT_STARTED` |
+| P5.1 | `S5-P5.1-02` | Permission/modality filtering, recall/latency quality & scalability benchmarks | `S5-P5.1-01` | AI + QA | `NOT_STARTED` |
+| P5.2 | `S5-P5.2-01` | Model registry, native local inference backend & resource-aware routing | `S5-P5.1-02` | AI + Platform | `NOT_STARTED` |
+| P5.2 | `S5-P5.2-02` | Consent-gated cloud AI, RAG, citation verifier, AI Workspace UI & privacy/hallucination/prompt-injection tests | `S5-P5.2-01` | AI + Security + Flutter UI | `NOT_STARTED` |
+| P5.3 | `S5-P5.3-01` | Knowledge graph ingestion/provenance & interactive relationship exploration UI | `S5-P5.2-02` | AI + Flutter UI | `NOT_STARTED` |
+| P5.3 | `S5-P5.3-02` | Explainable recommendations, classification, AI organization & confidence/approval controls | `S5-P5.3-01` | AI + QA | `NOT_STARTED` |
+
+### STAGE 6 — Editing
+| Phase | Subphase | Scope / Deliverable | Depends On | Owner | Status |
+|---|---|---|---|---|---|
+| P6.1 | `S6-P6.1-01` | Edit sessions, autosave, undo/redo, crash recovery & external-change conflict detection wired to UI | Stage 5 | Document Editing + Flutter UI | `NOT_STARTED` |
+| P6.2 | `S6-P6.2-01` | TXT, Markdown, CSV & TSV editing with golden round-trip verification | `S6-P6.1-01` | Document Editing | `NOT_STARTED` |
+| P6.2 | `S6-P6.2-02` | PDF, DOCX, ODT & XLSX editing backends with honest fidelity tiers & round-trip tests | `S6-P6.2-01` | Document Editing | `NOT_STARTED` |
+| P6.3 | `S6-P6.3-01` | Non-destructive image, audio & video editing, export & conversion (codec/licensing `NFR-LIC-01` gate) | `S6-P6.1-01` | Media + Security | `NOT_STARTED` |
+| P6.4 | `S6-P6.4-01` | Connect editors to browsing/previews, save/recovery UI, responsive split panes, format tests & limitations | `S6-P6.2-02`, `S6-P6.3-01` | Flutter UI + QA | `NOT_STARTED` |
+
+### STAGE 7 — Organization and Automation
+| Phase | Subphase | Scope / Deliverable | Depends On | Owner | Status |
+|---|---|---|---|---|---|
+| P7.1 | `S7-P7.1-01` | Tags, collections, smart collections, duplicate review, batch ops & reversible history (UI + engine) | Stage 6 | Rust Core + Flutter UI | `NOT_STARTED` |
+| P7.2 | `S7-P7.2-01` | Storage intelligence analytics, root/extension charts, large/duplicate analysis, dry-run cleanup & archive recs | `S7-P7.1-01` | Rust Core + Flutter UI | `NOT_STARTED` |
+| P7.3 | `S7-P7.3-01` | Automation triggers, conditions, allowlisted actions, dry-run previews, approvals, audit & untrusted-content firewall | `S7-P7.2-01` | Security + Rust Core + Flutter UI | `NOT_STARTED` |
+
+### STAGE 8 — Security, Privacy and Sync
+| Phase | Subphase | Scope / Deliverable | Depends On | Owner | Status |
+|---|---|---|---|---|---|
+| P8.1 | `S8-P8.1-01` | OS keystores, encryption, key lifecycle, permissions, privacy, revocation, recovery, audit & secure cleanup | Stage 7 | Security + Platform | `NOT_STARTED` |
+| P8.2 | `S8-P8.2-01` | Device identity/auth, encrypted protocol & self-hosted relay implementation | `S8-P8.1-01` | Security + Rust Core | `NOT_STARTED` |
+| P8.2 | `S8-P8.2-02` | Selective/resumable sync, binary conflict copies, remote access, Sync UI & offline/adversarial/recovery tests | `S8-P8.2-01` | Security + Flutter UI + QA | `NOT_STARTED` |
+
+### STAGE 9 — Cross-Platform and UX
+| Phase | Subphase | Scope / Deliverable | Depends On | Owner | Status |
+|---|---|---|---|---|---|
+| P9.1 | `S9-P9.1-01` | Desktop validation: Windows, Linux & macOS builds, runtime, background daemon, native storage permissions & security | Stage 8 | Platform + DevOps | `NOT_STARTED` |
+| P9.1 | `S9-P9.1-02` | Mobile & Web validation: Android, iOS & Web/PWA builds, runtime, permissions, sandbox & security | `S9-P9.1-01` | Platform + QA | `NOT_STARTED` |
+| P9.2 | `S9-P9.2-01` | All 16-view navigation/interactions, discoverability, adaptive layouts, split views, keyboard/touch & drag/drop | `S9-P9.1-02` | Flutter UI | `NOT_STARTED` |
+| P9.2 | `S9-P9.2-02` | Accessibility, themes (light/dark/system), localization/RTL, 200% text scaling, onboarding & all UI states | `S9-P9.2-01` | Flutter UI + QA | `NOT_STARTED` |
+
+### STAGE 10 — Quality and Acceptance
+| Phase | Subphase | Scope / Deliverable | Depends On | Owner | Status |
+|---|---|---|---|---|---|
+| P10.1 | `S10-P10.1-01` | Startup, memory, scanning, indexing, search, UI, AI, media & editor benchmarks; optimize & remeasure | Stage 9 | QA + Rust Core | `NOT_STARTED` |
+| P10.2 | `S10-P10.2-01` | Dependency audits, filesystem/archive fuzzing, malformed files & crash/disk-full recovery | `S10-P10.1-01` | Security + QA | `NOT_STARTED` |
+| P10.2 | `S10-P10.2-02` | Privacy/AI/sync attack testing & critical/high defect resolution | `S10-P10.2-01` | Security + QA | `NOT_STARTED` |
+| P10.3 | `S10-P10.3-01` | E2E flows (storage→browse, scan→search, search→preview, organize, edit/recover, AI/citations), regression & final acceptance report | `S10-P10.2-02` | QA + Architect | `NOT_STARTED` |
+
+### STAGE 11 — Production Release
+| Phase | Subphase | Scope / Deliverable | Depends On | Owner | Status |
+|---|---|---|---|---|---|
+| P11.1 | `S11-P11.1-01` | Cross-OS packaging, code signing/notarization, Web/PWA deployment, checksums, manifests & SBOM | Stage 10 | DevOps + Platform | `NOT_STARTED` |
+| P11.2 | `S11-P11.2-01` | Docs, onboarding, changelog, release notes, signing/secrets, independent security/QA, readiness report & explicit release approval | `S11-P11.1-01` | Principal Architect + Security + QA | `NOT_STARTED` |
+
+---
+
+## Historical Baseline — Stages 0–9 Foundation (pre-recovery, preserved verbatim)
+
+Honest status labels (legacy): `planned` · `in progress` · `blocked` · `implemented` · `tested` · `validated` · `released`.
 
 One subphase is executed at a time with explicit user approval before starting and after completing each subphase.
 

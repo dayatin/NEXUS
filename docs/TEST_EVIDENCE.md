@@ -1,0 +1,27 @@
+# NEXUS — Test Evidence Register
+
+**Baseline Commit:** `6073bae` · **Last Updated:** 2026-12-22 (`S0-P0.3-03`)  
+**Source Run:** [S0_P0_3_01_BASELINE_VERIFICATION.md](stage0_recovery/S0_P0_3_01_BASELINE_VERIFICATION.md) & [S0_P0_1_02](stage0_recovery/S0_P0_1_02_RUST_ARCH_AND_DEPS_AUDIT.md)
+
+## 1. Executed Test & Audit Runs
+
+| Test ID | Suite / Command | Result | Exit | Duration | Date | Scope / Caveat |
+|---|---|---|---:|---:|---|---|
+| `TEST-RS-FMT` | `cargo fmt --all -- --check` | Pass | `0` | `0.7s` | 2026-12-22 | Formatting only |
+| `TEST-RS-CLIPPY` | `cargo clippy --workspace --all-targets -- -D warnings` | Pass | `0` | `1.1s` | 2026-12-22 | Static lint only |
+| `TEST-RS-ALL` | `cargo test --workspace` | **`81/81` passed (`62` harnesses, `0` failed, `0` ignored)** | `0` | `24.2s` | 2026-12-22 | Unit/integration tests on current Rust crates; no native media/LLM/net backends |
+| `TEST-RS-WASM` | `cargo check -p nexus-kernel -p nexus-domain -p nexus-events --target wasm32-unknown-unknown` | Pass | `0` | `0.9s` | 2026-12-22 | Layer 0 compile check only |
+| `TEST-RS-DENY` | `cargo deny check` | Pass (`0` errors; `1` unused lic + `6` dup warnings) | `0` | *(unrecorded)* | 2026-12-22 | `S0-P0.1-02` |
+| `TEST-RS-AUDIT` | `cargo audit` | **`0` CVEs** (`231` deps vs `1,673` advisories) | `0` | *(unrecorded)* | 2026-12-22 | `S0-P0.1-02` |
+| `TEST-FL-ANALYZE` | `flutter analyze` | **`No issues found!`** | `0` | `16.7s` | 2026-12-22 | Flutter `3.38.4` |
+| `TEST-FL-ALL` | `flutter test` | **`13/13` passed** | `0` | `12.2s` | 2026-12-22 | Shell/a11y/RTL/200%-scale/contracts against `UnlinkedEngineRepository` |
+| `TEST-FL-WEB` | `flutter build web --release` | **Built `build\web`** (Wasm dry run OK) | `0` | `37.2s` | 2026-12-22 | Web shell only (no Rust WASM linked) |
+| `TEST-WIN-LAUNCH` | Local launch of repaired `C:\Users\daya\AppData\Local\Programs\NEXUS\nexus_app.exe` & portable copy | **`HasExited=False` after `4s`, title `NEXUS`** | `0` | `4s` each | 2026-12-22 | Verified fix for flattened `data/` dir (`6073bae`) |
+
+## 2. Not Yet Executed (Honest Missing Evidence)
+- `TEST-COV`: `cargo-llvm-cov` code-coverage percentage (deferred — Stage 10).
+- `TEST-CI-MATRIX`: Live GitHub Actions re-run on `6073bae` (Windows `data/` fix) and full 6-platform matrix (`DEBT-005`).
+- `TEST-FFI-LIVE`: Real Flutter ↔ Rust `flutter_rust_bridge` 2.13.0 round-trip (`BUG-004`).
+- `TEST-EVAL-LIVE`: Real LLM RAG/citation/injection evals, real OCR CER, real STT WER, real PDF/Office round-trips (`BUG-003`).
+- `TEST-FUZZ`: `cargo-fuzz` filesystem/archive/parser fuzzing (`S10-P10.2-01`).
+- `TEST-E2E-APP`: Connected app E2E flows (`storage→browse`, `scan→search`, `edit→recover`, `sync`) (`S10-P10.3-01`).
