@@ -1,11 +1,14 @@
-//! Integration tests for `nexus-documents` safe extraction, chunking, and security warnings.
+//! Integration tests for `nexus-documents` extraction, chunking, archive guard & provider traits.
 
 use nexus_documents::{
-    DocumentWarning, ExtractionLimits, compute_span_hash, extract_text_document,
+    ArchiveEntryMeta, ArchiveLimits, DocumentWarning, ExtractionLimits, OcrEngine, OfficeExtractor,
+    PdfExtractor, UnavailableBackend, compute_span_hash, extract_text_document,
+    validate_archive_entries,
 };
 use nexus_domain::CitationLocator;
 use nexus_kernel::{CancelToken, NexusErrorCode};
 use std::fs;
+use std::path::Path;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 fn temp_dir(tag: &str) -> std::path::PathBuf {
@@ -78,7 +81,6 @@ fn csv_formula_injection_warning_binary_spoof_size_cap_and_cancel() {
             .contains(&DocumentWarning::FormulaInjectionRisk { row: 2 })
     );
 
-    // Binary spoof rejected cleanly
     fs::write(root.join("evil.txt"), b"hello\0world\0bin").expect("bin");
     let err = extract_text_document(
         &root,
@@ -90,7 +92,6 @@ fn csv_formula_injection_warning_binary_spoof_size_cap_and_cancel() {
     .unwrap_err();
     assert_eq!(err.code, NexusErrorCode::CorruptData);
 
-    // Size cap emits TruncatedSizeCap warning instead of OOM
     fs::write(root.join("big.txt"), "line\n".repeat(100).as_bytes()).expect("big");
     let trunc = extract_text_document(
         &root,
@@ -105,7 +106,6 @@ fn csv_formula_injection_warning_binary_spoof_size_cap_and_cancel() {
     .expect("trunc");
     assert!(trunc.warnings.contains(&DocumentWarning::TruncatedSizeCap));
 
-    // Cancelled token aborts immediately
     let tok = CancelToken::new();
     tok.cancel();
     let ce = extract_text_document(
@@ -119,4 +119,99 @@ fn csv_formula_injection_warning_binary_spoof_size_cap_and_cancel() {
     assert_eq!(ce.code, NexusErrorCode::Cancelled);
 
     let _ = fs::remove_dir_all(&root);
+}
+
+#[test]
+fn archive_guard_blocks_zip_slip_symlinks_bombs_and_allows_safe_entries() {
+    let limits = ArchiveLimits::default();
+    let safe = vec![
+        ArchiveEntryMeta {
+            raw_name: "docs/report.pdf".into(),
+            compressed_bytes: 5_000,
+            uncompressed_bytes: 12_000,
+            is_symlink: false,
+            nesting_depth: 0,
+        },
+        ArchiveEntryMeta {
+            raw_name: "notes/café_年度报告.md".into(),
+            compressed_bytes: 200,
+            uncompressed_bytes: 400,
+            is_symlink: false,
+            nesting_depth: 1,
+        },
+    ];
+    validate_archive_entries(&safe, &limits).expect("safe entries allowed");
+
+    let mut bad = safe.clone();
+    bad[0].raw_name = "../../etc/shadow".into();
+    assert_eq!(
+        validate_archive_entries(&bad, &limits).unwrap_err().code,
+        NexusErrorCode::PermissionDenied
+    );
+
+    let mut sym = safe.clone();
+    sym[0].is_symlink = true;
+    assert_eq!(
+        validate_archive_entries(&sym, &limits).unwrap_err().code,
+        NexusErrorCode::PermissionDenied
+    );
+
+    let bomb = vec![ArchiveEntryMeta {
+        raw_name: "bomb.xml".into(),
+        compressed_bytes: 2_048,
+        uncompressed_bytes: 200 * 1024 * 1024,
+        is_symlink: false,
+        nesting_depth: 0,
+    }];
+    assert_eq!(
+        validate_archive_entries(&bomb, &limits).unwrap_err().code,
+        NexusErrorCode::CorruptData
+    );
+
+    let nested = vec![ArchiveEntryMeta {
+        raw_name: "a.zip".into(),
+        compressed_bytes: 100,
+        uncompressed_bytes: 200,
+        is_symlink: false,
+        nesting_depth: 5,
+    }];
+    assert_eq!(
+        validate_archive_entries(&nested, &limits).unwrap_err().code,
+        NexusErrorCode::ResourceLimit
+    );
+
+    let many_limits = ArchiveLimits {
+        max_entries: 1,
+        ..ArchiveLimits::default()
+    };
+    assert_eq!(
+        validate_archive_entries(&safe, &many_limits)
+            .unwrap_err()
+            .code,
+        NexusErrorCode::ResourceLimit
+    );
+}
+
+#[test]
+fn unavailable_backends_report_model_unavailable_honestly() {
+    let b = UnavailableBackend;
+    let tok = CancelToken::new();
+    assert_eq!(
+        b.extract_pdf(Path::new("a.pdf"), &tok).unwrap_err().code,
+        NexusErrorCode::ModelUnavailable
+    );
+    assert_eq!(
+        b.extract_tables(Path::new("a.pdf"), &tok).unwrap_err().code,
+        NexusErrorCode::ModelUnavailable
+    );
+    assert_eq!(
+        b.extract_office(Path::new("a.docx"), "application/octet-stream", &tok)
+            .unwrap_err()
+            .code,
+        NexusErrorCode::ModelUnavailable
+    );
+    assert_eq!(
+        b.recognize_image(b"img", "en", &tok).unwrap_err().code,
+        NexusErrorCode::ModelUnavailable
+    );
 }

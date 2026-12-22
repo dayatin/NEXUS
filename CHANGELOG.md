@@ -234,3 +234,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `crates/nexus-documents`: Bounded, cancellable safe extraction for TXT/Markdown/CSV/TSV (`extractors.rs`, `lib.rs`, `tests/documents_integration.rs`), code-fence-safe Markdown outlines & frontmatter, CSV formula-injection risk warnings, binary-spoof rejection (`EC-08`), deterministic 16-byte SHA-256 `span_hash` anchors (`FR-AI-04`), and mandatory `untrusted = true` firewall tagging (`FR-AI-07`). Zero new external crates.
 #### Changed
 - Updated `nexus-documents/Cargo.toml`, `ROADMAP.md`, and `TODO.md` to record P4.1/S1 as `implemented` (awaiting sign-off).
+
+#### Validated
+- **P4.1 / S1** marked `validated` (commit `1a8f24e`, 20/20 crates + 6 integration suites green, zero warnings, 15 clean commits on `main`) with explicit user approval.
+
+### Stage 4 — P4.1 / S2 (2026-12-22)
+#### Added
+- `crates/nexus-documents/src/archive_guard.rs`: Strict `EC-09` validator rejecting zip-slip, symlinks, reserved names, compression-ratio bombs, per-entry/total byte caps, entry-count caps, and nested-archive depth bombs.
+- `crates/nexus-documents/src/providers.rs`: Provider-neutral `PdfExtractor`, `OfficeExtractor`, and `OcrEngine` traits plus honest `UnavailableBackend` returning `ModelUnavailable` (zero mocked content, zero new deps).
+#### Changed
+- Updated `nexus-documents/src/lib.rs`, `documents_integration.rs`, `ROADMAP.md`, and `TODO.md` to record P4.1/S2 as `implemented` (awaiting sign-off to close P4.1).

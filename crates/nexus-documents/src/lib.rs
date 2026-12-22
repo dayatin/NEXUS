@@ -1,10 +1,16 @@
 //! NEXUS Layer 3 module `documents` — safe bounded document extraction & citation chunking.
 
+pub mod archive_guard;
 pub mod extractors;
+pub mod providers;
 
+pub use archive_guard::{ArchiveEntryMeta, ArchiveLimits, validate_archive_entries};
 pub use extractors::{
     DocumentWarning, ExtractedChunk, HeadingEntry, chunk_lines, compute_span_hash,
     extract_markdown_structure, inspect_delimited, looks_binary,
+};
+pub use providers::{
+    OcrEngine, OcrResult, OfficeExtractor, PdfExtractor, PdfTable, UnavailableBackend,
 };
 
 use nexus_filesystem::resolve_within_root;
