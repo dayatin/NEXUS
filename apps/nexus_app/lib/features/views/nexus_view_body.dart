@@ -41,6 +41,7 @@ class NexusViewBody extends StatefulWidget {
 class _NexusViewBodyState extends State<NexusViewBody> {
   String? _editorRootId;
   String? _editorRelPathHint;
+  bool _showOnboarding = true;
 
   void _openInEditor(String rootId, String relPath) {
     setState(() {
@@ -156,6 +157,10 @@ class _NexusViewBodyState extends State<NexusViewBody> {
           ),
         ),
         const SizedBox(height: NexusTokens.spaceMd),
+        if (_showOnboarding) ...[
+          _onboardingCard(context),
+          const SizedBox(height: NexusTokens.spaceMd),
+        ],
         _contractCard(context),
         const SizedBox(height: NexusTokens.spaceLg),
         Text(
@@ -282,6 +287,10 @@ class _NexusViewBodyState extends State<NexusViewBody> {
         const SizedBox(height: NexusTokens.spaceMd),
         _platformCard(context),
         const SizedBox(height: NexusTokens.spaceMd),
+        if (_showOnboarding) ...[
+          _onboardingCard(context),
+          const SizedBox(height: NexusTokens.spaceMd),
+        ],
         _contractCard(context),
       ],
     );
@@ -315,6 +324,65 @@ class _NexusViewBodyState extends State<NexusViewBody> {
               profile.notes,
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _onboardingCard(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Card(
+      key: const ValueKey('onboarding-card'),
+      child: Padding(
+        padding: const EdgeInsets.all(NexusTokens.spaceLg),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.rocket_launch_outlined, color: scheme.primary),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Quick Start — Privacy-First Workflow',
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                ),
+                TextButton(
+                  onPressed: () => setState(() => _showOnboarding = false),
+                  child: const Text('Dismiss'),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            const Text('1. Register & index a local folder in Browse (originals stay in place).'),
+            const Text('2. Search, filter by modality, or inspect files offline with zero uploads.'),
+            const Text('3. Optional: enable local/consent-gated AI or self-hosted E2E sync explicitly.'),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              children: [
+                FilledButton.tonalIcon(
+                  onPressed: () => onNavigate(NexusDestination.browse),
+                  icon: const Icon(Icons.folder_open_outlined, size: 18),
+                  label: const Text('Open Browse'),
+                ),
+                OutlinedButton.icon(
+                  onPressed: () => onNavigate(NexusDestination.settings),
+                  icon: const Icon(Icons.tune_outlined, size: 18),
+                  label: const Text('Privacy & Settings'),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'Tip: press Ctrl/Cmd+K anytime to jump across all 16 views.',
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
                   ),
             ),
           ],

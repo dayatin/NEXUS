@@ -116,12 +116,12 @@ Master recovery & production roadmap (**Stages 0–11**) plus preserved historic
 | P9.1 | `S9-P9.1-01` | Desktop validation: Windows, Linux & macOS builds, runtime, background daemon, native storage permissions & security | Stage 8 | Platform + DevOps | `VALIDATED` *(user approved; audited win/linux/macos/CI + fixed macOS `user-selected.read-write` entitlement + `DESKTOP_VALIDATION_S9.md`)* |
 | P9.1 | `S9-P9.1-02` | Mobile & Web validation: Android, iOS & Web/PWA builds, runtime, permissions, sandbox & security | `S9-P9.1-01` | Platform + QA | `VALIDATED` *(Phase `P9.1` closed with user approval; Android `allowBackup="false"`, Web `no-referrer`/`theme-color`, `MOBILE_WEB_VALIDATION_S9.md`, Web release OK)* |
 | P9.2 | `S9-P9.2-01` | All 16-view navigation/interactions, discoverability, adaptive layouts, split views, keyboard/touch & drag/drop | `S9-P9.1-02` | Flutter UI | `VALIDATED` *(user approved; **16/16** views wired via `NexusModalityView`, zero `_buildPlannedView` fallbacks, fixed `400dp` pagination overflow; `40/40` Flutter + Web OK)* |
-| P9.2 | `S9-P9.2-02` | Accessibility, themes (light/dark/system), localization/RTL, 200% text scaling, onboarding & all UI states | `S9-P9.2-01` | Flutter UI + QA | `IN_PROGRESS` *(approved — onboarding guide, `ux_matrix_test.dart`, `UX_A11Y_VALIDATION_S9.md`)* |
+| P9.2 | `S9-P9.2-02` | Accessibility, themes (light/dark/system), localization/RTL, 200% text scaling, onboarding & all UI states | `S9-P9.2-01` | Flutter UI + QA | `VALIDATED` *(Phase `P9.2` & **Stage 9 closed** with user approval; onboarding card, `ux_matrix_test.dart` RTL+200% scale, `UX_A11Y_VALIDATION_S9.md`; `42/42` Flutter + Web OK)* |
 
 ### STAGE 10 — Quality and Acceptance
 | Phase | Subphase | Scope / Deliverable | Depends On | Owner | Status |
 |---|---|---|---|---|---|
-| P10.1 | `S10-P10.1-01` | Startup, memory, scanning, indexing, search, UI, AI, media & editor benchmarks; optimize & remeasure | Stage 9 | QA + Rust Core | `NOT_STARTED` |
+| P10.1 | `S10-P10.1-01` | Startup, memory, scanning, indexing, search, UI, AI, media & editor benchmarks; optimize & remeasure | Stage 9 | QA + Rust Core | `IN_PROGRESS` *(approved — fresh `--release` benchmarks + full workspace Rust regression)* |
 | P10.2 | `S10-P10.2-01` | Dependency audits, filesystem/archive fuzzing, malformed files & crash/disk-full recovery | `S10-P10.1-01` | Security + QA | `NOT_STARTED` |
 | P10.2 | `S10-P10.2-02` | Privacy/AI/sync attack testing & critical/high defect resolution | `S10-P10.2-01` | Security + QA | `NOT_STARTED` |
 | P10.3 | `S10-P10.3-01` | E2E flows (storage→browse, scan→search, search→preview, organize, edit/recover, AI/citations), regression & final acceptance report | `S10-P10.2-02` | QA + Architect | `NOT_STARTED` |

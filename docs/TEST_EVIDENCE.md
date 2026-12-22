@@ -151,3 +151,6 @@
 | `TEST-FL-ANALYZE-S9P9201` | `S9-P9.2-01` | `flutter analyze` | **`No issues found!`** | `0` | `2.6s` | 2026-12-22 | Clean after removing unused `nexus_empty_state.dart` import |
 | `TEST-FL-TEST-S9P9201` | `S9-P9.2-01` | `flutter test` | **`40/40` passed** | `0` | `16s` | 2026-12-22 | Added `modality_views_test.dart`; caught & fixed 20px `400dp` pagination overflow via `Wrap` |
 | `TEST-FL-WEB-S9P9201` | `S9-P9.2-01` | `flutter build web --release` | **Built `build\web`** (Wasm dry run OK) | `0` | `40.6s` | 2026-12-22 | Zero `dart:ffi` contamination |
+| `TEST-FL-ANALYZE-S9P9202` | `S9-P9.2-02` | `flutter analyze` | **`No issues found!`** | `0` | `3.1s` | 2026-12-22 | Includes `Home` onboarding card & `ux_matrix_test.dart` |
+| `TEST-FL-TEST-S9P9202` | `S9-P9.2-02` | `flutter test` | **`42/42` passed** | `0` | `22s` | 2026-12-22 | Zero overflow across Light/Dark + RTL + 200% text scaling on 11 core views + onboarding dismiss |
+| `TEST-FL-WEB-S9P9202` | `S9-P9.2-02` | `flutter build web --release` | **Built `build\web`** (Wasm dry run OK) | `0` | `40.7s` | 2026-12-22 | Zero `dart:ffi` contamination |

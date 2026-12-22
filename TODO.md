@@ -180,5 +180,6 @@ Status labels: `planned` · `in progress` · `blocked` · `implemented` · `test
 - [x] **S9-P9.1-01**: Desktop validation (Windows, Linux, macOS configs, permissions & CI matrix) (`VALIDATED` — user approved; macOS entitlement fixed + `DESKTOP_VALIDATION_S9.md`)
 - [x] **S9-P9.1-02**: Mobile & Web validation (Android, iOS, Web/PWA configs, permissions & security) (`VALIDATED` — **Phase `P9.1` closed** with user approval; Android `allowBackup="false"`, Web `no-referrer`/`theme-color`, Web release OK)
 - [x] **S9-P9.2-01**: Wire Documents/Images/Videos/Audio via `NexusModalityView` (16/16 live views) (`VALIDATED` — user approved; `40/40` Flutter + Web OK)
-- [ ] **S9-P9.2-02**: A11y/RTL/200% text-scale matrix, onboarding card & `UX_A11Y_VALIDATION_S9.md` (`IN_PROGRESS` — approved)
+- [x] **S9-P9.2-02**: A11y/RTL/200% text-scale matrix, onboarding card & `UX_A11Y_VALIDATION_S9.md` (`VALIDATED` — **Phase `P9.2` & Stage 9 closed** with user approval; `42/42` Flutter + Web OK)
+- [ ] **S10-P10.1-01**: Reproducible `--release` search/vector benchmarks & full Rust workspace baseline (`IN_PROGRESS` — approved)
 - [x] **BUG-008 fix (`nexus-search` + `nexus-indexer`)**: Preserve SQLite `chunks.text_excerpt` (1 MiB UTF-8-safe cap) during Tantivy `sync_outbox_batch` and `rebuild_from_store`, use real `now_ms`, and preserve `volume_uuid`/`sync_enabled`/`created_at_ms` during `index_storage_root` (`VALIDATED` — user approved; regression tests green)

@@ -1195,3 +1195,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `flutter analyze` (`No issues found!`, `2.6s`), `flutter test` (`40/40` passed, `16s`), `flutter build web --release` (`Built build\web`, `40.6s`, Wasm dry run OK).
 #### Validated
 - **`S9-P9.2-01`** marked `VALIDATED` with explicit user approval (**16/16** views live-wired, `flutter analyze` 0, `flutter test` `40/40`, `flutter build web --release` exit `0`).
+
+
+### Recovery Roadmap v2 — Stage 9 / `S9-P9.2-02` (2026-12-22)
+#### Added
+- `apps/nexus_app/lib/features/views/nexus_view_body.dart`: Added dismissible **Quick Start — Privacy-First Workflow** onboarding card on `Home` with links to `Browse` and `Privacy & Settings` plus `Ctrl/Cmd+K` tip.
+- `apps/nexus_app/test/ux_matrix_test.dart`: Added Home onboarding visibility/dismiss test and Light/Dark + RTL + 200% text-scale overflow matrix across 11 core views.
+- `docs/platform/UX_A11Y_VALIDATION_S9.md`: Recorded UX/a11y/RTL/theme coverage and honest remaining gaps (ARB localization extraction, OS drag-and-drop plugin, manual screen-reader pass).
+- Updated `ROADMAP.md`, `TODO.md`, `docs/PROJECT_STATUS.md`, and `docs/TEST_EVIDENCE.md` (`S9-P9.2-02` → `IMPLEMENTED`, awaiting sign-off to close Phase `P9.2` & **Stage 9**).
+#### Verification
+- `flutter analyze` (`No issues found!`, `3.1s`), `flutter test` (`42/42` passed, `22s`), `flutter build web --release` (`Built build\web`, `40.7s`, Wasm dry run OK).
+#### Validated
+- **`S9-P9.2-02`** marked `VALIDATED`; **Phase `P9.2` (`2/2`)** and **Stage 9 (`Cross-Platform and UX`) closed** with explicit user approval (`flutter analyze` 0, `flutter test` `42/42`, `flutter build web --release` exit `0`).
