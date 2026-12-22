@@ -828,15 +828,6 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Updated `ROADMAP.md`, `TODO.md`, `docs/PROJECT_STATUS.md`, and `docs/TEST_EVIDENCE.md`.
 #### Validated
 - **`S2-P2.3-02`** marked `VALIDATED`; **Phase `P2.3` (`2/2`)** and **Stage 2 (`Rust–Flutter Integration`) closed** with explicit user approval (`flutter analyze` 0, `flutter test` `23/23`, `flutter build web --release` exit `0`).
-
-### Recovery Roadmap v2 — Stage 3 / `S3-P3.1-01` (2026-12-22)
-#### Added
-- `crates/nexus-filesystem/src/volumes.rs`: Pure-safe (`unsafe_code = "forbid"`, zero new deps) cross-platform volume/mount enumeration (`discover_volumes`, `parse_proc_mounts`, `unescape_proc_mount_field`) and non-destructive root permission/availability probes (`probe_root_permissions`, `check_root_availability`).
-- `crates/nexus-filesystem/tests/volumes_integration.rs`: Cross-OS `/proc/self/mounts` parser tests (octal escapes, pseudo-fs filtering, removable/network/fixed classification), live host volume discovery check, and non-destructive permission probe checks.
-#### Changed
-- `crates/nexus-api/src/engine.rs` & `lib.rs`: Added `VolumeDto`, `RootPermissionDto`, `list_volumes()`, `probe_root_permissions()`, and `refresh_root_availability()` (mapping `Online`/`Revoked`/`Missing`/`OfflineDrive` honestly with audit events and preserving `volume_uuid`/`sync_enabled`/`created_at_ms`); tightened `add_root()` to validate readability via `probe_root_permissions()`.
-- `crates/nexus-api/tests/engine_slice1.rs`: Added `engine_volume_discovery_permission_probe_and_root_availability_refresh`.
-- Updated `ROADMAP.md`, `TODO.md`, `docs/PROJECT_STATUS.md`, and `docs/TEST_EVIDENCE.md`.
 #### Validated
 - **`S3-P3.1-01`** marked `VALIDATED` with explicit user approval (`cargo fmt --check`, `clippy -D warnings`, `cargo test -p nexus-filesystem -p nexus-api` `14/14`).
 
@@ -866,3 +857,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Updated `ROADMAP.md`, `TODO.md`, `docs/PROJECT_STATUS.md`, and `docs/TEST_EVIDENCE.md`.
 #### Validated
 - **`S3-P3.2-01`** marked `VALIDATED` with explicit user approval (`cargo fmt --check`, `clippy -D warnings`, `cargo test -p nexus-indexer` `5/5`).
+
+### Recovery Roadmap v2 — Stage 3 / `S3-P3.2-02` (2026-12-22)
+#### Added
+- `crates/nexus-storage/src/repo.rs`: Added `get_file_hash()` and atomic `relocate_file()` preserving canonical `file_id`, tags, collections, and graph edges when `new_rel_path` is unoccupied (gracefully returning `Ok(None)` on path conflicts).
+- `crates/nexus-indexer/src/lib.rs`: Added `IndexReport::renamed` and unambiguous 1-to-1 `(sha256, size_bytes)` rename/move reconciliation on complete hashed scans; preserves interrupted/truncated scan safety with zero false deletions.
+- `crates/nexus-indexer/tests/indexer_integration.rs`: Added `rename_and_move_preserve_file_id_and_attached_tags` and `truncated_scan_recovers_cleanly_without_false_deletions`.
+#### Changed
+- `crates/nexus-indexer/tests/watcher_integration.rs`: Updated live rename assertion to expect `renamed: 1, removed: 0` (preserving `file_id`).
+- Updated `ROADMAP.md`, `TODO.md`, `docs/PROJECT_STATUS.md`, and `docs/TEST_EVIDENCE.md`.
+#### Validated
+- **`S3-P3.2-02`** marked `VALIDATED` and **Phase `P3.2` (`2/2`) closed** with explicit user approval (`cargo fmt --check`, `clippy -D warnings`, `cargo test -p nexus-storage -p nexus-indexer -p nexus-api` `19/19`).

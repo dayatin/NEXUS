@@ -44,3 +44,6 @@
 | `TEST-RS-FMT-S3P3201` | `S3-P3.2-01` | `cargo fmt --all -- --check` | Pass | `0` | — | 2026-12-22 | Clean formatting |
 | `TEST-RS-CLIPPY-S3P3201` | `S3-P3.2-01` | `cargo clippy -p nexus-indexer --all-targets -- -D warnings` | Pass | `0` | `0.79s` | 2026-12-22 | After fixing `manual_ok_err` lint |
 | `TEST-RS-TEST-S3P3201` | `S3-P3.2-01` | `cargo test -p nexus-indexer` | **`5/5` passed** | `0` | `1.69s` build + `0.35s` run | 2026-12-22 | Live create/rename/delete + overflow/`notify::Error`/`Flag::Rescan` fault injection |
+| `TEST-RS-FMT-S3P3202` | `S3-P3.2-02` | `cargo fmt --all -- --check` | Pass | `0` | — | 2026-12-22 | Clean formatting |
+| `TEST-RS-CLIPPY-S3P3202` | `S3-P3.2-02` | `cargo clippy -p nexus-storage -p nexus-indexer -p nexus-api --all-targets -- -D warnings` | Pass | `0` | `0.94s` | 2026-12-22 | Zero warnings |
+| `TEST-RS-TEST-S3P3202` | `S3-P3.2-02` | `cargo test -p nexus-storage -p nexus-indexer -p nexus-api` | **`19/19` passed** (`6` storage + `7` indexer + `6` api) | `0` | `4.93s` build + `0.62s` run | 2026-12-22 | `file_id` & tag survival across rename/move + truncated scan recovery |

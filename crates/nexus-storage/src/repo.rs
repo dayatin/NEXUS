@@ -470,6 +470,110 @@ impl NexusStore {
         rows.collect::<Result<Vec<_>, _>>().map_err(map_sqlite_err)
     }
 
+    /// Fetch a stored content hash digest for `file_id` and `algo` (`blake3`, `sha256`, `phash`).
+    pub fn get_file_hash(&self, file_id: FileId, algo: &str) -> NexusResult<Option<Vec<u8>>> {
+        self.conn
+            .query_row(
+                "SELECT digest FROM file_hashes WHERE file_id = ?1 AND algo = ?2",
+                params![file_id.0 as i64, algo],
+                |r| r.get(0),
+            )
+            .optional()
+            .map_err(map_sqlite_err)
+    }
+
+    /// Relocate an existing active file record in place to preserve `file_id`, tags, collections, and graph edges.
+    ///
+    /// Returns `Ok(Some(new_generation))` on success, or `Ok(None)` if `new_rel_path` is already
+    /// occupied by another row in the same root (caller should fall back to upsert + delete).
+    #[allow(clippy::too_many_arguments)]
+    pub fn relocate_file(
+        &mut self,
+        file_id: FileId,
+        new_rel_path: &str,
+        new_display_name: &str,
+        new_ext: &str,
+        new_mime: &str,
+        new_size_bytes: u64,
+        new_mtime_ms: i64,
+        now_ms: i64,
+    ) -> NexusResult<Option<u64>> {
+        let size_i64 = i64::try_from(new_size_bytes).map_err(|_| {
+            NexusError::new(
+                NexusErrorCode::InvalidArgument,
+                "size_bytes exceeds SQLite signed 64-bit range",
+                false,
+            )
+        })?;
+        let nfc_name = normalize_nfc(new_display_name);
+
+        let tx = self.conn.transaction().map_err(map_sqlite_err)?;
+        let root_id: Option<String> = tx
+            .query_row(
+                "SELECT root_id FROM files WHERE id = ?1 AND is_deleted = 0",
+                params![file_id.0 as i64],
+                |r| r.get(0),
+            )
+            .optional()
+            .map_err(map_sqlite_err)?;
+        let Some(root_id) = root_id else {
+            return Ok(None);
+        };
+
+        let conflict: Option<i64> = tx
+            .query_row(
+                "SELECT id FROM files WHERE root_id = ?1 AND rel_path = ?2 AND id != ?3",
+                params![&root_id, new_rel_path, file_id.0 as i64],
+                |r| r.get(0),
+            )
+            .optional()
+            .map_err(map_sqlite_err)?;
+        if conflict.is_some() {
+            return Ok(None);
+        }
+
+        tx.execute(
+            "UPDATE files SET
+                rel_path = ?1,
+                display_name = ?2,
+                display_name_nfc = ?3,
+                ext = ?4,
+                mime = ?5,
+                size_bytes = ?6,
+                mtime_ms = ?7,
+                availability = 'online',
+                generation = generation + 1
+             WHERE id = ?8 AND is_deleted = 0",
+            params![
+                new_rel_path,
+                new_display_name,
+                &nfc_name,
+                new_ext,
+                new_mime,
+                size_i64,
+                new_mtime_ms,
+                file_id.0 as i64,
+            ],
+        )
+        .map_err(map_sqlite_err)?;
+
+        let generation: i64 = tx
+            .query_row(
+                "SELECT generation FROM files WHERE id = ?1",
+                params![file_id.0 as i64],
+                |r| r.get(0),
+            )
+            .map_err(map_sqlite_err)?;
+        tx.execute(
+            "INSERT INTO search_outbox (file_id, op, generation, enqueued_at_ms)
+             VALUES (?1, 'upsert', ?2, ?3)",
+            params![file_id.0 as i64, generation, now_ms],
+        )
+        .map_err(map_sqlite_err)?;
+        tx.commit().map_err(map_sqlite_err)?;
+        Ok(Some(generation as u64))
+    }
+
     /// Store or update a content hash digest (`blake3`, `sha256`, or `phash`).
     pub fn upsert_file_hash(
         &mut self,

@@ -69,8 +69,8 @@ fn live_watcher_detects_create_rename_and_delete_reconciliation() {
         )
         .expect("reconcile rename")
         .expect("expected live rename event");
-    assert_eq!(report2.indexed, 1);
-    assert_eq!(report2.removed, 1);
+    assert_eq!(report2.renamed, 1);
+    assert_eq!(report2.removed, 0);
     let active_after_rename = store.list_active_files_for_root(&root_id).expect("active");
     assert_eq!(active_after_rename.len(), 1);
     assert_eq!(active_after_rename[0].1, "renamed_note.md");

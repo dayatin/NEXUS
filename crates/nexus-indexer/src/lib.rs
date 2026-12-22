@@ -8,9 +8,9 @@ pub use watcher::{
 
 use nexus_domain::Availability;
 use nexus_events::{DomainEvent, EventBus};
-use nexus_filesystem::{DiscoveryOptions, discover_root};
-use nexus_kernel::{CancelToken, NexusErrorCode, NexusResult, RootId};
-use nexus_metadata::extract_basic_metadata;
+use nexus_filesystem::{DiscoveredEntry, DiscoveryOptions, discover_root};
+use nexus_kernel::{CancelToken, FileId, NexusErrorCode, NexusResult, RootId};
+use nexus_metadata::{ExtractedMetadata, extract_basic_metadata};
 use nexus_storage::NexusStore;
 use nexus_storage::repo::{StorageRootRecord, UpsertFileInput};
 use std::collections::{HashMap, HashSet};
@@ -27,6 +27,8 @@ pub const MODULE_LAYER: u8 = 2;
 pub struct IndexReport {
     /// Files newly inserted or updated (with outbox `upsert`).
     pub indexed: usize,
+    /// Unambiguous 1-to-1 renamed/moved files reconciled in place preserving `file_id`.
+    pub renamed: usize,
     /// Unchanged files skipped without re-hashing or outbox churn.
     pub unchanged: usize,
     /// Previously indexed files soft-deleted because they disappeared from disk.
@@ -44,7 +46,7 @@ pub struct IndexReport {
 pub struct IndexOptions {
     /// Discovery bounds & symlink settings.
     pub discovery: DiscoveryOptions,
-    /// Whether to compute streaming SHA-256 content hashes for exact duplicates.
+    /// Whether to compute streaming SHA-256 content hashes for exact duplicates and rename tracking.
     pub compute_hashes: bool,
 }
 
@@ -60,6 +62,9 @@ impl Default for IndexOptions {
 /// Run an incremental, location-preserving reconciliation pass for `root_path`.
 ///
 /// Never mutates user files and never marks unseen files deleted on partial (`cancelled`/`truncated`) scans.
+/// On complete scans with `compute_hashes = true`, unambiguous 1-to-1 `(sha256, size_bytes)` pairs
+/// between disappearing paths and newly appearing paths are reconciled in place via `relocate_file`,
+/// preserving canonical `file_id` (along with attached tags, collections, and graph edges).
 #[allow(clippy::too_many_arguments)]
 pub fn index_storage_root(
     store: &mut NexusStore,
@@ -84,7 +89,7 @@ pub fn index_storage_root(
     })?;
 
     let existing_list = store.list_active_files_for_root(root_id)?;
-    let existing: HashMap<String, (nexus_kernel::FileId, u64, i64)> = existing_list
+    let existing: HashMap<String, (FileId, u64, i64)> = existing_list
         .into_iter()
         .map(|(fid, rel, size, mtime)| (rel, (fid, size, mtime)))
         .collect();
@@ -98,6 +103,8 @@ pub fn index_storage_root(
     };
 
     let mut seen_rel: HashSet<String> = HashSet::with_capacity(disc.entries.len());
+    let mut pending_new: Vec<(DiscoveredEntry, ExtractedMetadata)> = Vec::new();
+
     for entry in disc.entries {
         if cancel.is_cancelled() {
             report.cancelled = true;
@@ -131,45 +138,133 @@ pub fn index_storage_root(
             }
         };
 
-        let (file_id, generation) = store.upsert_file(
-            &UpsertFileInput {
-                root_id: root_id.clone(),
-                rel_path: entry.rel_path,
-                display_name: entry.display_name,
-                ext: entry.ext,
-                mime: meta.mime,
-                size_bytes: entry.size_bytes,
-                mtime_ms: entry.mtime_ms,
-                ctime_ms: None,
-                availability: Availability::Online,
-            },
-            now_ms,
-        )?;
-        if let Some(hash) = meta.sha256 {
-            store.upsert_file_hash(file_id, "sha256", &hash, now_ms)?;
+        // Defer genuinely new paths on complete hashed scans so 1-to-1 renames preserve `file_id`.
+        let is_new_path = !existing.contains_key(&entry.rel_path);
+        if is_new_path && options.compute_hashes && !report.cancelled && !report.truncated {
+            pending_new.push((entry, meta));
+            continue;
         }
+
+        upsert_entry(store, root_id, entry, meta, now_ms, bus)?;
         report.indexed += 1;
-        if let Some(b) = bus {
-            b.publish(DomainEvent::FileIndexed {
-                file_id,
-                generation,
-            });
-        }
     }
 
-    // Only reconcile missing/deleted files after a complete, uncancelled scan.
-    if !report.cancelled && !report.truncated {
+    let can_reconcile_missing = !report.cancelled && !report.truncated;
+    let mut matched_missing: HashSet<FileId> = HashSet::new();
+
+    if can_reconcile_missing {
+        // Build unambiguous (sha256, size_bytes) -> FileId map for missing files.
+        let mut missing_by_key: HashMap<(Vec<u8>, u64), Option<FileId>> = HashMap::new();
+        for (rel, (fid, size, _)) in &existing {
+            if !seen_rel.contains(rel)
+                && let Some(digest) = store.get_file_hash(*fid, "sha256")?
+            {
+                let key = (digest, *size);
+                missing_by_key
+                    .entry(key)
+                    .and_modify(|slot| *slot = None)
+                    .or_insert(Some(*fid));
+            }
+        }
+
+        // Count occurrences among newly appearing files to ensure 1-to-1 ambiguity safety.
+        let mut new_counts: HashMap<(Vec<u8>, u64), usize> = HashMap::new();
+        for (entry, meta) in &pending_new {
+            if let Some(digest) = &meta.sha256 {
+                *new_counts
+                    .entry((digest.to_vec(), entry.size_bytes))
+                    .or_insert(0) += 1;
+            }
+        }
+
+        for (entry, meta) in pending_new {
+            let mut relocated = false;
+            if let Some(digest) = &meta.sha256 {
+                let key = (digest.to_vec(), entry.size_bytes);
+                if new_counts.get(&key) == Some(&1)
+                    && let Some(Some(old_fid)) = missing_by_key.get(&key)
+                    && let Some(generation) = store.relocate_file(
+                        *old_fid,
+                        &entry.rel_path,
+                        &entry.display_name,
+                        &entry.ext,
+                        &meta.mime,
+                        entry.size_bytes,
+                        entry.mtime_ms,
+                        now_ms,
+                    )?
+                {
+                    store.upsert_file_hash(*old_fid, "sha256", digest, now_ms)?;
+                    matched_missing.insert(*old_fid);
+                    report.renamed += 1;
+                    relocated = true;
+                    if let Some(b) = bus {
+                        b.publish(DomainEvent::FileIndexed {
+                            file_id: *old_fid,
+                            generation,
+                        });
+                    }
+                }
+            }
+            if !relocated {
+                upsert_entry(store, root_id, entry, meta, now_ms, bus)?;
+                report.indexed += 1;
+            }
+        }
+
         for (rel, (file_id, _, _)) in existing {
-            if !seen_rel.contains(&rel) && store.mark_file_deleted(file_id, now_ms)? {
+            if !seen_rel.contains(&rel)
+                && !matched_missing.contains(&file_id)
+                && store.mark_file_deleted(file_id, now_ms)?
+            {
                 report.removed += 1;
                 if let Some(b) = bus {
                     b.publish(DomainEvent::FileRemoved { file_id });
                 }
             }
         }
+    } else {
+        for (entry, meta) in pending_new {
+            upsert_entry(store, root_id, entry, meta, now_ms, bus)?;
+            report.indexed += 1;
+        }
     }
 
     Ok(report)
+}
+
+fn upsert_entry(
+    store: &mut NexusStore,
+    root_id: &RootId,
+    entry: DiscoveredEntry,
+    meta: ExtractedMetadata,
+    now_ms: i64,
+    bus: Option<&dyn EventBus>,
+) -> NexusResult<()> {
+    let (file_id, generation) = store.upsert_file(
+        &UpsertFileInput {
+            root_id: root_id.clone(),
+            rel_path: entry.rel_path,
+            display_name: entry.display_name,
+            ext: entry.ext,
+            mime: meta.mime,
+            size_bytes: entry.size_bytes,
+            mtime_ms: entry.mtime_ms,
+            ctime_ms: None,
+            availability: Availability::Online,
+        },
+        now_ms,
+    )?;
+    if let Some(hash) = meta.sha256 {
+        store.upsert_file_hash(file_id, "sha256", &hash, now_ms)?;
+    }
+    if let Some(b) = bus {
+        b.publish(DomainEvent::FileIndexed {
+            file_id,
+            generation,
+        });
+    }
+    Ok(())
 }
 
 #[cfg(test)]

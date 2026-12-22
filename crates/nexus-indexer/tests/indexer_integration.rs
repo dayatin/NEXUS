@@ -196,3 +196,161 @@ fn bug_008_index_storage_root_preserves_existing_root_metadata() {
 
     let _ = fs::remove_dir_all(&root);
 }
+
+#[test]
+fn rename_and_move_preserve_file_id_and_attached_tags() {
+    let root = std::env::temp_dir().join(format!(
+        "nexus-idx-rename-{}",
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .expect("clock")
+            .as_nanos()
+    ));
+    fs::create_dir_all(root.join("archive")).expect("mkdir");
+    let orig = root.join("notes.txt");
+    fs::write(&orig, b"unique-project-notes-payload").expect("write");
+
+    let mut store = NexusStore::open_in_memory(1_000).expect("store");
+    let rid = RootId("r-rename".into());
+    let opts = IndexOptions::default();
+
+    let rep1 = index_storage_root(
+        &mut store,
+        &rid,
+        "RenameRoot",
+        &root,
+        &opts,
+        &CancelToken::new(),
+        1_000,
+        None,
+    )
+    .expect("scan 1");
+    assert_eq!(rep1.indexed, 1);
+
+    let initial_id = store.list_active_files_for_root(&rid).expect("list")[0].0;
+    store
+        .attach_tag(initial_id, "important", "manual", 1.0)
+        .expect("attach tag");
+    let seqs: Vec<i64> = store
+        .pending_outbox(10)
+        .expect("outbox")
+        .iter()
+        .map(|e| e.seq)
+        .collect();
+    store.mark_outbox_processed(&seqs, 1_060).expect("drain");
+
+    // Move + rename file outside NEXUS.
+    fs::rename(&orig, root.join("archive").join("notes_moved.txt")).expect("rename");
+
+    let rep2 = index_storage_root(
+        &mut store,
+        &rid,
+        "RenameRoot",
+        &root,
+        &opts,
+        &CancelToken::new(),
+        2_000,
+        None,
+    )
+    .expect("scan 2");
+    assert_eq!(rep2.renamed, 1);
+    assert_eq!(rep2.indexed, 0);
+    assert_eq!(rep2.removed, 0);
+
+    let after = store.list_active_files_for_root(&rid).expect("list after");
+    assert_eq!(after.len(), 1);
+    assert_eq!(after[0].0, initial_id, "file_id MUST survive rename/move");
+    assert_eq!(after[0].1, "archive/notes_moved.txt");
+    assert_eq!(
+        store.list_tags_for_file(initial_id).expect("tags"),
+        vec!["important".to_string()]
+    );
+
+    let outbox2 = store.pending_outbox(10).expect("outbox2");
+    assert_eq!(outbox2.len(), 1);
+    assert_eq!(outbox2[0].op, "upsert");
+    assert_eq!(outbox2[0].file_id, initial_id);
+
+    let _ = fs::remove_dir_all(&root);
+}
+
+#[test]
+fn truncated_scan_recovers_cleanly_without_false_deletions() {
+    let root = std::env::temp_dir().join(format!(
+        "nexus-idx-trunc-{}",
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .expect("clock")
+            .as_nanos()
+    ));
+    fs::create_dir_all(&root).expect("mkdir");
+    for name in ["a.txt", "b.txt", "c.txt"] {
+        fs::write(root.join(name), format!("body-{name}")).expect("write");
+    }
+
+    let mut store = NexusStore::open_in_memory(1_000).expect("store");
+    let rid = RootId("r-trunc".into());
+
+    let full = index_storage_root(
+        &mut store,
+        &rid,
+        "TruncRoot",
+        &root,
+        &IndexOptions::default(),
+        &CancelToken::new(),
+        1_000,
+        None,
+    )
+    .expect("full scan");
+    assert_eq!(full.indexed, 3);
+
+    // Partial/truncated scan MUST NOT delete unseen rows.
+    let partial_opts = IndexOptions {
+        discovery: nexus_filesystem::DiscoveryOptions {
+            max_depth: 4,
+            max_entries: 1,
+            follow_symlinks: false,
+        },
+        compute_hashes: true,
+    };
+    let partial = index_storage_root(
+        &mut store,
+        &rid,
+        "TruncRoot",
+        &root,
+        &partial_opts,
+        &CancelToken::new(),
+        2_000,
+        None,
+    )
+    .expect("partial scan");
+    assert!(partial.truncated);
+    assert_eq!(partial.removed, 0);
+    assert_eq!(
+        store
+            .list_active_files_for_root(&rid)
+            .expect("all 3 remain")
+            .len(),
+        3
+    );
+
+    // Subsequent full scan recovers with zero churn.
+    let recovery = index_storage_root(
+        &mut store,
+        &rid,
+        "TruncRoot",
+        &root,
+        &IndexOptions::default(),
+        &CancelToken::new(),
+        3_000,
+        None,
+    )
+    .expect("recovery scan");
+    assert!(!recovery.truncated);
+    assert_eq!(recovery.indexed, 0);
+    assert_eq!(recovery.renamed, 0);
+    assert_eq!(recovery.unchanged, 3);
+    assert_eq!(recovery.removed, 0);
+
+    let _ = fs::remove_dir_all(&root);
+}
