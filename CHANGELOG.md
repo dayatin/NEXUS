@@ -444,3 +444,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 #### Changed
 - Added remote `origin = https://github.com/dayatin/NEXUS.git` and pushed `main` (`git push -u origin main`).
 - Updated `ROADMAP.md` and `TODO.md` to mark `P1.3/S2` `in progress` (live Actions run verification & branch protection policies pending on GitHub UI / `gh` CLI).
+
+### Post-P9.2 — CI Flutter SDK Pin Fix (2026-12-22)
+#### Fixed
+- Pinned `flutter-version: "3.38.4"` in `.github/workflows/ci.yml` and `.github/workflows/build-matrix.yml` after unpinned `channel: stable` pulled Flutter `3.47+` on GitHub Actions, emitting 12 `deprecated_member_use` infos for `package:flutter/material.dart` and aborting `flutter analyze` before Android APK compilation. Matches the locally verified Flutter `3.38.4` / Dart `3.10.3` toolchain (`0` issues); full migration to `package:material_ui/material_ui.dart` can be scheduled as a dedicated Flutter upgrade subphase.
