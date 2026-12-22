@@ -256,3 +256,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 #### Validated
 - **P4.2 / S1** marked `validated` and **Phase P4.2** closed (commit `9e853e6`, 20/20 crates + 6 integration suites green, zero warnings, 17 clean commits on `main`) with explicit user approval.
+
+### Stage 4 — P4.3 / S1 (2026-12-22)
+#### Added
+- `crates/nexus-semantic`: Pure-Rust `i8` scalar quantization & exact quantized cosine (`quantize.rs`), backend-agnostic `VectorIndex` trait + `QuantizedVectorStore` with exact root/modality pre-filtering before dot-product scoring, tombstone deletion + >15% compaction, optional exact `f32` reranking, checksummed `NXV1` atomic shard persistence reusing workspace `sha2` (SHA-256; zero new external crates) (`index.rs`), Reciprocal Rank Fusion (`rrf_fuse`) with per-file best-chunk deduplication (`hybrid.rs`), honest `EmbeddingProvider` / `UnavailableEmbeddingProvider` (`providers.rs`), and integration suite (`tests/semantic_integration.rs`).
+#### Fixed
+- Replaced unnormalized `dot * q_scale * v_scale` scoring with exact quantized cosine (`dot / (||q_i8|| * ||v_i8||)`) via `dot_and_norm_i8` after `quantized_i8_recall_at_10_and_exact_rerank` caught rounding-induced norm drift (`0.9150` → `>= 0.95`).
+#### Changed
+- Updated `crates/nexus-semantic/Cargo.toml`, `Cargo.lock` (workspace `sha2` edge only), `ROADMAP.md`, and `TODO.md` to record P4.3/S1 as `implemented` (awaiting sign-off to close P4.3 & Stage 4).

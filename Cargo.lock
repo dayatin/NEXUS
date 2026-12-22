@@ -772,6 +772,7 @@ dependencies = [
  "nexus-kernel",
  "nexus-search",
  "nexus-storage",
+ "sha2",
 ]
 
 [[package]]

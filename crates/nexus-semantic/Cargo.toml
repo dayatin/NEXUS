@@ -10,6 +10,7 @@ nexus-kernel.workspace = true
 nexus-domain.workspace = true
 nexus-storage.workspace = true
 nexus-search.workspace = true
+sha2.workspace = true
 
 [lints]
 workspace = true
