@@ -56,7 +56,7 @@ One subphase is executed at a time with explicit user approval before starting a
 | Phase | Scope | Depends On | Status |
 |---|---|---|---|
 | P5.1 | S1 | Model registry, provider-neutral traits, default-OFF cloud consent gate & resource-aware router (`nexus-ai`) | P4.3 | `validated` |
-| P5.2 | RAG, citations/provenance, assistant, cross-document reasoning, knowledge graph | P5.1 | `planned` |
+| P5.2 | S1 | Prompt-injection firewall, nonce-delimited RAG citations (`nexus-ai`) & relational-projection knowledge graph (`nexus-storage`/`nexus-knowledge`) | P5.1 | `implemented` |
 | P5.3 | Classification, relationship discovery, recommendations, privacy/hallucination/injection evals | P5.2 | `planned` |
 
 ## Stage 6 — Editing

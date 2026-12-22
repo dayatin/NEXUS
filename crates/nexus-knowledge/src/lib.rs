@@ -1,14 +1,73 @@
-//! NEXUS Layer 4 module `knowledge` — foundation scaffold.
-//!
-//! Responsibility: Relational-projection knowledge graph with provenance and confidence.
-//!
-//! Status: scaffolded boundary only; runtime implementations are delivered in Stage 2+.
+//! NEXUS Layer 4 module `knowledge` — relational-projection knowledge graph with provenance.
+
+use nexus_kernel::{FileId, NexusResult};
+use nexus_storage::NexusStore;
+pub use nexus_storage::knowledge::{
+    ChunkRecord, KgEdgeRecord, KgEntityRecord, NewKgEdge, NewKgEntity, normalize_entity_key,
+};
 
 /// Canonical module name matching `SYSTEM_ARCHITECTURE.md`.
 pub const MODULE_NAME: &str = "knowledge";
 
-/// Architectural DAG layer (0 = pure core .. 5 = bridge facade).
+/// Architectural DAG layer (4 = intelligence/editing/sync/workflows/plugins).
 pub const MODULE_LAYER: u8 = 4;
+
+/// Cross-document relation discovered via shared high-confidence entities.
+#[derive(Clone, Debug, PartialEq)]
+pub struct RelatedFileLink {
+    /// Related canonical file ID.
+    pub file_id: FileId,
+    /// Number of distinct shared entities meeting the confidence floor.
+    pub shared_entity_count: usize,
+    /// Maximum edge confidence connecting the related file.
+    pub max_confidence: f64,
+}
+
+/// Stateless relational-projection façade backed by canonical SQLite tables in [`NexusStore`].
+pub struct KnowledgeGraph;
+
+impl KnowledgeGraph {
+    /// Query 1-hop edges connected to `entity_id` with confidence `>= min_confidence`.
+    pub fn neighbors(
+        store: &NexusStore,
+        entity_id: i64,
+        min_confidence: f64,
+        limit: usize,
+    ) -> NexusResult<Vec<KgEdgeRecord>> {
+        store.list_kg_edges_for_entity(entity_id, min_confidence, limit)
+    }
+
+    /// Discover other indexed files sharing high-confidence entities with `file_id`.
+    pub fn related_files(
+        store: &NexusStore,
+        file_id: FileId,
+        min_confidence: f64,
+        limit: usize,
+    ) -> NexusResult<Vec<RelatedFileLink>> {
+        let rows = store.list_related_files_via_kg(file_id, min_confidence, limit)?;
+        Ok(rows
+            .into_iter()
+            .map(
+                |(file_id, shared_entity_count, max_confidence)| RelatedFileLink {
+                    file_id,
+                    shared_entity_count,
+                    max_confidence,
+                },
+            )
+            .collect())
+    }
+
+    /// Atomically replace a file's projected entities and edges (prevents stale-edge drift).
+    pub fn rebuild_file_projection(
+        store: &mut NexusStore,
+        file_id: FileId,
+        entities: &[NewKgEntity<'_>],
+        edges: &[NewKgEdge<'_>],
+        now_ms: i64,
+    ) -> NexusResult<Vec<i64>> {
+        store.replace_file_kg_projection(file_id, entities, edges, now_ms)
+    }
+}
 
 #[cfg(test)]
 mod tests {

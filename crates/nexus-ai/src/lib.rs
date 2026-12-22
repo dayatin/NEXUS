@@ -2,6 +2,7 @@
 
 pub mod consent;
 pub mod providers;
+pub mod rag;
 pub mod registry;
 pub mod router;
 
@@ -11,6 +12,11 @@ pub use consent::{
 pub use providers::{
     EmbeddingProvider, LlmRequest, LlmResponse, LlmRunner, OcrEngine, RerankCandidate,
     RerankResult, Reranker, Transcriber, UnavailableLlmRunner, UnavailableReranker,
+};
+pub use rag::{
+    GroundedSourceRef, InjectionWarning, RagSourceChunk, VerifiedRagAnswer, answer_with_rag,
+    build_grounded_request, detect_injection_signals, escape_untrusted_xml,
+    extract_citation_markers, verify_grounded_response,
 };
 pub use registry::{ModelCapability, ModelLocality, ModelRegistry, ModelSpec, ModelStatus};
 pub use router::{RouteDecision, RouteRequest, required_cloud_scope, route_ai_task};

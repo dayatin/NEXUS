@@ -266,13 +266,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Updated `crates/nexus-semantic/Cargo.toml`, `Cargo.lock` (workspace `sha2` edge only), `ROADMAP.md`, and `TODO.md` to record P4.3/S1 as `implemented` (awaiting sign-off to close P4.3 & Stage 4).
 
 #### Validated
-- **P4.3 / S1** marked `validated`, closing **Phase P4.3 and Stage 4** (commit `0cc9879`, 20/20 crates + 7 integration suites green, zero warnings, zero new external crates, 18 clean commits on `main`) with explicit user approval.
-
-### Stage 5 — P5.1 / S1 (2026-12-22)
-#### Added
-- `crates/nexus-ai`: Model registry with duplicate/SPDX (`NFR-LIC-01`)/SHA-256 validation (`registry.rs`), unified provider-neutral traits (`Reranker`, `LlmRunner` + re-exported `EmbeddingProvider`, `OcrEngine`, `Transcriber`) and honest `Unavailable*` fallbacks (`providers.rs`), default-OFF scope-bound `ConsentChecker`/`InMemoryConsentGate`/`ConsentGatedLlmRunner` forcing `outbound_network_used` (`consent.rs`), deterministic resource-aware `route_ai_task` reusing `nexus_jobs::evaluate_policy` (`router.rs`), and integration tests (`tests/ai_integration.rs`). Zero changes to `Cargo.lock` or `Cargo.toml`.
-#### Changed
-- Updated `ROADMAP.md` and `TODO.md` to record P5.1/S1 as `implemented` (awaiting sign-off to close P5.1).
-
-#### Validated
 - **P5.1 / S1** marked `validated` and **Phase P5.1** closed (commit `63abdd1`, 20/20 crates + 8 integration suites green, zero warnings, zero `Cargo.lock` changes, 19 clean commits on `main`) with explicit user approval.
+
+### Stage 5 — P5.2 / S1 (2026-12-22)
+#### Added
+- `crates/nexus-ai/src/rag.rs`: Prompt-injection signal detector, XML delimiter escaping, nonce-tagged `<nexus_untrusted_source>` RAG prompt builder (`FR-AI-07`), `[S#]` citation marker resolver (`span_hash` + `CitationLocator`), fabricated-marker rejection, and ungrounded-claim flag (`FR-AI-04`); extended `tests/ai_integration.rs` (5/5).
+- `crates/nexus-storage/src/knowledge.rs`: Parameterized SQLite repo for `chunks`, `kg_entities` (NFC-normalized upsert dedup), `kg_edges` (`KgEdgeInput`), `list_related_files_via_kg`, and transactional `replace_file_kg_projection`.
+- `crates/nexus-knowledge/src/lib.rs` & `tests/knowledge_integration.rs`: Relational-projection `KnowledgeGraph` (`neighbors`, `related_files`, atomic `rebuild_file_projection` w/ rollback & stale-edge cleanup). Zero changes to `Cargo.toml` or `Cargo.lock`.
+#### Changed
+- Updated `crates/nexus-ai/src/lib.rs`, `crates/nexus-storage/src/lib.rs`, `ROADMAP.md`, and `TODO.md` to record P5.2/S1 as `implemented` (awaiting sign-off to close P5.2).
