@@ -1,0 +1,686 @@
+//! Layer 5 stateful facade (`EngineSession`) — Slice 1 (`S2-P2.2-01`):
+//! system lifecycle, storage roots, indexing, browsing, safe file ops, jobs, cancellation, and audit log.
+
+use crate::{ContractInfo, get_contract_info};
+use nexus_domain::{Availability, FileRef, JobStatus};
+use nexus_filesystem::path_guard::resolve_within_root;
+use nexus_filesystem::{safe_copy, safe_move, safe_rename};
+use nexus_indexer::{IndexOptions, index_storage_root};
+use nexus_jobs::{DiagnosticsSnapshot, JobScheduler};
+use nexus_kernel::{CancelToken, FileId, NexusError, NexusErrorCode, NexusResult, RootId};
+use nexus_storage::NexusStore;
+use nexus_storage::collections::{BrowseFilter, BrowseSort};
+use nexus_storage::repo::StorageRootRecord;
+use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
+use std::path::{Path, PathBuf};
+use std::time::{SystemTime, UNIX_EPOCH};
+
+/// Maximum items returned per paginated call (`API_BRIDGE_CONTRACTS.md`).
+pub const MAX_PAGE_LIMIT: usize = 500;
+
+/// Serializable pagination input.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PageRequest {
+    /// Maximum items (`1..=500`).
+    pub limit: usize,
+    /// Zero-based offset.
+    pub offset: usize,
+}
+
+impl Default for PageRequest {
+    fn default() -> Self {
+        Self {
+            limit: 100,
+            offset: 0,
+        }
+    }
+}
+
+/// Serializable storage root descriptor.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RootDto {
+    /// Stable root identifier.
+    pub id: String,
+    /// User-friendly label.
+    pub label: String,
+    /// Canonical filesystem path or platform URI.
+    pub canonical_uri: String,
+    /// Optional removable volume UUID.
+    pub volume_uuid: Option<String>,
+    /// Current online/offline availability.
+    pub availability: Availability,
+    /// Whether selective sync is enabled.
+    pub sync_enabled: bool,
+    /// Creation timestamp (Unix ms).
+    pub created_at_ms: i64,
+}
+
+impl From<StorageRootRecord> for RootDto {
+    fn from(r: StorageRootRecord) -> Self {
+        Self {
+            id: r.id.0,
+            label: r.label,
+            canonical_uri: r.canonical_uri,
+            volume_uuid: r.volume_uuid,
+            availability: r.availability,
+            sync_enabled: r.sync_enabled,
+            created_at_ms: r.created_at_ms,
+        }
+    }
+}
+
+/// Serializable immediate directory entry returned by [`EngineSession::list_directory`].
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DirEntryDto {
+    /// Root-relative path using forward slashes.
+    pub rel_path: String,
+    /// Entry basename (raw Unicode).
+    pub name: String,
+    /// True when the entry is a directory.
+    pub is_dir: bool,
+    /// File size in bytes (`0` for directories).
+    pub size_bytes: u64,
+    /// Last modification timestamp in Unix ms (`0` if unavailable).
+    pub mtime_ms: i64,
+}
+
+/// Paginated directory listing response.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DirPageDto {
+    /// Immediate children in the requested page.
+    pub entries: Vec<DirEntryDto>,
+    /// Total accessible entries seen before pagination.
+    pub total: usize,
+    /// Entries skipped due to permission errors or unsafe symlinks.
+    pub skipped: usize,
+}
+
+/// Serializable summary returned by [`EngineSession::index_root`].
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct IndexSummaryDto {
+    /// Root ID indexed.
+    pub root_id: String,
+    /// Newly inserted or updated files.
+    pub indexed: usize,
+    /// Unchanged files skipped.
+    pub unchanged: usize,
+    /// Missing files marked deleted.
+    pub removed: usize,
+    /// Files skipped gracefully (permissions, symlinks, cancellation).
+    pub skipped: usize,
+    /// True when cancelled cooperatively.
+    pub cancelled: bool,
+    /// True when bounded discovery cap was reached.
+    pub truncated: bool,
+}
+
+/// Serializable browse query filter.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct BrowseRequest {
+    /// Optional root ID filter.
+    pub root_id: Option<String>,
+    /// Optional lowercase extension filter (no leading dot).
+    pub ext: Option<String>,
+    /// Optional exact tag filter.
+    pub tag: Option<String>,
+    /// Optional filename substring filter.
+    pub name_contains: Option<String>,
+    /// Optional minimum file size in bytes.
+    pub min_size_bytes: Option<u64>,
+    /// Optional sort order.
+    pub sort: Option<BrowseSort>,
+    /// Page window.
+    pub page: PageRequest,
+}
+
+/// Serializable result of a safe file operation (`rename`, `copy`, `move`).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct FileOpDto {
+    /// Operation name (`rename`, `copy`, or `move`).
+    pub kind: String,
+    /// Original root-relative path.
+    pub from_rel: String,
+    /// Resulting root-relative path.
+    pub to_rel: String,
+    /// Verified destination byte size.
+    pub size_bytes: u64,
+}
+
+/// Serializable audit log entry.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AuditDto {
+    /// Monotonic audit row ID.
+    pub id: i64,
+    /// Actor (`user`, `system`, etc.).
+    pub actor: String,
+    /// Action name.
+    pub action: String,
+    /// Optional target resource or relative path.
+    pub target: Option<String>,
+    /// Outcome (`ok`, `cancelled`, `failed`, `denied`).
+    pub outcome: String,
+    /// Optional JSON payload.
+    pub meta_json: Option<String>,
+    /// Event timestamp in Unix ms.
+    pub created_at_ms: i64,
+}
+
+/// Serializable job scheduler diagnostics.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DiagnosticsDto {
+    /// Queued job count.
+    pub queued: usize,
+    /// Running job count.
+    pub running: usize,
+    /// Paused job count.
+    pub paused: usize,
+    /// Completed job count.
+    pub completed: usize,
+    /// Failed job count.
+    pub failed: usize,
+    /// Cancelled job count.
+    pub cancelled: usize,
+    /// Active throttle reason if constrained.
+    pub active_throttle_reason: Option<String>,
+}
+
+impl From<DiagnosticsSnapshot> for DiagnosticsDto {
+    fn from(d: DiagnosticsSnapshot) -> Self {
+        Self {
+            queued: d.queued,
+            running: d.running,
+            paused: d.paused,
+            completed: d.completed,
+            failed: d.failed,
+            cancelled: d.cancelled,
+            active_throttle_reason: d.active_throttle_reason,
+        }
+    }
+}
+
+/// Stateful pure-Rust engine session backing `nexus-frb-glue` and direct Rust tests.
+pub struct EngineSession {
+    store: NexusStore,
+    scheduler: JobScheduler,
+    cancel_tokens: HashMap<String, CancelToken>,
+    next_job_seq: u64,
+}
+
+impl EngineSession {
+    /// Open or create a persistent SQLite WAL-backed engine session under `db_path`.
+    pub fn open(db_path: impl AsRef<Path>) -> NexusResult<Self> {
+        let store = NexusStore::open(db_path, now_ms())?;
+        Ok(Self {
+            store,
+            scheduler: JobScheduler::new(128),
+            cancel_tokens: HashMap::new(),
+            next_job_seq: 1,
+        })
+    }
+
+    /// Create an isolated in-memory engine session (tests / ephemeral sessions).
+    pub fn open_in_memory() -> NexusResult<Self> {
+        let store = NexusStore::open_in_memory(now_ms())?;
+        Ok(Self {
+            store,
+            scheduler: JobScheduler::new(128),
+            cancel_tokens: HashMap::new(),
+            next_job_seq: 1,
+        })
+    }
+
+    /// Return honest contract handshake metadata.
+    pub fn contract_info(&self) -> ContractInfo {
+        get_contract_info()
+    }
+
+    /// Run SQLite `PRAGMA integrity_check;`.
+    pub fn integrity_check(&self) -> NexusResult<bool> {
+        self.store.integrity_check()
+    }
+
+    /// Return current canonical SQLite schema version.
+    pub fn schema_version(&self) -> NexusResult<i64> {
+        self.store.schema_version()
+    }
+
+    /// List all registered storage roots.
+    pub fn list_roots(&self) -> NexusResult<Vec<RootDto>> {
+        Ok(self
+            .store
+            .list_roots()?
+            .into_iter()
+            .map(RootDto::from)
+            .collect())
+    }
+
+    /// Register a local directory as a canonical storage root (never moves/locks user files).
+    pub fn add_root(&mut self, root_id: &str, label: &str, path: &Path) -> NexusResult<RootDto> {
+        let id = root_id.trim();
+        let label_trimmed = label.trim();
+        if id.is_empty() || label_trimmed.is_empty() {
+            return Err(NexusError::new(
+                NexusErrorCode::InvalidArgument,
+                "root_id and label must be non-empty",
+                false,
+            ));
+        }
+        if !path.is_dir() {
+            return Err(NexusError::new(
+                NexusErrorCode::NotFound,
+                format!("storage root directory does not exist: {}", path.display()),
+                false,
+            ));
+        }
+        let canonical = std::fs::canonicalize(path).map_err(|e| {
+            NexusError::new(
+                NexusErrorCode::PermissionDenied,
+                format!("cannot canonicalize root path: {e}"),
+                false,
+            )
+        })?;
+        let now = now_ms();
+        let record = StorageRootRecord {
+            id: RootId(id.to_owned()),
+            label: label_trimmed.to_owned(),
+            canonical_uri: canonical.to_string_lossy().into_owned(),
+            volume_uuid: None,
+            availability: Availability::Online,
+            sync_enabled: false,
+            created_at_ms: now,
+        };
+        self.store.upsert_root(&record)?;
+        self.store.append_audit(
+            "user",
+            "add_root",
+            Some(&record.canonical_uri),
+            "ok",
+            None,
+            now,
+        )?;
+        Ok(RootDto::from(record))
+    }
+
+    /// Remove a storage root record from NEXUS (user files on disk are NEVER deleted).
+    pub fn remove_root(&mut self, root_id: &str) -> NexusResult<bool> {
+        let removed = self.store.remove_root(&RootId(root_id.to_owned()))?;
+        self.store.append_audit(
+            "user",
+            "remove_root",
+            Some(root_id),
+            if removed { "ok" } else { "not_found" },
+            None,
+            now_ms(),
+        )?;
+        Ok(removed)
+    }
+
+    /// Run an incremental, cancellable indexing pass on a registered root.
+    pub fn index_root(
+        &mut self,
+        root_id: &str,
+        compute_hashes: bool,
+        op_id: Option<&str>,
+    ) -> NexusResult<IndexSummaryDto> {
+        let root = self.get_root(root_id)?;
+        let root_path = PathBuf::from(&root.canonical_uri);
+        if !root_path.is_dir() {
+            return Err(NexusError::new(
+                NexusErrorCode::NotFound,
+                format!("storage root is offline or missing: {}", root.canonical_uri),
+                true,
+            ));
+        }
+
+        let job_id = op_id
+            .map(str::to_owned)
+            .unwrap_or_else(|| self.alloc_job_id("index"));
+        let cancel = self
+            .cancel_tokens
+            .entry(job_id.clone())
+            .or_default()
+            .clone();
+        let _ = self.scheduler.submit(&job_id, "index_root", 10, None, None);
+        let opts = IndexOptions {
+            compute_hashes,
+            ..IndexOptions::default()
+        };
+
+        // Preserve existing root flags (guards against BUG-008 overwrite in nexus-indexer).
+        let prev_volume = root.volume_uuid.clone();
+        let prev_sync = root.sync_enabled;
+        let prev_created = root.created_at_ms;
+
+        let now = now_ms();
+        let report_res = index_storage_root(
+            &mut self.store,
+            &root.id,
+            &root.label,
+            &root_path,
+            &opts,
+            &cancel,
+            now,
+            None,
+        );
+        self.cancel_tokens.remove(&job_id);
+
+        if prev_volume.is_some() || prev_sync {
+            let _ = self.store.upsert_root(&StorageRootRecord {
+                id: root.id.clone(),
+                label: root.label.clone(),
+                canonical_uri: root.canonical_uri.clone(),
+                volume_uuid: prev_volume,
+                availability: Availability::Online,
+                sync_enabled: prev_sync,
+                created_at_ms: prev_created,
+            });
+        }
+
+        match report_res {
+            Ok(rep) => {
+                if rep.cancelled {
+                    let _ = self.scheduler.cancel(&job_id, None);
+                } else {
+                    let _ = self.scheduler.complete(&job_id, None);
+                }
+                self.store.append_audit(
+                    "system",
+                    "index_root",
+                    Some(root_id),
+                    if rep.cancelled { "cancelled" } else { "ok" },
+                    Some(&format!(
+                        "{{\"indexed\":{},\"unchanged\":{},\"removed\":{},\"skipped\":{}}}",
+                        rep.indexed, rep.unchanged, rep.removed, rep.skipped
+                    )),
+                    now_ms(),
+                )?;
+                Ok(IndexSummaryDto {
+                    root_id: root_id.to_owned(),
+                    indexed: rep.indexed,
+                    unchanged: rep.unchanged,
+                    removed: rep.removed,
+                    skipped: rep.skipped,
+                    cancelled: rep.cancelled,
+                    truncated: rep.truncated,
+                })
+            }
+            Err(e) => {
+                let _ = self.scheduler.fail(&job_id, e.clone(), None);
+                let _ = self.store.append_audit(
+                    "system",
+                    "index_root",
+                    Some(root_id),
+                    "failed",
+                    None,
+                    now_ms(),
+                );
+                Err(e)
+            }
+        }
+    }
+
+    /// List immediate accessible entries inside a root-relative directory (safe & paginated).
+    pub fn list_directory(
+        &self,
+        root_id: &str,
+        rel_dir: &str,
+        page: PageRequest,
+    ) -> NexusResult<DirPageDto> {
+        let root = self.get_root(root_id)?;
+        let root_path = std::fs::canonicalize(&root.canonical_uri).map_err(|e| {
+            NexusError::new(
+                NexusErrorCode::NotFound,
+                format!("root directory unavailable: {e}"),
+                true,
+            )
+        })?;
+        let trimmed = rel_dir.trim_matches(['/', '\\']);
+        let target_dir = if trimmed.is_empty() {
+            root_path.clone()
+        } else {
+            resolve_within_root(&root_path, trimmed)?
+        };
+        if !target_dir.is_dir() {
+            return Err(NexusError::new(
+                NexusErrorCode::NotFound,
+                format!("directory not found: '{rel_dir}'"),
+                false,
+            ));
+        }
+
+        let read_dir = std::fs::read_dir(&target_dir).map_err(|e| {
+            NexusError::new(
+                NexusErrorCode::PermissionDenied,
+                format!("cannot read directory: {e}"),
+                false,
+            )
+        })?;
+
+        let mut entries = Vec::new();
+        let mut skipped = 0usize;
+        for item in read_dir {
+            let Ok(entry) = item else {
+                skipped += 1;
+                continue;
+            };
+            let Ok(ft) = entry.file_type() else {
+                skipped += 1;
+                continue;
+            };
+            // Never traverse or expose escaping symlinks.
+            if ft.is_symlink() {
+                skipped += 1;
+                continue;
+            }
+            let name = entry.file_name().to_string_lossy().into_owned();
+            let rel_path = if trimmed.is_empty() {
+                name.clone()
+            } else {
+                format!("{trimmed}/{name}")
+            };
+            let (size_bytes, mtime_ms) = entry
+                .metadata()
+                .map(|m| {
+                    let sz = if ft.is_dir() { 0 } else { m.len() };
+                    let mt = m
+                        .modified()
+                        .ok()
+                        .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
+                        .and_then(|d| i64::try_from(d.as_millis()).ok())
+                        .unwrap_or(0);
+                    (sz, mt)
+                })
+                .unwrap_or((0, 0));
+            entries.push(DirEntryDto {
+                rel_path,
+                name,
+                is_dir: ft.is_dir(),
+                size_bytes,
+                mtime_ms,
+            });
+        }
+
+        entries.sort_by(|a, b| {
+            b.is_dir
+                .cmp(&a.is_dir)
+                .then_with(|| a.name.to_lowercase().cmp(&b.name.to_lowercase()))
+        });
+        let total = entries.len();
+        let limit = page.limit.clamp(1, MAX_PAGE_LIMIT);
+        let slice = entries.into_iter().skip(page.offset).take(limit).collect();
+        Ok(DirPageDto {
+            entries: slice,
+            total,
+            skipped,
+        })
+    }
+
+    /// Browse indexed files in canonical SQLite with deterministic filtering & sorting.
+    pub fn browse_files(&self, req: &BrowseRequest) -> NexusResult<Vec<FileRef>> {
+        self.store.browse_files(&BrowseFilter {
+            root_id: req.root_id.as_deref().map(|s| RootId(s.to_owned())),
+            ext: req.ext.clone(),
+            tag: req.tag.clone(),
+            name_contains: req.name_contains.clone(),
+            min_size_bytes: req.min_size_bytes,
+            sort: req.sort,
+            limit: req.page.limit.clamp(1, MAX_PAGE_LIMIT),
+            offset: req.page.offset,
+        })
+    }
+
+    /// Fetch a single indexed file record by canonical ID.
+    pub fn stat_file(&self, file_id: u64) -> NexusResult<Option<FileRef>> {
+        self.store.get_file(FileId(file_id))
+    }
+
+    /// Safely rename a file inside `root_id` (no overwrite) and record an audit entry.
+    pub fn rename_file(
+        &mut self,
+        root_id: &str,
+        from_rel: &str,
+        to_rel: &str,
+    ) -> NexusResult<FileOpDto> {
+        let root_path = self.canonical_root_path(root_id)?;
+        let rec = safe_rename(&root_path, from_rel, to_rel)?;
+        self.record_file_op("rename", &rec.from_rel, &rec.to_rel, rec.size_bytes)
+    }
+
+    /// Safely copy a file inside `root_id` (no overwrite) and record an audit entry.
+    pub fn copy_file(
+        &mut self,
+        root_id: &str,
+        from_rel: &str,
+        to_rel: &str,
+    ) -> NexusResult<FileOpDto> {
+        let root_path = self.canonical_root_path(root_id)?;
+        let rec = safe_copy(&root_path, from_rel, to_rel)?;
+        self.record_file_op("copy", &rec.from_rel, &rec.to_rel, rec.size_bytes)
+    }
+
+    /// Safely move a file inside `root_id` (no overwrite) and record an audit entry.
+    pub fn move_file(
+        &mut self,
+        root_id: &str,
+        from_rel: &str,
+        to_rel: &str,
+    ) -> NexusResult<FileOpDto> {
+        let root_path = self.canonical_root_path(root_id)?;
+        let rec = safe_move(&root_path, from_rel, to_rel)?;
+        self.record_file_op("move", &rec.from_rel, &rec.to_rel, rec.size_bytes)
+    }
+
+    /// Register or signal cancellation for an operation ID (cooperative cancellation).
+    pub fn cancel_op(&mut self, op_id: &str) -> bool {
+        let token = self
+            .cancel_tokens
+            .entry(op_id.to_owned())
+            .or_default()
+            .clone();
+        token.cancel();
+        let _ = self.scheduler.cancel(op_id, None);
+        true
+    }
+
+    /// Snapshot current job scheduler records.
+    pub fn list_jobs(&self) -> Vec<JobStatus> {
+        self.scheduler.snapshot()
+    }
+
+    /// Return job scheduler diagnostics summary.
+    pub fn diagnostics(&self) -> DiagnosticsDto {
+        DiagnosticsDto::from(self.scheduler.diagnostics())
+    }
+
+    /// Return recent append-only audit log entries.
+    pub fn list_audit_log(&self, limit: usize) -> NexusResult<Vec<AuditDto>> {
+        Ok(self
+            .store
+            .recent_audit(limit.clamp(1, MAX_PAGE_LIMIT))?
+            .into_iter()
+            .map(|a| AuditDto {
+                id: a.id,
+                actor: a.actor,
+                action: a.action,
+                target: a.target,
+                outcome: a.outcome,
+                meta_json: a.meta_json,
+                created_at_ms: a.created_at_ms,
+            })
+            .collect())
+    }
+
+    fn get_root(&self, root_id: &str) -> NexusResult<StorageRootRecord> {
+        self.store
+            .list_roots()?
+            .into_iter()
+            .find(|r| r.id.0 == root_id)
+            .ok_or_else(|| {
+                NexusError::new(
+                    NexusErrorCode::NotFound,
+                    format!("storage root not registered: '{root_id}'"),
+                    false,
+                )
+            })
+    }
+
+    fn canonical_root_path(&self, root_id: &str) -> NexusResult<PathBuf> {
+        let root = self.get_root(root_id)?;
+        std::fs::canonicalize(&root.canonical_uri).map_err(|e| {
+            NexusError::new(
+                NexusErrorCode::NotFound,
+                format!("storage root unavailable: {e}"),
+                true,
+            )
+        })
+    }
+
+    fn record_file_op(
+        &mut self,
+        kind: &str,
+        from_rel: &str,
+        to_rel: &str,
+        size_bytes: u64,
+    ) -> NexusResult<FileOpDto> {
+        self.store.append_audit(
+            "user",
+            kind,
+            Some(to_rel),
+            "ok",
+            Some(&format!(
+                "{{\"from\":\"{}\",\"to\":\"{}\",\"size_bytes\":{}}}",
+                escape_json_str(from_rel),
+                escape_json_str(to_rel),
+                size_bytes
+            )),
+            now_ms(),
+        )?;
+        Ok(FileOpDto {
+            kind: kind.to_owned(),
+            from_rel: from_rel.to_owned(),
+            to_rel: to_rel.to_owned(),
+            size_bytes,
+        })
+    }
+
+    fn alloc_job_id(&mut self, prefix: &str) -> String {
+        let id = format!("{prefix}-{}", self.next_job_seq);
+        self.next_job_seq += 1;
+        id
+    }
+}
+
+fn now_ms() -> i64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .ok()
+        .and_then(|d| i64::try_from(d.as_millis()).ok())
+        .unwrap_or(0)
+}
+
+fn escape_json_str(s: &str) -> String {
+    serde_json::to_string(s)
+        .map(|q| q.trim_matches('"').to_owned())
+        .unwrap_or_default()
+}

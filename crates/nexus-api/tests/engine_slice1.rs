@@ -1,0 +1,117 @@
+//! Integration tests for `nexus-api` `EngineSession` Slice 1 (`S2-P2.2-01`).
+
+use nexus_api::{BrowseRequest, EngineSession, PageRequest};
+use nexus_kernel::NexusErrorCode;
+use std::fs;
+use std::path::PathBuf;
+use std::time::{SystemTime, UNIX_EPOCH};
+
+fn temp_dir(tag: &str) -> PathBuf {
+    let nanos = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .expect("clock")
+        .as_nanos();
+    let dir = std::env::temp_dir().join(format!("nexus-api-{tag}-{nanos}"));
+    fs::create_dir_all(&dir).expect("mkdir");
+    dir
+}
+
+#[test]
+fn engine_slice1_full_lifecycle_roots_index_browse_safe_ops_and_audit() {
+    let base = temp_dir("slice1");
+    let root = base.join("docs_root");
+    fs::create_dir_all(root.join("sub")).expect("mkdir sub");
+    fs::write(root.join("notes.txt"), "hello nexus").expect("write notes");
+    fs::write(root.join("sub").join("تقرير_المشروع.md"), "# Arabic").expect("write arabic");
+
+    let db_path = base.join("nexus.sqlite");
+    let mut engine = EngineSession::open(&db_path).expect("open engine");
+    assert!(engine.integrity_check().expect("integrity"));
+    assert!(engine.schema_version().expect("version") >= 1);
+
+    let added = engine.add_root("r1", "Docs", &root).expect("add root");
+    assert_eq!(added.id, "r1");
+    assert_eq!(engine.list_roots().expect("list roots").len(), 1);
+
+    // Real incremental indexing
+    let rep1 = engine.index_root("r1", true, None).expect("index 1");
+    assert_eq!(rep1.indexed, 2);
+    assert_eq!(rep1.unchanged, 0);
+    assert!(!rep1.cancelled);
+
+    let rep2 = engine.index_root("r1", true, None).expect("index 2");
+    assert_eq!(rep2.indexed, 0);
+    assert_eq!(rep2.unchanged, 2);
+
+    // Paginated directory listing (dirs first, traversal blocked)
+    let page = engine
+        .list_directory(
+            "r1",
+            "",
+            PageRequest {
+                limit: 10,
+                offset: 0,
+            },
+        )
+        .expect("list dir");
+    assert_eq!(page.total, 2);
+    assert!(page.entries[0].is_dir);
+    assert_eq!(page.entries[0].name, "sub");
+    assert!(!page.entries[1].is_dir);
+
+    let err = engine
+        .list_directory("r1", "../outside", PageRequest::default())
+        .expect_err("must block traversal");
+    assert_eq!(err.code, NexusErrorCode::PermissionDenied);
+
+    // Browse + stat
+    let md_files = engine
+        .browse_files(&BrowseRequest {
+            ext: Some("md".to_owned()),
+            page: PageRequest {
+                limit: 10,
+                offset: 0,
+            },
+            ..BrowseRequest::default()
+        })
+        .expect("browse md");
+    assert_eq!(md_files.len(), 1);
+    assert_eq!(md_files[0].display_name, "تقرير_المشروع.md");
+    assert!(engine.stat_file(md_files[0].id.0).expect("stat").is_some());
+
+    // Safe rename/copy/move + no-clobber conflict + audit log
+    let copied = engine
+        .copy_file("r1", "notes.txt", "notes_copy.txt")
+        .expect("copy");
+    assert_eq!(copied.size_bytes, 11);
+    let conflict = engine
+        .copy_file("r1", "notes.txt", "notes_copy.txt")
+        .expect_err("must refuse overwrite");
+    assert_eq!(conflict.code, NexusErrorCode::Conflict);
+
+    engine
+        .rename_file("r1", "notes_copy.txt", "notes_renamed.txt")
+        .expect("rename");
+    engine
+        .move_file("r1", "notes_renamed.txt", "sub/notes_moved.txt")
+        .expect("move");
+    assert!(root.join("sub").join("notes_moved.txt").is_file());
+
+    // Pre-cancelled op stops cleanly
+    engine.cancel_op("job-cancel-1");
+    let rep_cancel = engine
+        .index_root("r1", true, Some("job-cancel-1"))
+        .expect("cancelled index");
+    assert!(rep_cancel.cancelled);
+
+    let audit = engine.list_audit_log(20).expect("audit");
+    assert!(audit.len() >= 5);
+    assert!(engine.diagnostics().completed >= 2);
+
+    // Removing root leaves user files untouched on disk
+    assert!(engine.remove_root("r1").expect("remove root"));
+    assert!(root.join("notes.txt").is_file());
+
+    drop(engine);
+    let _ = fs::remove_dir_all(&base);
+}

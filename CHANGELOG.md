@@ -717,3 +717,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Updated `docs/architecture/BRIDGE_SETUP_NOTES.md`, `ROADMAP.md`, `TODO.md`, and `docs/PROJECT_STATUS.md` (`S2-P2.1-01` `IMPLEMENTED`, awaiting approval; `S2-P2.1-02` `READY`).
 #### Validated
 - **`S2-P2.1-01`** marked `VALIDATED` with explicit user approval; proceeding with recommended pure-Rust `nexus-api` `EngineSession` Slice 1 (`S2-P2.2-01`) before FRB codegen.
+
+### Recovery Roadmap v2 — Stage 2 / `S2-P2.2-01` (2026-12-22)
+#### Added
+- `crates/nexus-api/src/engine.rs`: Real pure-Rust `EngineSession` Slice 1 (`open`, `open_in_memory`, `integrity_check`, `schema_version`, `list_roots`, `add_root`, `remove_root`, `index_root`, safe paginated `list_directory`, `browse_files`, `stat_file`, `rename_file`, `copy_file`, `move_file`, `cancel_op`, `list_jobs`, `diagnostics`, `list_audit_log`) with `BUG-008` root-metadata preservation safeguard.
+- `crates/nexus-api/tests/engine_slice1.rs`: Full end-to-end integration test with real temp directory, Unicode Arabic filenames, traversal rejection, no-clobber conflict, cooperative cancellation, and SQLite audit log verification.
+#### Changed
+- `crates/nexus-api/Cargo.toml` (added `serde_json.workspace = true`), `crates/nexus-api/src/lib.rs` (exported `engine` & DTOs).
+- Updated `ROADMAP.md`, `TODO.md`, and `docs/PROJECT_STATUS.md` (`S2-P2.2-01` `IMPLEMENTED`, awaiting approval; `S2-P2.2-02` `READY`).
+#### Validated
+- **`S2-P2.2-01`** marked `VALIDATED` with explicit user approval.

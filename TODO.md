@@ -141,4 +141,6 @@ Status labels: `planned` · `in progress` · `blocked` · `implemented` · `test
 - [x] **S1-P1.3-01**: GitHub CI hardening & security policies (`VALIDATED` — user approved; pinned Rust `1.99.1`, cached `cargo-deny`/`cargo-audit`, widened `ci.yml` artifact hygiene grep, added `release.yml` `concurrency` & stopped double-zipping `*-setup.exe`; `SEC-003` SHA pinning & live branch protection remain open until `gh`/network lookup)
 - [x] **S1-P1.3-02**: Push & verify live Actions CI/matrix readiness (`VALIDATED` — **Stage 1 closed** with user approval; pushed `d4dcbbe` to `origin/main`; live GitHub UI confirmation pending `ENV-04`)
 - [x] **S2-P2.1-01**: Validate bridge architecture, toolchain & symbol export plan (`VALIDATED` — user approved; authored `docs/architecture/STAGE2_API_SURFACE_PLAN.md`, updated `BRIDGE_SETUP_NOTES.md`)
-- [ ] **S2-P2.1-02**: Generate pinned `flutter_rust_bridge` 2.13.0 bindings & resolve `cdylib` linking/exports (`READY` — awaiting explicit approval)
+- [ ] **S2-P2.1-02**: Generate pinned `flutter_rust_bridge` 2.13.0 bindings & resolve `cdylib` linking/exports (`READY` — queued after pure-Rust `nexus-api` slices)
+- [x] **S2-P2.2-01**: Pure-Rust `nexus-api` `EngineSession` Slice 1 (`VALIDATED` — user approved; roots, index, safe paginated `list_directory`, browse, stat, rename/copy/move, cancel, jobs, diagnostics, audit log + `engine_slice1.rs`)
+- [ ] **S2-P2.2-02**: Pure-Rust `nexus-api` Slice 2 — search, collections, tags, duplicates & text preview APIs (`READY` — awaiting explicit approval)

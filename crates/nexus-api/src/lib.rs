@@ -2,6 +2,13 @@
 //!
 //! All Flutter/UI calls route exclusively through this crate via `flutter_rust_bridge` (P1.1/S2).
 
+pub mod engine;
+
+pub use engine::{
+    AuditDto, BrowseRequest, DiagnosticsDto, DirEntryDto, DirPageDto, EngineSession, FileOpDto,
+    IndexSummaryDto, MAX_PAGE_LIMIT, PageRequest, RootDto,
+};
+
 use nexus_kernel::API_VERSION;
 use serde::{Deserialize, Serialize};
 
