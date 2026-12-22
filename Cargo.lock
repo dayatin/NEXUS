@@ -52,6 +52,7 @@ dependencies = [
  "nexus-sync",
  "nexus-workflows",
  "serde",
+ "serde_json",
 ]
 
 [[package]]

@@ -20,8 +20,8 @@ One subphase is executed at a time with explicit user approval before starting a
 ## Stage 1 — Repository and Engineering Foundation
 | Phase | Scope | Depends On | Status |
 |---|---|---|---|
-| P1.1 | S1 | Git init, monorepo layout, `.gitignore`, 20-module Rust workspace scaffold + tests | P0.3/S2 | `implemented` |
-| P1.1 | S2 | Flutter app scaffold + typed `nexus_api` / `flutter_rust_bridge` wiring + smoke tests | P1.1/S1 | `planned` |
+| P1.1 | S1 | Git init, monorepo layout, `.gitignore`, 20-module Rust workspace scaffold + tests | P0.3/S2 | `validated` |
+| P1.1 | S2 | Flutter app scaffold + typed `nexus_api` / `flutter_rust_bridge` wiring + smoke tests | P1.1/S1 | `implemented` |
 | P1.2 | Global/specialist rules, agents, skills, workflows (verified Antigravity schema), docs/templates | P1.1 | `planned` |
 | P1.3 | GitHub repo, branch/security policies, CI, build matrix, selective/all-platform dispatch, SBOM/artifacts | P1.2 | `planned` |
 

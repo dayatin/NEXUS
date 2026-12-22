@@ -87,3 +87,16 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Real Layer 0 pure-Rust implementations & unit tests (`nexus-kernel`: `FileId`, `RootId`, `NexusError`/`NexusErrorCode`, `CancelToken`, `Clock`; `nexus-domain`: `FileRef`, `Citation`, `JobStatus`, `Availability`, `CollectionKind`; `nexus-events`: `DomainEvent`, `EventBus`), 16 typed Layer 1–4 foundation boundary scaffolds, and Layer 5 `nexus-api` (`ContractInfo`, `registered_modules()`, `get_contract_info()`).
 #### Changed
 - Updated `ROADMAP.md` and `TODO.md` to record P1.1/S1 as `implemented` (awaiting sign-off).
+
+#### Validated
+- **P1.1 / S1** marked `validated` (commit `9b34530`, 20/20 crates, 21 unit tests, `fmt`/`clippy -D warnings`/`wasm32` all passing) with explicit user approval.
+
+### Stage 1 — P1.1 / S2 (2026-12-22)
+#### Added
+- `apps/nexus_app/`: Multi-platform Flutter scaffold (`windows`, `linux`, `macos`, `android`, `ios`, `web`), typed Dart contracts (`lib/core/contracts/nexus_contracts.dart`), repository boundary (`nexus_repository.dart` w/ honest `UnlinkedEngineRepository`), Material 3 bootstrap shell (`lib/main.dart`), Dart↔Rust contract parity tests (`test/contracts_test.dart`), and light/dark widget smoke test (`test/widget_test.dart`).
+- `crates/nexus-api`: Added `contract_info_json_matches_dart_mirror_schema` serde parity test (keeping `unsafe_code = "forbid"`).
+- `docs/architecture/BRIDGE_SETUP_NOTES.md`: Verified `flutter_rust_bridge` versions (`2.13.0` stable on pub.dev vs `2.14.0-beta.2` on crates.io), leaf-shim isolation design, and per-platform build readiness.
+#### Fixed
+- Wrapped bootstrap card in `SingleChildScrollView` after widget test caught a 68 px vertical overflow on the default 800×600 viewport.
+#### Changed
+- Updated `ROADMAP.md` and `TODO.md` to record P1.1/S2 as `implemented` (awaiting sign-off to close P1.1).

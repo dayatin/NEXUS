@@ -17,8 +17,8 @@ Status labels: `planned` · `in progress` · `blocked` · `implemented` · `test
 - [x] **P0.3/S2**: Canonical SQLite DDL, Tantivy outbox, security/privacy/E2E sync spec, adaptive UI & benchmark budgets (`validated` — **Phase P0.3 & Stage 0 closed** with user sign-off)
 
 ## Stage 1 — P1.1
-- [x] **P1.1/S1**: Git init, monorepo layout, `.gitignore`, 20-module Rust workspace scaffold + tests (`implemented` — awaiting sign-off)
-- [ ] **P1.1/S2**: Flutter app scaffold + typed `nexus_api` / bridge wiring + smoke tests (`planned`)
+- [x] **P1.1/S1**: Git init, monorepo layout, `.gitignore`, 20-module Rust workspace scaffold + tests (`validated` — commit `9b34530`, user sign-off)
+- [x] **P1.1/S2**: Flutter app scaffold (6 platforms), typed Dart contracts, bootstrap UI, Web release build & `BRIDGE_SETUP_NOTES.md` (`implemented` — awaiting sign-off to close P1.1)
 
 ## Environment Prerequisites (Flagged from S1 Inspection)
 - [ ] **ENV-01** (`blocked` for P0.2+): `I:` drive has **15.9 GB free** — decide alternate path or free space for Rust target cache, AI models, and 10 GB/100 GB benchmark fixtures (`C:` has 61.6 GB free).

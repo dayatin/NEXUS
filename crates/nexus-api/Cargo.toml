@@ -27,5 +27,8 @@ nexus-workflows.workspace = true
 nexus-plugins.workspace = true
 serde.workspace = true
 
+[dev-dependencies]
+serde_json.workspace = true
+
 [lints]
 workspace = true
