@@ -1377,3 +1377,16 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 #### Verification
 - `cargo fmt --all -- --check` (`0`), `cargo clippy -p nexus-editor -p nexus-frb-glue --all-targets -- -D warnings` (`0`), `cargo test -p nexus-editor` (`20/20`), `cargo +stable-x86_64-pc-windows-msvc rustc --release -p nexus-frb-glue --lib --crate-type cdylib` + `cargo test --release -p nexus-frb-glue` (`2/2`).
 - `flutter analyze` (`0` issues), `flutter test` (`43/43` passed), `flutter build windows --release` (`32.5s`), local Inno Setup installer rebuilt (`ISCC_EXIT=0`, SHA-256 `A780DD3407548C1D3B7E5560EFB81D76AC38237E0F4101541E34EC43EF920CC1`).
+
+
+### Pre-GA Hardening Wave — `GA-08` (Universal File Preview & Reader) (2026-12-22)
+#### Added / Fixed
+- `crates/nexus-api/src/slice2.rs`: Extended `preview_file` to read `.docx`/`.odt`/`.xlsx` via `StoredOfficeExtractor` (`flate2`) and live `.pdf` text via `CliPdfExtractor` (`pdftotext`, falling back cleanly to `PdfHeader` metadata); added root-contained `resolve_file_abs_path(file_id)`.
+- `crates/nexus-frb-glue/src/api.rs` & regenerated FRB `2.13.0` bindings (MSVC + clang `23` `stdbool.h`, `0` warnings): exposed `preview_file_json` and `resolve_file_path`.
+- `apps/nexus_app/lib/core/contracts/nexus_preview_dto.dart`, `open_external{,_io,_web}.dart`, `local_image_view{,_io,_web}.dart`, and `nexus_preview_sheet.dart`: Built universal Preview/Reader dialog supporting zoomable live images (`Image.file` + `InteractiveViewer`), scrollable text/MD/CSV/TSV/PDF/Office reading (`SelectableText` + `untrusted` badge), safe ZIP listings, AV header metadata, safe **Open externally** (blocks executable/script extensions), and **Edit** handoff.
+- Wired click-to-preview into **Search**, **Documents / Images / Videos / Audio**, and **Browse** Inspector; added `apps/nexus_app/test/preview_dto_test.dart`.
+- Updated `crates/nexus-api/tests/engine_slice2.rs` (`report.docx` placeholder bytes now return `CorruptData`).
+#### Verification
+- `cargo fmt --all -- --check` (`0`), `cargo clippy -p nexus-api -p nexus-frb-glue --all-targets -- -D warnings` (`0`), `cargo test -p nexus-api --test engine_slice2` (`1/1`), `cargo test --release -p nexus-frb-glue` (`2/2`).
+- `flutter analyze` (`No issues found!`, `5.7s`), `flutter test` (`44/44` passed), `flutter build windows --release` (`55.0s`), live launch `ALIVE=True LOADED_GLUE=nexus_frb_glue.dll`.
+- Rebuilt local unsigned Inno Setup installer: `C:\nexus-bench\out\nexus-windows-x64-0.1.0-local-setup.exe` (`12.97 MB`, SHA-256 `FE832E762175C88BE42A2183CB9FCAEB97BE50624DC11F29FC8E3036919E8670`).

@@ -6,6 +6,7 @@ import '../../core/contracts/nexus_service_dtos.dart';
 import '../../core/theme/nexus_theme.dart';
 import '../../shared/widgets/indexed_file_picker.dart';
 import '../../shared/widgets/nexus_empty_state.dart';
+import '../../shared/widgets/nexus_preview_sheet.dart';
 import '../../shared/widgets/nexus_status_pill.dart';
 
 /// Human-readable binary byte formatter (exact, locale-neutral).
@@ -681,6 +682,53 @@ class _NexusBrowseViewState extends State<NexusBrowseView> {
               spacing: 8,
               runSpacing: 8,
               children: [
+                FilledButton.icon(
+                  onPressed: () async {
+                    final scaffoldMessenger = ScaffoldMessenger.of(context);
+                    try {
+                      final search = await widget.repository.searchFilesPage(
+                        SearchRequestDto(
+                          text: entry.name,
+                          rootId: root.id,
+                          limit: 25,
+                          offset: 0,
+                        ),
+                      );
+                      final match = search.hits
+                          .where((h) => h.relPath == entry.relPath)
+                          .firstOrNull;
+                      if (!mounted) return;
+                      if (match == null) {
+                        scaffoldMessenger.showSnackBar(
+                          const SnackBar(
+                            content: Text(
+                              'File not indexed yet — click "Index root" first to preview.',
+                            ),
+                          ),
+                        );
+                        return;
+                      }
+                      onClose();
+                      await showNexusFilePreview(
+                        this.context,
+                        repository: widget.repository,
+                        fileId: match.fileId,
+                        displayName: match.displayName,
+                        relPath: match.relPath,
+                        rootId: match.rootId,
+                        ext: match.ext,
+                        onOpenInEditor: widget.onOpenInEditor,
+                      );
+                    } catch (e) {
+                      if (!mounted) return;
+                      scaffoldMessenger.showSnackBar(
+                        SnackBar(content: Text('Preview lookup failed: $e')),
+                      );
+                    }
+                  },
+                  icon: const Icon(Icons.preview_outlined, size: 18),
+                  label: const Text('Preview'),
+                ),
                 FilledButton.tonalIcon(
                   onPressed: _opBusy
                       ? null
@@ -1604,6 +1652,15 @@ class _NexusSearchViewState extends State<NexusSearchView> {
                                   key: ValueKey('search-${hit.fileId}'),
                                   leading: const Icon(
                                     Icons.description_outlined,
+                                  ),
+                                  onTap: () => showNexusFilePreview(
+                                    context,
+                                    repository: widget.repository,
+                                    fileId: hit.fileId,
+                                    displayName: hit.displayName,
+                                    relPath: hit.relPath,
+                                    rootId: hit.rootId,
+                                    ext: hit.ext,
                                   ),
                                   title: Text(
                                     hit.displayName,

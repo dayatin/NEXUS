@@ -1,4 +1,5 @@
 import 'nexus_contracts.dart';
+import 'nexus_preview_dto.dart';
 import 'nexus_service_dtos.dart';
 
 /// UI-facing repository boundary isolating Flutter from bridge implementation details.
@@ -80,6 +81,8 @@ abstract interface class NexusEngineRepository {
   Future<SecurityPostureDto> getSecurityPosture();
   Future<List<ConsentGrantDto>> listConsentGrants();
   Future<int> revokeConsent(String provider, String scope);
+  Future<FilePreviewDto> previewFile(int fileId, {int maxBytes = 4194304});
+  Future<String> resolveFilePath(int fileId);
 }
 
 /// Honest pre-link repository used before `flutter_rust_bridge` 2.13.0 native linking (`S2-P2.1-02`).
@@ -326,4 +329,14 @@ class UnlinkedEngineRepository implements NexusEngineRepository {
   @override
   Future<int> revokeConsent(String provider, String scope) async =>
       throw _unlinkedError;
+
+  @override
+  Future<FilePreviewDto> previewFile(
+    int fileId, {
+    int maxBytes = 4194304,
+  }) async =>
+      throw _unlinkedError;
+
+  @override
+  Future<String> resolveFilePath(int fileId) async => throw _unlinkedError;
 }

@@ -247,9 +247,10 @@ fn engine_slice2_search_tags_collections_duplicates_and_previews() {
         .exact_path_lookup("report.docx")
         .expect("docx")
         .expect("id");
+    // Post-GA-08: StoredOfficeExtractor attempts real ZIP/XML parsing; non-ZIP placeholder bytes yield CorruptData.
     assert_eq!(
         engine.preview_file(docx_id, 64 * 1024).unwrap_err().code,
-        NexusErrorCode::ModelUnavailable
+        NexusErrorCode::CorruptData
     );
 
     let mut wav = vec![0u8; 44];
@@ -322,9 +323,10 @@ fn engine_slice2_search_tags_collections_duplicates_and_previews() {
         .exact_path_lookup("report.docx")
         .expect("docx")
         .expect("id");
+    // Post-GA-08: StoredOfficeExtractor attempts real ZIP/XML parsing; non-ZIP placeholder bytes yield CorruptData.
     assert_eq!(
         engine.preview_file(docx_id, 64 * 1024).unwrap_err().code,
-        NexusErrorCode::ModelUnavailable
+        NexusErrorCode::CorruptData
     );
 
     let _ = fs::remove_dir_all(&base);

@@ -4,6 +4,7 @@ library;
 
 import 'dart:convert';
 import '../contracts/nexus_contracts.dart';
+import '../contracts/nexus_preview_dto.dart';
 import '../contracts/nexus_service_dtos.dart';
 
 /// Decode a JSON-encoded `NexusError` thrown by Rust `nexus-frb-glue`.
@@ -141,3 +142,6 @@ List<ConsentGrantDto> decodeConsentGrantsJson(String raw) =>
     (jsonDecode(raw) as List<dynamic>)
         .map((e) => ConsentGrantDto.fromJson(e as Map<String, dynamic>))
         .toList(growable: false);
+
+FilePreviewDto decodeFilePreviewJson(String raw) =>
+    FilePreviewDto.fromJson(jsonDecode(raw) as Map<String, dynamic>);

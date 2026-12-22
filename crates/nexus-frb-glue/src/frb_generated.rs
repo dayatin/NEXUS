@@ -39,7 +39,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueNom,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 1648182100;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 1866881690;
 
 // Section: executor
 
@@ -862,6 +862,29 @@ fn wire__crate__api__plan_tag_organization_json_impl(
         },
     )
 }
+fn wire__crate__api__preview_file_json_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    file_id: impl CstDecode<u64>,
+    max_bytes: impl CstDecode<u64>,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::DcoCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "preview_file_json",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let api_file_id = file_id.cst_decode();
+            let api_max_bytes = max_bytes.cst_decode();
+            move |context| {
+                transform_result_dco::<_, _, String>((move || {
+                    let output_ok = crate::api::preview_file_json(api_file_id, api_max_bytes)?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
 fn wire__crate__api__preview_workflow_tag_rule_json_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     rule_id: impl CstDecode<String>,
@@ -1046,6 +1069,27 @@ fn wire__crate__api__rename_file_json_impl(
                 transform_result_dco::<_, _, String>((move || {
                     let output_ok =
                         crate::api::rename_file_json(api_root_id, api_from_rel, api_to_rel)?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
+fn wire__crate__api__resolve_file_path_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    file_id: impl CstDecode<u64>,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::DcoCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "resolve_file_path",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let api_file_id = file_id.cst_decode();
+            move |context| {
+                transform_result_dco::<_, _, String>((move || {
+                    let output_ok = crate::api::resolve_file_path(api_file_id)?;
                     std::result::Result::Ok(output_ok)
                 })())
             }
@@ -1877,6 +1921,15 @@ mod io {
     }
 
     #[unsafe(no_mangle)]
+    pub extern "C" fn frbgen_nexus_app_wire__crate__api__preview_file_json(
+        port_: i64,
+        file_id: u64,
+        max_bytes: u64,
+    ) {
+        wire__crate__api__preview_file_json_impl(port_, file_id, max_bytes)
+    }
+
+    #[unsafe(no_mangle)]
     pub extern "C" fn frbgen_nexus_app_wire__crate__api__preview_workflow_tag_rule_json(
         port_: i64,
         rule_id: *mut wire_cst_list_prim_u_8_strict,
@@ -1956,6 +2009,14 @@ mod io {
         to_rel: *mut wire_cst_list_prim_u_8_strict,
     ) {
         wire__crate__api__rename_file_json_impl(port_, root_id, from_rel, to_rel)
+    }
+
+    #[unsafe(no_mangle)]
+    pub extern "C" fn frbgen_nexus_app_wire__crate__api__resolve_file_path(
+        port_: i64,
+        file_id: u64,
+    ) {
+        wire__crate__api__resolve_file_path_impl(port_, file_id)
     }
 
     #[unsafe(no_mangle)]

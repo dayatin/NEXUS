@@ -945,6 +945,22 @@ class RustLibWire implements BaseWire {
       _wire__crate__api__plan_tag_organization_jsonPtr
           .asFunction<void Function(int, int)>();
 
+  void wire__crate__api__preview_file_json(
+    int port_,
+    int file_id,
+    int max_bytes,
+  ) {
+    return _wire__crate__api__preview_file_json(port_, file_id, max_bytes);
+  }
+
+  late final _wire__crate__api__preview_file_jsonPtr =
+      _lookup<
+        ffi.NativeFunction<ffi.Void Function(ffi.Int64, ffi.Uint64, ffi.Uint64)>
+      >('frbgen_nexus_app_wire__crate__api__preview_file_json');
+  late final _wire__crate__api__preview_file_json =
+      _wire__crate__api__preview_file_jsonPtr
+          .asFunction<void Function(int, int, int)>();
+
   void wire__crate__api__preview_workflow_tag_rule_json(
     int port_,
     ffi.Pointer<wire_cst_list_prim_u_8_strict> rule_id,
@@ -1167,6 +1183,18 @@ class RustLibWire implements BaseWire {
               ffi.Pointer<wire_cst_list_prim_u_8_strict>,
             )
           >();
+
+  void wire__crate__api__resolve_file_path(int port_, int file_id) {
+    return _wire__crate__api__resolve_file_path(port_, file_id);
+  }
+
+  late final _wire__crate__api__resolve_file_pathPtr =
+      _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Int64, ffi.Uint64)>>(
+        'frbgen_nexus_app_wire__crate__api__resolve_file_path',
+      );
+  late final _wire__crate__api__resolve_file_path =
+      _wire__crate__api__resolve_file_pathPtr
+          .asFunction<void Function(int, int)>();
 
   void wire__crate__api__revoke_consent(
     int port_,

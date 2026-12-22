@@ -68,7 +68,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
                   String get codegenVersion => '2.13.0';
 
                   @override
-                  int get rustContentHash => 1648182100;
+                  int get rustContentHash => 1866881690;
 
                   static const kDefaultExternalLibraryLoaderConfig = ExternalLibraryLoaderConfig(
                     stem: 'nexus_frb_glue',
@@ -154,6 +154,8 @@ Future<String> crateApiOpenEngine({required String dbPath , String? searchDir })
 
 Future<String> crateApiPlanTagOrganizationJson({required BigInt fileId });
 
+Future<String> crateApiPreviewFileJson({required BigInt fileId , required BigInt maxBytes });
+
 Future<String> crateApiPreviewWorkflowTagRuleJson({required String ruleId , required String name , required BigInt fileId , String? extFilter , required String tag , required bool sourceIsUntrustedContent });
 
 Future<String> crateApiRecommendRelatedFilesJson({required BigInt fileId , required double minKgConfidence , required int limit });
@@ -167,6 +169,8 @@ Future<void> crateApiRejectTagSuggestion({required BigInt fileId , required Stri
 Future<bool> crateApiRemoveRoot({required String rootId });
 
 Future<String> crateApiRenameFileJson({required String rootId , required String fromRel , required String toRel });
+
+Future<String> crateApiResolveFilePath({required BigInt fileId });
 
 Future<int> crateApiRevokeConsent({required String provider , required String scope });
 
@@ -1114,6 +1118,31 @@ var arg1 = cst_encode_opt_String(searchDir);
         );
         
 
+@override Future<String> crateApiPreviewFileJson({required BigInt fileId , required BigInt maxBytes })  { return handler.executeNormal(NormalTask(
+            callFfi: (port_) {
+              var arg0 = cst_encode_u_64(fileId);
+var arg1 = cst_encode_u_64(maxBytes);
+            return wire.wire__crate__api__preview_file_json(port_, arg0, arg1);
+            
+            },
+            codec: 
+        DcoCodec(
+          decodeSuccessData: dco_decode_String,
+          decodeErrorData: dco_decode_String,
+        )
+        ,
+            constMeta: kCrateApiPreviewFileJsonConstMeta,
+            argValues: [fileId, maxBytes],
+            apiImpl: this,
+        )); }
+
+
+        TaskConstMeta get kCrateApiPreviewFileJsonConstMeta => const TaskConstMeta(
+            debugName: "preview_file_json",
+            argNames: ["fileId", "maxBytes"],
+        );
+        
+
 @override Future<String> crateApiPreviewWorkflowTagRuleJson({required String ruleId , required String name , required BigInt fileId , String? extFilter , required String tag , required bool sourceIsUntrustedContent })  { return handler.executeNormal(NormalTask(
             callFfi: (port_) {
               var arg0 = cst_encode_String(ruleId);
@@ -1292,6 +1321,30 @@ var arg2 = cst_encode_String(toRel);
         TaskConstMeta get kCrateApiRenameFileJsonConstMeta => const TaskConstMeta(
             debugName: "rename_file_json",
             argNames: ["rootId", "fromRel", "toRel"],
+        );
+        
+
+@override Future<String> crateApiResolveFilePath({required BigInt fileId })  { return handler.executeNormal(NormalTask(
+            callFfi: (port_) {
+              var arg0 = cst_encode_u_64(fileId);
+            return wire.wire__crate__api__resolve_file_path(port_, arg0);
+            
+            },
+            codec: 
+        DcoCodec(
+          decodeSuccessData: dco_decode_String,
+          decodeErrorData: dco_decode_String,
+        )
+        ,
+            constMeta: kCrateApiResolveFilePathConstMeta,
+            argValues: [fileId],
+            apiImpl: this,
+        )); }
+
+
+        TaskConstMeta get kCrateApiResolveFilePathConstMeta => const TaskConstMeta(
+            debugName: "resolve_file_path",
+            argNames: ["fileId"],
         );
         
 

@@ -3,6 +3,7 @@ import '../../core/contracts/nexus_repository.dart';
 import '../../core/contracts/nexus_service_dtos.dart';
 import '../../core/theme/nexus_theme.dart';
 import '../../shared/widgets/nexus_empty_state.dart';
+import '../../shared/widgets/nexus_preview_sheet.dart';
 import '../../shared/widgets/nexus_status_pill.dart';
 
 /// Modality presets powering the Documents, Images, Videos, and Audio library views (`S9-P9.2-01`).
@@ -279,6 +280,16 @@ class _NexusModalityViewState extends State<NexusModalityView> {
                         return ListTile(
                           key: ValueKey('modality-${widget.kind.name}-${hit.fileId}'),
                           leading: Icon(widget.kind.icon),
+                          onTap: () => showNexusFilePreview(
+                            context,
+                            repository: widget.repository,
+                            fileId: hit.fileId,
+                            displayName: hit.displayName,
+                            relPath: hit.relPath,
+                            rootId: hit.rootId,
+                            ext: hit.ext,
+                            onOpenInEditor: widget.onOpenInEditor,
+                          ),
                           title: Text(
                             hit.displayName,
                             overflow: TextOverflow.ellipsis,

@@ -584,6 +584,33 @@ impl EngineSession {
             });
         }
         if ext == "pdf" || file.mime == "application/pdf" {
+            // Prefer live text extraction via user-installed pdftotext when available (ENV-05).
+            let pdf_cli = nexus_documents::CliPdfExtractor::default();
+            if pdf_cli.is_available()
+                && let Ok(doc) = nexus_documents::providers::PdfExtractor::extract_pdf(
+                    &pdf_cli,
+                    &abs,
+                    &CancelToken::new(),
+                )
+                && !doc.chunks.is_empty()
+            {
+                return Ok(FilePreviewDto::Text(TextPreviewDto {
+                    file_id,
+                    mime: "application/pdf".to_owned(),
+                    chunks: doc
+                        .chunks
+                        .into_iter()
+                        .map(|c| PreviewChunkDto {
+                            text: c.text,
+                            untrusted: true,
+                        })
+                        .collect(),
+                    headings: Vec::new(),
+                    row_count: None,
+                    has_warnings: !doc.warnings.is_empty(),
+                    untrusted: true,
+                }));
+            }
             let info = nexus_documents::inspect_pdf_file_header(&abs)?;
             return Ok(FilePreviewDto::PdfHeader {
                 file_id,
@@ -594,6 +621,30 @@ impl EngineSession {
                 truncated: info.truncated,
                 note: info.note,
             });
+        }
+        if matches!(ext.as_str(), "docx" | "odt" | "xlsx") {
+            let doc = nexus_documents::providers::OfficeExtractor::extract_office(
+                &nexus_documents::StoredOfficeExtractor::default(),
+                &abs,
+                &file.mime,
+                &CancelToken::new(),
+            )?;
+            return Ok(FilePreviewDto::Text(TextPreviewDto {
+                file_id,
+                mime: file.mime,
+                chunks: doc
+                    .chunks
+                    .into_iter()
+                    .map(|c| PreviewChunkDto {
+                        text: c.text,
+                        untrusted: true,
+                    })
+                    .collect(),
+                headings: Vec::new(),
+                row_count: None,
+                has_warnings: !doc.warnings.is_empty(),
+                untrusted: true,
+            }));
         }
         if matches!(ext.as_str(), "wav" | "flac" | "ogg" | "mp3" | "mp4" | "mov")
             || file.mime.starts_with("audio/")
@@ -640,6 +691,23 @@ impl EngineSession {
             format!("preview backend for '.{ext}' is not yet available (scheduled P4.3)"),
             false,
         ))
+    }
+
+    /// Resolve a root-contained canonical filesystem path for an indexed file (read-only).
+    ///
+    /// Used by the native client to render real images directly via `Image.file` without
+    /// copying or moving user originals. Rejects symlink/traversal escapes (`EC-07`).
+    pub fn resolve_file_abs_path(&self, file_id: u64) -> NexusResult<String> {
+        let file = self.store.get_file(FileId(file_id))?.ok_or_else(|| {
+            NexusError::new(
+                NexusErrorCode::NotFound,
+                format!("file not found: {file_id}"),
+                false,
+            )
+        })?;
+        let root_path = self.canonical_root_path(&file.root_id.0)?;
+        let abs = nexus_filesystem::resolve_within_root(&root_path, &file.rel_path)?;
+        Ok(abs.to_string_lossy().into_owned())
     }
 
     fn require_search(&self) -> NexusResult<&NexusSearchIndex> {

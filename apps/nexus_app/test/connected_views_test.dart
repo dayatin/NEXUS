@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nexus_app/core/contracts/nexus_contracts.dart';
+import 'package:nexus_app/core/contracts/nexus_preview_dto.dart';
 import 'package:nexus_app/core/contracts/nexus_repository.dart';
 import 'package:nexus_app/core/contracts/nexus_service_dtos.dart';
 import 'package:nexus_app/core/navigation/nexus_destinations.dart';
@@ -505,6 +506,23 @@ class _FakeLinkedRepository implements NexusEngineRepository {
         .toList(growable: false);
     return 1;
   }
+
+  @override
+  Future<FilePreviewDto> previewFile(
+    int fileId, {
+    int maxBytes = 4194304,
+  }) async =>
+      TextFilePreviewDto(
+        fileId: fileId,
+        mime: 'text/plain',
+        text: 'Preview body for #$fileId',
+        headings: const [],
+        hasWarnings: false,
+        untrusted: true,
+      );
+
+  @override
+  Future<String> resolveFilePath(int fileId) async => 'C:/fake/file_$fileId.txt';
 }
 
 Future<void> _navigateTo(WidgetTester tester, NexusDestination dest) async {

@@ -34,7 +34,8 @@ Future<String>  addRootJson({required String rootId , required String label , re
 /// Remove a storage root record (never deletes files on disk).
 Future<bool>  removeRoot({required String rootId }) => RustLib.instance.api.crateApiRemoveRoot(rootId: rootId);
 
-/// Incrementally index a registered storage root.
+/// Incrementally index a registered storage root, flush `search_outbox` to Tantivy,
+/// and ingest factual file metadata into the SQLite Knowledge Graph (bounded).
 Future<String>  indexRootJson({required String rootId , required bool computeHashes , String? opId }) => RustLib.instance.api.crateApiIndexRootJson(rootId: rootId, computeHashes: computeHashes, opId: opId);
 
 /// List immediate entries of a root-relative directory (safe & paginated).
@@ -54,6 +55,12 @@ Future<BigInt?>  exactPathLookup({required String relPath }) => RustLib.instance
 
 /// Extract bounded UTF-8 text preview (honestly returns `ModelUnavailable` for binary formats).
 Future<String>  extractTextPreviewJson({required BigInt fileId , required BigInt maxBytes }) => RustLib.instance.api.crateApiExtractTextPreviewJson(fileId: fileId, maxBytes: maxBytes);
+
+/// Unified safe file preview JSON (`FilePreviewDto`: text/PDF/Office/image/AV/ZIP).
+Future<String>  previewFileJson({required BigInt fileId , required BigInt maxBytes }) => RustLib.instance.api.crateApiPreviewFileJson(fileId: fileId, maxBytes: maxBytes);
+
+/// Resolve root-contained canonical path of an indexed file for read-only native image preview.
+Future<String>  resolveFilePath({required BigInt fileId }) => RustLib.instance.api.crateApiResolveFilePath(fileId: fileId);
 
 /// Return exact SHA-256 duplicate groups JSON.
 Future<String>  findDuplicatesJson() => RustLib.instance.api.crateApiFindDuplicatesJson();

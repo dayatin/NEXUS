@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import '../contracts/nexus_contracts.dart';
+import '../contracts/nexus_preview_dto.dart';
 import '../contracts/nexus_repository.dart';
 import '../contracts/nexus_service_dtos.dart';
 import 'frb_generated/api.dart' as frb;
@@ -339,6 +340,17 @@ class RustBridgeEngineRepository implements NexusEngineRepository {
   @override
   Future<int> revokeConsent(String provider, String scope) =>
       _guard(() => frb.revokeConsent(provider: provider, scope: scope));
+
+  @override
+  Future<FilePreviewDto> previewFile(int fileId, {int maxBytes = 4194304}) =>
+      _guard(() async => decodeFilePreviewJson(await frb.previewFileJson(
+            fileId: BigInt.from(fileId),
+            maxBytes: BigInt.from(maxBytes),
+          )));
+
+  @override
+  Future<String> resolveFilePath(int fileId) =>
+      _guard(() => frb.resolveFilePath(fileId: BigInt.from(fileId)));
 }
 
 /// Resolve a private per-user directory for NEXUS canonical SQLite DB & Tantivy index.

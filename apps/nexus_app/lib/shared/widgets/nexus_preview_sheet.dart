@@ -1,0 +1,511 @@
+import 'package:flutter/material.dart';
+import '../../core/bridge/open_external.dart';
+import '../../core/contracts/nexus_contracts.dart';
+import '../../core/contracts/nexus_preview_dto.dart';
+import '../../core/contracts/nexus_repository.dart';
+import '../../core/theme/nexus_theme.dart';
+import '../../features/views/connected_views.dart' show formatBytes;
+import 'local_image_view.dart';
+import 'nexus_status_pill.dart';
+
+const Set<String> _imagePreviewExtensions = {
+  'png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp',
+};
+
+const Set<String> _editableTextExtensions = {
+  'txt', 'md', 'markdown', 'csv', 'tsv',
+};
+
+/// Show the universal NEXUS Preview / Reader dialog for any indexed file (`GA-08`).
+Future<void> showNexusFilePreview(
+  BuildContext context, {
+  required NexusEngineRepository repository,
+  required int fileId,
+  required String displayName,
+  required String relPath,
+  required String rootId,
+  required String ext,
+  void Function(String rootId, String relPath)? onOpenInEditor,
+}) {
+  return showDialog<void>(
+    context: context,
+    builder: (ctx) => Dialog(
+      insetPadding: const EdgeInsets.all(24),
+      clipBehavior: Clip.antiAlias,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 920, maxHeight: 700),
+        child: _NexusPreviewBody(
+          repository: repository,
+          fileId: fileId,
+          displayName: displayName,
+          relPath: relPath,
+          rootId: rootId,
+          ext: ext.toLowerCase(),
+          onOpenInEditor: onOpenInEditor,
+        ),
+      ),
+    ),
+  );
+}
+
+class _NexusPreviewBody extends StatefulWidget {
+  const _NexusPreviewBody({
+    required this.repository,
+    required this.fileId,
+    required this.displayName,
+    required this.relPath,
+    required this.rootId,
+    required this.ext,
+    this.onOpenInEditor,
+  });
+
+  final NexusEngineRepository repository;
+  final int fileId;
+  final String displayName;
+  final String relPath;
+  final String rootId;
+  final String ext;
+  final void Function(String rootId, String relPath)? onOpenInEditor;
+
+  @override
+  State<_NexusPreviewBody> createState() => _NexusPreviewBodyState();
+}
+
+class _NexusPreviewBodyState extends State<_NexusPreviewBody> {
+  static const int _maxPreviewBytes = 4 * 1024 * 1024;
+
+  bool _loading = true;
+  Object? _error;
+  FilePreviewDto? _preview;
+  String? _absPath;
+  String? _actionMessage;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+      _actionMessage = null;
+    });
+    String? absPath;
+    try {
+      absPath = await widget.repository.resolveFilePath(widget.fileId);
+    } catch (_) {
+      absPath = null;
+    }
+    try {
+      final preview = await widget.repository.previewFile(
+        widget.fileId,
+        maxBytes: _maxPreviewBytes,
+      );
+      if (!mounted) return;
+      setState(() {
+        _absPath = absPath;
+        _preview = preview;
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _absPath = absPath;
+        _error = e;
+        _loading = false;
+      });
+    }
+  }
+
+  Future<void> _openExternally() async {
+    final path = _absPath;
+    if (path == null) {
+      setState(() => _actionMessage = 'Original file path is unavailable.');
+      return;
+    }
+    final err = await openFileWithSystemApp(path);
+    if (!mounted) return;
+    setState(() {
+      _actionMessage = err ?? 'Opened in default OS application.';
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final canEdit = widget.onOpenInEditor != null &&
+        _editableTextExtensions.contains(widget.ext);
+    final isImage = _imagePreviewExtensions.contains(widget.ext);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 14, 12, 10),
+          child: Row(
+            children: [
+              Icon(
+                isImage
+                    ? Icons.image_outlined
+                    : Icons.preview_outlined,
+                color: scheme.primary,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      widget.displayName,
+                      style: Theme.of(context).textTheme.titleMedium,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    Text(
+                      widget.relPath,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
+              ),
+              if (canEdit)
+                Padding(
+                  padding: const EdgeInsets.only(right: 6),
+                  child: FilledButton.tonalIcon(
+                    onPressed: () {
+                      Navigator.of(context).pop();
+                      widget.onOpenInEditor!(widget.rootId, widget.relPath);
+                    },
+                    icon: const Icon(Icons.edit_outlined, size: 18),
+                    label: const Text('Edit'),
+                  ),
+                ),
+              if (_absPath != null)
+                Padding(
+                  padding: const EdgeInsets.only(right: 6),
+                  child: OutlinedButton.icon(
+                    onPressed: _openExternally,
+                    icon: const Icon(Icons.open_in_new, size: 18),
+                    label: const Text('Open externally'),
+                  ),
+                ),
+              IconButton(
+                tooltip: 'Close preview',
+                icon: const Icon(Icons.close),
+                onPressed: () => Navigator.of(context).pop(),
+              ),
+            ],
+          ),
+        ),
+        if (_actionMessage != null)
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
+            color: scheme.secondaryContainer,
+            child: Text(
+              _actionMessage!,
+              style: TextStyle(color: scheme.onSecondaryContainer),
+            ),
+          ),
+        const Divider(height: 1),
+        Expanded(
+          child: _loading
+              ? const Center(child: CircularProgressIndicator())
+              : _buildBody(context, isImage),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildBody(BuildContext context, bool isImage) {
+    final scheme = Theme.of(context).colorScheme;
+    final preview = _preview;
+
+    // Even if header preview failed for an image, try rendering Image.file directly when path exists.
+    if (isImage && _absPath != null) {
+      final header = preview is ImageHeaderPreviewDto ? preview : null;
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (header != null)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                children: [
+                  NexusStatusPill(
+                    icon: Icons.photo_size_select_actual_outlined,
+                    label: '${header.format.toUpperCase()} · ${header.width}×${header.height}',
+                    color: scheme.primary,
+                  ),
+                  NexusStatusPill(
+                    icon: header.safeForDecode
+                        ? Icons.verified_user_outlined
+                        : Icons.warning_amber_outlined,
+                    label: header.safeForDecode
+                        ? 'EC-08 Safe dimensions'
+                        : (header.warning ?? 'Large image'),
+                    color: header.safeForDecode ? scheme.primary : scheme.error,
+                  ),
+                ],
+              ),
+            ),
+          Expanded(
+            child: ColoredBox(
+              color: scheme.surfaceContainerLowest,
+              child: LocalImagePreview(absPath: _absPath!),
+            ),
+          ),
+        ],
+      );
+    }
+
+    if (_error != null) {
+      final err = _error!;
+      final msg = err is NexusError ? err.message : err.toString();
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(NexusTokens.spaceLg),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.info_outline, size: 36, color: scheme.onSurfaceVariant),
+              const SizedBox(height: 10),
+              Text(
+                'In-app preview unavailable',
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              const SizedBox(height: 6),
+              Text(msg, textAlign: TextAlign.center),
+              if (_absPath != null) ...[
+                const SizedBox(height: 16),
+                FilledButton.icon(
+                  onPressed: _openExternally,
+                  icon: const Icon(Icons.open_in_new, size: 18),
+                  label: const Text('Open with default OS app'),
+                ),
+              ],
+            ],
+          ),
+        ),
+      );
+    }
+
+    if (preview == null) {
+      return const Center(child: Text('No preview content returned.'));
+    }
+
+    return switch (preview) {
+      TextFilePreviewDto t => _buildTextReader(context, t),
+      ImageHeaderPreviewDto img => Center(
+          child: Text(
+            '${img.format.toUpperCase()} · ${img.width}×${img.height}',
+          ),
+        ),
+      PdfHeaderPreviewDto pdf => _buildPdfMeta(context, pdf),
+      AudioVideoHeaderPreviewDto av => _buildAvMeta(context, av),
+      ArchiveListingPreviewDto zip => _buildZipList(context, zip),
+    };
+  }
+
+  Widget _buildTextReader(BuildContext context, TextFilePreviewDto t) {
+    final scheme = Theme.of(context).colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          child: Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            children: [
+              NexusStatusPill(
+                icon: Icons.text_snippet_outlined,
+                label: t.mime,
+                color: scheme.primary,
+              ),
+              if (t.untrusted)
+                NexusStatusPill(
+                  icon: Icons.shield_outlined,
+                  label: 'Untrusted file data (FR-AI-07)',
+                  color: scheme.onSurfaceVariant,
+                ),
+              if (t.rowCount != null)
+                NexusStatusPill(
+                  icon: Icons.table_rows_outlined,
+                  label: '${t.rowCount} rows',
+                  color: scheme.primary,
+                ),
+              if (t.headings.isNotEmpty)
+                NexusStatusPill(
+                  icon: Icons.format_list_bulleted,
+                  label: '${t.headings.length} headings',
+                  color: scheme.primary,
+                ),
+            ],
+          ),
+        ),
+        const Divider(height: 1),
+        Expanded(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(NexusTokens.spaceLg),
+            child: SelectableText(
+              t.text.isEmpty ? '(Empty file)' : t.text,
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    fontFamily: 'monospace',
+                    height: 1.45,
+                  ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildPdfMeta(BuildContext context, PdfHeaderPreviewDto pdf) {
+    final scheme = Theme.of(context).colorScheme;
+    return ListView(
+      padding: const EdgeInsets.all(NexusTokens.spaceLg),
+      children: [
+        Wrap(
+          spacing: 8,
+          runSpacing: 6,
+          children: [
+            NexusStatusPill(
+              icon: Icons.picture_as_pdf_outlined,
+              label: 'PDF ${pdf.version}',
+              color: scheme.primary,
+            ),
+            NexusStatusPill(
+              icon: Icons.menu_book_outlined,
+              label: pdf.isPageCountExact
+                  ? '${pdf.estimatedPages} pages'
+                  : '~${pdf.estimatedPages} pages (est.)',
+              color: scheme.onSurfaceVariant,
+            ),
+            if (pdf.encryptedHint)
+              NexusStatusPill(
+                icon: Icons.lock_outline,
+                label: 'Encrypted',
+                color: scheme.error,
+              ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        Text(pdf.note),
+        const SizedBox(height: 16),
+        const Text(
+          'Tip: Install Poppler (pdftotext) on PATH for in-app text reading, or click "Open externally" to view rendered pages.',
+        ),
+      ],
+    );
+  }
+
+  Widget _buildAvMeta(BuildContext context, AudioVideoHeaderPreviewDto av) {
+    final scheme = Theme.of(context).colorScheme;
+    final durSec = av.durationMs == null
+        ? null
+        : (av.durationMs! / 1000).toStringAsFixed(1);
+    return ListView(
+      padding: const EdgeInsets.all(NexusTokens.spaceLg),
+      children: [
+        Wrap(
+          spacing: 8,
+          runSpacing: 6,
+          children: [
+            NexusStatusPill(
+              icon: av.mediaKind == 'video'
+                  ? Icons.movie_outlined
+                  : Icons.audiotrack_outlined,
+              label: '${av.mediaKind.toUpperCase()} · ${av.format.toUpperCase()}',
+              color: scheme.primary,
+            ),
+            if (durSec != null)
+              NexusStatusPill(
+                icon: Icons.timer_outlined,
+                label: '${durSec}s',
+                color: scheme.primary,
+              ),
+            if (av.sampleRateHz != null)
+              NexusStatusPill(
+                icon: Icons.graphic_eq,
+                label: '${av.sampleRateHz} Hz',
+                color: scheme.primary,
+              ),
+            if (av.channels != null)
+              NexusStatusPill(
+                icon: Icons.surround_sound_outlined,
+                label: '${av.channels} ch',
+                color: scheme.primary,
+              ),
+          ],
+        ),
+        if (av.note != null && av.note!.isNotEmpty) ...[
+          const SizedBox(height: 14),
+          Text(av.note!),
+        ],
+        const SizedBox(height: 16),
+        Text(
+          'Embedded audio/video playback is not bundled in this zero-GPL build. '
+          'Click "Open externally" to play this file in your OS default media player.',
+          style: TextStyle(color: scheme.onSurfaceVariant),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildZipList(BuildContext context, ArchiveListingPreviewDto zip) {
+    final scheme = Theme.of(context).colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          child: Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            children: [
+              NexusStatusPill(
+                icon: Icons.folder_zip_outlined,
+                label:
+                    '${zip.format.toUpperCase()} · ${zip.totalEntries} entries (${formatBytes(zip.totalUncompressedBytes)})',
+                color: scheme.primary,
+              ),
+              NexusStatusPill(
+                icon: Icons.shield_outlined,
+                label: 'EC-09 Safe read-only listing',
+                color: scheme.primary,
+              ),
+            ],
+          ),
+        ),
+        const Divider(height: 1),
+        Expanded(
+          child: ListView.separated(
+            itemCount: zip.entries.length,
+            separatorBuilder: (_, _) => const Divider(height: 1),
+            itemBuilder: (_, i) {
+              final e = zip.entries[i];
+              return ListTile(
+                dense: true,
+                leading: Icon(
+                  e.isDir ? Icons.folder_outlined : Icons.insert_drive_file_outlined,
+                  size: 18,
+                ),
+                title: Text(e.path, overflow: TextOverflow.ellipsis),
+                trailing: Text(
+                  e.isDir ? 'dir' : formatBytes(e.uncompressedBytes),
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+}

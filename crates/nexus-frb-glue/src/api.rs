@@ -260,6 +260,16 @@ pub fn extract_text_preview_json(file_id: u64, max_bytes: u64) -> Result<String,
     })
 }
 
+/// Unified safe file preview JSON (`FilePreviewDto`: text/PDF/Office/image/AV/ZIP).
+pub fn preview_file_json(file_id: u64, max_bytes: u64) -> Result<String, String> {
+    with_engine(|e| to_json_res(&e.preview_file(file_id, max_bytes).map_err(err_json)?))
+}
+
+/// Resolve root-contained canonical path of an indexed file for read-only native image preview.
+pub fn resolve_file_path(file_id: u64) -> Result<String, String> {
+    with_engine(|e| e.resolve_file_abs_path(file_id).map_err(err_json))
+}
+
 /// Return exact SHA-256 duplicate groups JSON.
 pub fn find_duplicates_json() -> Result<String, String> {
     with_engine(|e| to_json_res(&e.find_duplicates().map_err(err_json)?))
