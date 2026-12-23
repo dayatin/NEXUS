@@ -369,10 +369,14 @@ class _NexusViewBodyState extends State<NexusViewBody> {
           _onboardingCard(context),
           const SizedBox(height: NexusTokens.spaceMd),
         ],
-        ModelPacksSettingsCard(repository: repository),
-        const SizedBox(height: NexusTokens.spaceMd),
-        LocalMcpSettingsCard(repository: repository),
-        const SizedBox(height: NexusTokens.spaceMd),
+        if (PlatformCapabilityProfile.current().supportsLocalOllama) ...[
+          ModelPacksSettingsCard(repository: repository),
+          const SizedBox(height: NexusTokens.spaceMd),
+        ],
+        if (PlatformCapabilityProfile.current().supportsLocalMcp) ...[
+          LocalMcpSettingsCard(repository: repository),
+          const SizedBox(height: NexusTokens.spaceMd),
+        ],
         _systemAndLicensingCard(context),
       ],
     );

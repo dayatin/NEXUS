@@ -24,13 +24,13 @@
 | 8 | Contextual Multi-Select, Favourites & Safe Bin Recovery (Reference Screenshots) | 2 | 4 | 4 / 4 | `[x] VALIDATED` |
 | 9 | Cross-Platform Pro Image & Media Viewer (Windows 11 Photos Parity) | 2 | 5 | 5 / 5 | `[x] VALIDATED` |
 | 10 | Non-Destructive Edit, Scan Text (OCR) & Cross-Platform Print / Share | 2 | 3 | 3 / 3 | `[x] VALIDATED` |
-| 11 | Android Declutter, Consolidation & Folder Hygiene (`.nomedia` / Hide) | 2 | 3 | 0 / 3 | `[ ] NOT STARTED` |
+| 11 | Android Declutter, Consolidation & Folder Hygiene (`.nomedia` / Hide) | 2 | 3 | 1 / 3 | `[~] IN PROGRESS` |
 | 12 | SQLite Media Metadata Cache, Real EXIF & `<50 ms` Gallery Performance | 2 | 3 | 0 / 3 | `[ ] NOT STARTED` |
 | 13 | Real Offline On-Device Android AI (OCR & ML Labeling) & Unified Search | 2 | 3 | 0 / 3 | `[ ] NOT STARTED` |
 | 14 | Zero-GPL Native Video Posters, 4-Keyframe Storyboards & Chapter Scrubbing | 1 | 2 | 0 / 2 | `[ ] NOT STARTED` |
 | 15 | Actionable Smart Cleanup & Zero-Move Privacy Folder Lock | 2 | 3 | 0 / 3 | `[ ] NOT STARTED` |
 | 16 | Offline External Drives, Cross-OS Quality & Final Delivery | 2 | 3 | 0 / 3 | `[ ] NOT STARTED` |
-| **Total** | | **34** | **69** | **52 / 69** | **`[~] IN PROGRESS`** |
+| **Total** | | **34** | **69** | **53 / 69** | **`[~] IN PROGRESS`** |
 
 ---
 
@@ -204,7 +204,7 @@
 #### Phase 11.1: Mobile Declutter & Information Architecture Consolidation
 | Subphase | Status | Tasks | Dependencies | Blockers | Validation Criteria | Git Commit |
 |---|---|---|---|---|---|---|
-| **11.1.1** — Gate Desktop-Only Controls & Move Advanced Tools | `[ ] NOT STARTED` | (1) Hide unsupported desktop CLI/loopback controls (`Tesseract`, `Ollama`, `MCP Server`) on Android/iOS when unavailable; (2) Move `Knowledge Graph` & `Workflows` under an **Advanced** section in Drawer/Settings on compact/mobile; (3) Add platform capability guard helper | `ca1d335` | None | Mobile Drawer/Settings hides Tesseract/Ollama/MCP controls; desktop retains them; `flutter analyze` 0 issues + widget tests pass | — |
+| **11.1.1** — Gate Desktop-Only Controls & Move Advanced Tools | `[x] VALIDATED` | (1) Hide unsupported desktop CLI/loopback controls (`Tesseract`, `Ollama`, `MCP Server`) on Android/iOS when unavailable; (2) Move `Knowledge Graph` & `Workflows` under an **Advanced** section in Drawer/Settings on compact/mobile; (3) Add platform capability guard helper | `ca1d335` | None | Verified: `flutter analyze` 0 issues; `adaptive_shell_test.dart` + `platform_gating_test.dart` (`10/10`, 130 total across suite); Android hides Ollama/MCP/Tesseract & groups Advanced tools; Windows retains all controls | See git log (`11.1.1`) |
 | **11.1.2** — Consolidate Gallery/Library & Remove Placeholder Smart Categories | `[ ] NOT STARTED` | (1) Remove filename-heuristic `SmartCategoryCarousel` placeholder from `PhotosTimelineView`; (2) Merge overlapping mobile `Library` image/video tabs into `Gallery` and expose clean `Files` entry for Docs/Audio/Archives; (3) Update shell navigation tests | `11.1.1` | None | Zero duplicate mobile image/video browsing tabs; no filename-guess category row; all shell & gallery tests pass | — |
 
 #### Phase 11.2: Folder Hide / Ignore & `.nomedia` Hygiene

@@ -48,6 +48,26 @@ class PlatformCapabilityProfile {
   final bool signingRequiredForNormalInstall;
   final String notes;
 
+  /// True on desktop operating systems (Windows, Linux, macOS).
+  bool get isDesktopHost =>
+      platform == NexusPlatformKind.windows ||
+      platform == NexusPlatformKind.linux ||
+      platform == NexusPlatformKind.macos;
+
+  /// True on touch-first mobile operating systems (Android, iOS).
+  bool get isMobile =>
+      platform == NexusPlatformKind.android ||
+      platform == NexusPlatformKind.ios;
+
+  /// Loopback Ollama server (`127.0.0.1:11434`) is only applicable on desktop hosts.
+  bool get supportsLocalOllama => isDesktopHost;
+
+  /// Loopback JSON-RPC MCP server (`127.0.0.1:47470`) is only applicable on desktop hosts.
+  bool get supportsLocalMcp => isDesktopHost;
+
+  /// Desktop `tesseract` CLI OCR runner (mobile uses on-device ML Kit in Stage 13).
+  bool get supportsCliOcr => isDesktopHost;
+
   static PlatformCapabilityProfile forKind(NexusPlatformKind kind) {
     return switch (kind) {
       NexusPlatformKind.windows => const PlatformCapabilityProfile(

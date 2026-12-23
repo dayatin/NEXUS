@@ -39,6 +39,7 @@ void main() {
 
   testWidgets(
       'Desktop slide-out drawer navigates across all 6 primary spaces and optional pin toggle works',
+      variant: TargetPlatformVariant.only(TargetPlatform.windows),
       (tester) async {
     final controller = ThemeController(ThemeMode.light);
     await pumpAtSize(tester, const Size(1280, 800), controller);
@@ -88,6 +89,7 @@ void main() {
   });
 
   testWidgets('Medium tablet shell uses slide-out 6-space drawer with zero pinned rail',
+      variant: TargetPlatformVariant.only(TargetPlatform.windows),
       (tester) async {
     final controller = ThemeController(ThemeMode.system);
     await pumpAtSize(tester, const Size(800, 900), controller);

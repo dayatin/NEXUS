@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import '../../core/contracts/nexus_contracts.dart';
 import '../../core/contracts/nexus_repository.dart';
 import '../../core/navigation/nexus_destinations.dart';
+import '../../core/platform/platform_profile.dart';
 import '../../core/theme/nexus_theme.dart';
 import '../../core/theme/theme_controller.dart';
 import '../../shared/widgets/nexus_status_pill.dart';
@@ -105,11 +106,14 @@ class _AdaptiveShellState extends State<AdaptiveShell> {
     );
   }
 
-  List<Widget> _buildSpaceTiles({required ValueChanged<NexusSpace> onTap}) {
+  List<Widget> _buildSpaceTiles({
+    required ValueChanged<NexusSpace> onTap,
+    List<NexusSpace> spaces = NexusSpace.values,
+  }) {
     final scheme = Theme.of(context).colorScheme;
     final surfaces = NexusSurfaceColors.of(context);
     return [
-      for (final space in NexusSpace.values)
+      for (final space in spaces)
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
           child: ListTile(
@@ -200,6 +204,8 @@ class _AdaptiveShellState extends State<AdaptiveShell> {
               final width = constraints.maxWidth;
               final isCompact = width < NexusTokens.compactMax;
               final isExpanded = width > NexusTokens.mediumMax;
+              final profile = PlatformCapabilityProfile.current();
+              final collapseAdvanced = profile.isMobile || isCompact;
 
               final isGalleryFullscreen =
                   _selected == NexusDestination.images && !_pinSidebar;
@@ -287,13 +293,14 @@ class _AdaptiveShellState extends State<AdaptiveShell> {
                             isLinked: widget.repository.isEngineLinked,
                             compact: isCompact,
                           ),
-                          LocalAiStatusButton(
-                            repository: widget.repository,
-                            selectedModel: _selectedAiModel,
-                            compact: isCompact,
-                            onModelChanged: (m) =>
-                                setState(() => _selectedAiModel = m),
-                          ),
+                          if (profile.supportsLocalOllama)
+                            LocalAiStatusButton(
+                              repository: widget.repository,
+                              selectedModel: _selectedAiModel,
+                              compact: isCompact,
+                              onModelChanged: (m) =>
+                                  setState(() => _selectedAiModel = m),
+                            ),
                           ValueListenableBuilder<ThemeMode>(
                             valueListenable: widget.themeController,
                             builder: (context, mode, _) {
@@ -349,6 +356,14 @@ class _AdaptiveShellState extends State<AdaptiveShell> {
                             padding: const EdgeInsets.only(bottom: 12),
                             children: [
                               ..._buildSpaceTiles(
+                                spaces: collapseAdvanced
+                                    ? const [
+                                        NexusSpace.home,
+                                        NexusSpace.library,
+                                        NexusSpace.storageStudio,
+                                        NexusSpace.settings,
+                                      ]
+                                    : NexusSpace.values,
                                 onTap: (space) {
                                   Navigator.of(context).pop();
                                   _selectSpace(space);
@@ -370,6 +385,96 @@ class _AdaptiveShellState extends State<AdaptiveShell> {
                                   );
                                 },
                               ),
+                              if (collapseAdvanced)
+                                Theme(
+                                  data: Theme.of(context).copyWith(
+                                    dividerColor: Colors.transparent,
+                                  ),
+                                  child: ExpansionTile(
+                                    key: const ValueKey(
+                                      'drawer-advanced-section',
+                                    ),
+                                    tilePadding: const EdgeInsets.symmetric(
+                                      horizontal: 16,
+                                    ),
+                                    leading: const Icon(
+                                      Icons.tune_rounded,
+                                      size: 20,
+                                    ),
+                                    title: const Text(
+                                      'Advanced',
+                                      style: TextStyle(
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                    ),
+                                    children: [
+                                      ListTile(
+                                        key: const ValueKey(
+                                          'drawer-advanced-knowledge-graph',
+                                        ),
+                                        dense: true,
+                                        contentPadding: const EdgeInsets.only(
+                                          left: 36,
+                                          right: 16,
+                                        ),
+                                        leading: const Icon(
+                                          Icons.hub_outlined,
+                                          size: 18,
+                                        ),
+                                        title: const Text('Knowledge Graph'),
+                                        onTap: () {
+                                          Navigator.of(context).pop();
+                                          _selectDestination(
+                                            NexusDestination.knowledgeGraph,
+                                            tabId: 'knowledge-graph',
+                                          );
+                                        },
+                                      ),
+                                      ListTile(
+                                        key: const ValueKey(
+                                          'drawer-advanced-workflows',
+                                        ),
+                                        dense: true,
+                                        contentPadding: const EdgeInsets.only(
+                                          left: 36,
+                                          right: 16,
+                                        ),
+                                        leading: const Icon(
+                                          Icons.account_tree_outlined,
+                                          size: 18,
+                                        ),
+                                        title: const Text('Workflows'),
+                                        onTap: () {
+                                          Navigator.of(context).pop();
+                                          _selectDestination(
+                                            NexusDestination.workflows,
+                                            tabId: 'workflows',
+                                          );
+                                        },
+                                      ),
+                                      if (profile.supportsLocalOllama)
+                                        ListTile(
+                                          dense: true,
+                                          contentPadding: const EdgeInsets.only(
+                                            left: 36,
+                                            right: 16,
+                                          ),
+                                          leading: const Icon(
+                                            Icons.auto_awesome_outlined,
+                                            size: 18,
+                                          ),
+                                          title: const Text('Intelligence'),
+                                          onTap: () {
+                                            Navigator.of(context).pop();
+                                            _selectSpace(
+                                              NexusSpace.intelligence,
+                                            );
+                                          },
+                                        ),
+                                    ],
+                                  ),
+                                ),
                               if (isExpanded)
                                 SwitchListTile(
                                   key: const ValueKey('pin-sidebar-switch'),
@@ -398,13 +503,14 @@ class _AdaptiveShellState extends State<AdaptiveShell> {
                                   compact: false,
                                 ),
                               ),
-                              LocalAiStatusButton(
-                                repository: widget.repository,
-                                selectedModel: _selectedAiModel,
-                                compact: true,
-                                onModelChanged: (m) =>
-                                    setState(() => _selectedAiModel = m),
-                              ),
+                              if (profile.supportsLocalOllama)
+                                LocalAiStatusButton(
+                                  repository: widget.repository,
+                                  selectedModel: _selectedAiModel,
+                                  compact: true,
+                                  onModelChanged: (m) =>
+                                      setState(() => _selectedAiModel = m),
+                                ),
                               ValueListenableBuilder<ThemeMode>(
                                 valueListenable: widget.themeController,
                                 builder: (context, mode, _) {

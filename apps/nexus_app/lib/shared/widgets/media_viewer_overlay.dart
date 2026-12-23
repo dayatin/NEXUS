@@ -5,6 +5,7 @@ import '../../core/bridge/open_external.dart';
 import '../../core/bridge/platform_media_actions.dart';
 import '../../core/contracts/nexus_repository.dart';
 import '../../core/contracts/nexus_service_dtos.dart';
+import '../../core/platform/platform_profile.dart';
 import '../../core/theme/nexus_theme.dart';
 import '../../features/views/connected_views.dart' show formatBytes;
 import 'image_edit_studio.dart';
@@ -689,14 +690,20 @@ class _MediaViewerOverlayState extends State<MediaViewerOverlay> {
                                 child: Text('Open with...'),
                               ),
                               const PopupMenuDivider(),
-                              const PopupMenuItem(
-                                value: 'scan_text',
-                                child: Text('Scan text (OCR)'),
-                              ),
-                              const PopupMenuItem(
-                                value: 'visual_search',
-                                child: Text('Visual search'),
-                              ),
+                              if (PlatformCapabilityProfile.current()
+                                      .supportsCliOcr ||
+                                  widget.onScanText != null)
+                                const PopupMenuItem(
+                                  value: 'scan_text',
+                                  child: Text('Scan text (OCR)'),
+                                ),
+                              if (PlatformCapabilityProfile.current()
+                                      .isDesktopHost ||
+                                  widget.onVisualSearch != null)
+                                const PopupMenuItem(
+                                  value: 'visual_search',
+                                  child: Text('Visual search'),
+                                ),
                               const PopupMenuItem(
                                 value: 'info',
                                 child: Text('File info (I)'),
@@ -1025,19 +1032,22 @@ class _MediaViewerOverlayState extends State<MediaViewerOverlay> {
                             ),
                             onPressed: _toggleInfo,
                           ),
-                          IconButton(
-                            key: const ValueKey('mv-scan-text-btn'),
-                            tooltip: 'Scan text (OCR)',
-                            iconSize: 18,
-                            padding: EdgeInsets.zero,
-                            constraints: const BoxConstraints(
-                              minWidth: 34,
-                              minHeight: 34,
+                          if (PlatformCapabilityProfile.current()
+                                  .supportsCliOcr ||
+                              widget.onScanText != null)
+                            IconButton(
+                              key: const ValueKey('mv-scan-text-btn'),
+                              tooltip: 'Scan text (OCR)',
+                              iconSize: 18,
+                              padding: EdgeInsets.zero,
+                              constraints: const BoxConstraints(
+                                minWidth: 34,
+                                minHeight: 34,
+                              ),
+                              color: scheme.onSurfaceVariant,
+                              icon: const Icon(Icons.document_scanner_outlined),
+                              onPressed: () => _openScanText(item),
                             ),
-                            color: scheme.onSurfaceVariant,
-                            icon: const Icon(Icons.document_scanner_outlined),
-                            onPressed: () => _openScanText(item),
-                          ),
                           const Spacer(),
                           IconButton(
                             key: const ValueKey('mv-zoom-fit-btn'),
