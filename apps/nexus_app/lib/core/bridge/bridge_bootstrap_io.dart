@@ -665,7 +665,6 @@ Future<void> _ensureMobilePermissions() async {
 /// Falls back honestly to `UnlinkedEngineRepository` if the native DLL is absent or fails to open.
 Future<NexusEngineRepository> createNexusRepositoryImpl() async {
   try {
-    await _ensureMobilePermissions();
     await RustLib.init();
     final dataDir = await _resolveAppDataDir();
     final sep = Platform.pathSeparator;
@@ -675,6 +674,8 @@ Future<NexusEngineRepository> createNexusRepositoryImpl() async {
     await searchDir.create(recursive: true);
     final dbPath = '${dbDir.path}${sep}nexus.sqlite';
     await frb.openEngine(dbPath: dbPath, searchDir: searchDir.path);
+    // Request Android media permissions without blocking first-frame startup.
+    _ensureMobilePermissions();
     return const RustBridgeEngineRepository();
   } catch (e) {
     debugPrint('NEXUS native bridge unavailable; running unlinked honestly: $e');

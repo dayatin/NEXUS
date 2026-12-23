@@ -4,6 +4,7 @@ import '../../core/contracts/nexus_service_dtos.dart';
 import '../../core/theme/nexus_theme.dart';
 import '../../shared/widgets/contextual_selection_bar.dart';
 import '../../shared/widgets/multi_select_controller.dart';
+import '../onboarding/onboarding_wizard_sheet.dart';
 import 'bin_view.dart';
 import 'favourites_view.dart';
 import 'folders_view.dart';
@@ -27,6 +28,7 @@ class GalleryHubView extends StatefulWidget {
     super.key,
     required this.repository,
     this.initialMode = GalleryHubMode.photos,
+    this.externalReloadToken = 0,
     this.onOpenFavourites,
     this.onOpenBin,
     this.onOpenSettings,
@@ -38,6 +40,7 @@ class GalleryHubView extends StatefulWidget {
 
   final NexusEngineRepository repository;
   final GalleryHubMode initialMode;
+  final int externalReloadToken;
   final VoidCallback? onOpenFavourites;
   final VoidCallback? onOpenBin;
   final VoidCallback? onOpenSettings;
@@ -65,6 +68,14 @@ class _GalleryHubViewState extends State<GalleryHubView> {
   void initState() {
     super.initState();
     _mode = widget.initialMode;
+  }
+
+  @override
+  void didUpdateWidget(covariant GalleryHubView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.externalReloadToken != widget.externalReloadToken) {
+      setState(() => _reloadToken++);
+    }
   }
 
   @override
@@ -123,6 +134,13 @@ class _GalleryHubViewState extends State<GalleryHubView> {
         widget.onOpenSettings?.call();
       case 'home':
         widget.onOpenHome?.call();
+      case 'scan_folders':
+        showOnboardingWizardSheet(
+          context,
+          repository: widget.repository,
+        ).then((changed) {
+          if (changed && mounted) setState(() => _reloadToken++);
+        });
     }
   }
 
@@ -280,6 +298,10 @@ class _GalleryHubViewState extends State<GalleryHubView> {
                           const PopupMenuItem(
                             value: 'new_folder',
                             child: Text('New folder'),
+                          ),
+                          const PopupMenuItem(
+                            value: 'scan_folders',
+                            child: Text('Add / Scan folders'),
                           ),
                           PopupMenuItem(
                             value: 'filter_files',

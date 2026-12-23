@@ -68,6 +68,7 @@ class _NexusViewBodyState extends State<NexusViewBody> {
   String? _pendingAiPrompt;
   bool _showOnboarding = true;
   bool _autoOnboardingChecked = false;
+  int _galleryReloadToken = 0;
 
   @override
   void initState() {
@@ -83,9 +84,15 @@ class _NexusViewBodyState extends State<NexusViewBody> {
       if (!mounted || volumes.isEmpty) return;
       final roots = await widget.repository.listRoots();
       if (!mounted || roots.isNotEmpty) return;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
         if (!mounted || destination != NexusDestination.home) return;
-        showOnboardingWizardSheet(context, repository: widget.repository);
+        final changed = await showOnboardingWizardSheet(
+          context,
+          repository: widget.repository,
+        );
+        if (changed && mounted) {
+          setState(() => _galleryReloadToken++);
+        }
       });
     } catch (_) {
       // Ignore quietly if roots/volumes cannot be queried during startup.
@@ -221,6 +228,7 @@ class _NexusViewBodyState extends State<NexusViewBody> {
         ),
       NexusDestination.images => GalleryHubView(
           repository: repository,
+          externalReloadToken: _galleryReloadToken,
           onOpenDrawer: widget.onOpenDrawer,
           onOpenSpotlight: widget.onOpenSpotlight,
           onOpenHome: () => onNavigate(NexusDestination.home),

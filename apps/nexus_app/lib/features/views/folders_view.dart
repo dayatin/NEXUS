@@ -3,6 +3,7 @@ import '../../core/contracts/nexus_repository.dart';
 import '../../core/contracts/nexus_service_dtos.dart';
 import '../../core/theme/nexus_theme.dart';
 import '../../shared/widgets/nexus_empty_state.dart';
+import '../onboarding/onboarding_wizard_sheet.dart';
 import '../../shared/widgets/scaled_thumb_image.dart';
 import '../../shared/widgets/thumbnail_cache.dart';
 import 'connected_views.dart' show formatBytes;
@@ -258,8 +259,20 @@ class _FoldersViewState extends State<FoldersView> {
                       title: 'No folders indexed yet',
                       description:
                           'Add a drive or folder root to browse your library as visual folders.',
-                      actionLabel: _roots.isNotEmpty ? 'New folder' : null,
-                      onAction: _roots.isNotEmpty ? _promptNewFolder : null,
+                      actionLabel: _roots.isNotEmpty
+                          ? 'New folder'
+                          : 'Add & Scan Folders',
+                      onAction: _roots.isNotEmpty
+                          ? _promptNewFolder
+                          : () async {
+                              final changed = await showOnboardingWizardSheet(
+                                context,
+                                repository: widget.repository,
+                              );
+                              if (changed && mounted) {
+                                _load();
+                              }
+                            },
                     )
                   : GridView.builder(
                       padding: const EdgeInsets.all(NexusTokens.spaceLg),

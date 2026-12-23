@@ -4,6 +4,7 @@ import '../../core/contracts/nexus_service_dtos.dart';
 import '../../core/theme/nexus_theme.dart';
 import '../../shared/widgets/media_viewer_overlay.dart';
 import '../../shared/widgets/multi_select_controller.dart';
+import '../onboarding/onboarding_wizard_sheet.dart';
 import '../../shared/widgets/nexus_empty_state.dart';
 import '../../shared/widgets/scaled_thumb_image.dart';
 import '../../shared/widgets/smart_category_carousel.dart';
@@ -62,6 +63,7 @@ class _PhotosTimelineViewState extends State<PhotosTimelineView> {
   _ResolutionFilter _resolution = _ResolutionFilter.any;
   PhotoSmartCategory? _selectedCategory;
   bool _denseMode = true;
+  bool _filtersExpanded = false;
   double _scrollFraction = 0.0;
   bool _scrubbing = false;
 
@@ -208,7 +210,16 @@ class _PhotosTimelineViewState extends State<PhotosTimelineView> {
           ),
     ];
 
-    return Column(
+    final hasAnyPhotos = _buckets.any((b) => b.items.isNotEmpty);
+    final hasActiveFilter = _selectedCategory != null ||
+        _orientation != _OrientationFilter.all ||
+        _resolution != _ResolutionFilter.any;
+
+    return LayoutBuilder(
+      builder: (context, viewConstraints) {
+        final isCompact = viewConstraints.maxWidth < 600;
+        final showFilterControls = hasAnyPhotos || hasActiveFilter;
+        return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (categoryBuckets.isNotEmpty)
@@ -218,59 +229,122 @@ class _PhotosTimelineViewState extends State<PhotosTimelineView> {
             repository: widget.repository,
             onSelect: (cat) => setState(() => _selectedCategory = cat),
           ),
-        Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: NexusTokens.spaceLg,
-            vertical: NexusTokens.spaceSm,
+        if (showFilterControls)
+          Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: NexusTokens.spaceMd,
+              vertical: 6,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (isCompact)
+                  Row(
+                    children: [
+                      FilterChip(
+                        key: const ValueKey('timeline-filters-toggle'),
+                        avatar: const Icon(Icons.tune_rounded, size: 16),
+                        label: Text(
+                          hasActiveFilter ? 'Filters (active)' : 'Filters',
+                        ),
+                        visualDensity: VisualDensity.compact,
+                        selected: _filtersExpanded || hasActiveFilter,
+                        onSelected: (v) =>
+                            setState(() => _filtersExpanded = v),
+                      ),
+                      const Spacer(),
+                      ActionChip(
+                        key: const ValueKey('timeline-density-toggle'),
+                        avatar: Icon(
+                          _denseMode
+                              ? Icons.grid_on_outlined
+                              : Icons.view_module_outlined,
+                          size: 16,
+                        ),
+                        label: Text(_denseMode ? 'Dense' : 'Cards'),
+                        visualDensity: VisualDensity.compact,
+                        onPressed: () =>
+                            setState(() => _denseMode = !_denseMode),
+                      ),
+                    ],
+                  ),
+                if (!isCompact || _filtersExpanded) ...[
+                  if (isCompact) const SizedBox(height: 6),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      for (final (val, label) in const [
+                        (_OrientationFilter.all, 'All'),
+                        (_OrientationFilter.landscape, 'Landscape'),
+                        (_OrientationFilter.portrait, 'Portrait'),
+                        (_OrientationFilter.square, 'Square'),
+                      ])
+                        ChoiceChip(
+                          label: Text(label),
+                          visualDensity: VisualDensity.compact,
+                          selected: _orientation == val,
+                          onSelected: (_) =>
+                              setState(() => _orientation = val),
+                        ),
+                      const SizedBox(width: 6),
+                      for (final (val, label) in const [
+                        (_ResolutionFilter.any, 'Any Res'),
+                        (_ResolutionFilter.hd720, '720p+'),
+                        (_ResolutionFilter.fullHd, '1080p+'),
+                        (_ResolutionFilter.fourK, '4K+'),
+                      ])
+                        ChoiceChip(
+                          label: Text(label),
+                          visualDensity: VisualDensity.compact,
+                          selected: _resolution == val,
+                          onSelected: (_) => setState(() => _resolution = val),
+                        ),
+                      if (!isCompact) ...[
+                        const SizedBox(width: 6),
+                        ActionChip(
+                          key: const ValueKey('timeline-density-toggle'),
+                          avatar: Icon(
+                            _denseMode
+                                ? Icons.grid_on_outlined
+                                : Icons.view_module_outlined,
+                            size: 16,
+                          ),
+                          label: Text(_denseMode ? 'Dense' : 'Cards'),
+                          visualDensity: VisualDensity.compact,
+                          onPressed: () =>
+                              setState(() => _denseMode = !_denseMode),
+                        ),
+                      ],
+                    ],
+                  ),
+                ],
+              ],
+            ),
           ),
-          child: Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              for (final (val, label) in const [
-                (_OrientationFilter.all, 'All'),
-                (_OrientationFilter.landscape, 'Landscape'),
-                (_OrientationFilter.portrait, 'Portrait'),
-                (_OrientationFilter.square, 'Square'),
-              ])
-                ChoiceChip(
-                  label: Text(label),
-                  visualDensity: VisualDensity.compact,
-                  selected: _orientation == val,
-                  onSelected: (_) => setState(() => _orientation = val),
-                ),
-              const SizedBox(width: 8),
-              for (final (val, label) in const [
-                (_ResolutionFilter.any, 'Any Res'),
-                (_ResolutionFilter.hd720, '720p+'),
-                (_ResolutionFilter.fullHd, '1080p+'),
-                (_ResolutionFilter.fourK, '4K+'),
-              ])
-                ChoiceChip(
-                  label: Text(label),
-                  visualDensity: VisualDensity.compact,
-                  selected: _resolution == val,
-                  onSelected: (_) => setState(() => _resolution = val),
-                ),
-              const SizedBox(width: 8),
-              ActionChip(
-                key: const ValueKey('timeline-density-toggle'),
-                avatar: Icon(
-                  _denseMode ? Icons.grid_on_outlined : Icons.view_module_outlined,
-                  size: 16,
-                ),
-                label: Text(_denseMode ? 'Dense' : 'Cards'),
-                visualDensity: VisualDensity.compact,
-                onPressed: () => setState(() => _denseMode = !_denseMode),
-              ),
-            ],
-          ),
-        ),
         if (_loading) const LinearProgressIndicator(minHeight: 2),
-        Divider(height: 1, color: surfaces.hairline),
+        if (showFilterControls) Divider(height: 1, color: surfaces.hairline),
         Expanded(
-          child: _error != null
+          child: _loading && _buckets.isEmpty
+              ? Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const CircularProgressIndicator(strokeWidth: 2.5),
+                      const SizedBox(height: 12),
+                      Text(
+                        'Loading your library…',
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onSurfaceVariant,
+                            ),
+                      ),
+                    ],
+                  ),
+                )
+              : _error != null
               ? Center(
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
@@ -285,13 +359,36 @@ class _PhotosTimelineViewState extends State<PhotosTimelineView> {
                   ),
                 )
               : filteredBuckets.isEmpty
-                  ? const NexusEmptyState(
+                  ? NexusEmptyState(
                       kind: NexusStateKind.empty,
                       icon: Icons.photo_library_outlined,
-                      title: 'No photos match',
-                      description:
-                          'Adjust orientation/resolution filters or index more image folders.',
-                      badgeLabel: '0 photos',
+                      title: _roots.isEmpty
+                          ? 'No folders added yet'
+                          : 'No photos match',
+                      description: _roots.isEmpty
+                          ? 'Select folders (Camera/DCIM, Pictures, Downloads, Documents) to scan and browse your files in place.'
+                          : 'Adjust orientation/resolution filters or scan more image folders.',
+                      badgeLabel: _roots.isEmpty ? 'Ready to scan' : '0 photos',
+                      actionLabel: _roots.isEmpty
+                          ? 'Add & Scan Folders'
+                          : (hasActiveFilter ? 'Clear filters' : 'Scan more folders'),
+                      onAction: () async {
+                        if (_roots.isNotEmpty && hasActiveFilter) {
+                          setState(() {
+                            _selectedCategory = null;
+                            _orientation = _OrientationFilter.all;
+                            _resolution = _ResolutionFilter.any;
+                          });
+                          return;
+                        }
+                        final changed = await showOnboardingWizardSheet(
+                          context,
+                          repository: widget.repository,
+                        );
+                        if (changed && mounted) {
+                          _load();
+                        }
+                      },
                     )
                   : ListenableBuilder(
                       listenable: _selection,
@@ -521,6 +618,8 @@ class _PhotosTimelineViewState extends State<PhotosTimelineView> {
                     ),
         ),
       ],
+    );
+      },
     );
   }
 

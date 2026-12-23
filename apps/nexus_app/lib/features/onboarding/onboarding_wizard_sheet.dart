@@ -139,7 +139,9 @@ class _OnboardingWizardSheetState extends State<OnboardingWizardSheet> {
               label: f.label,
               path: f.path,
               isDrive: false,
-              selected: f.label == 'Documents' || f.label == 'Downloads',
+              selected: f.path.startsWith('/storage/emulated/0/') ||
+                  f.label == 'Documents' ||
+                  f.label == 'Downloads',
             ),
         ]);
       _loading = false;
@@ -214,7 +216,11 @@ class _OnboardingWizardSheetState extends State<OnboardingWizardSheet> {
           entry.progress = 0.55;
           entry.status = 'Indexing in place…';
         });
-        final summary = await widget.repository.indexRoot(rootId);
+        final fastScan = entry.path.startsWith('/storage/emulated/0/');
+        final summary = await widget.repository.indexRoot(
+          rootId,
+          computeHashes: !fastScan,
+        );
         if (!mounted) return;
         setState(() {
           entry.progress = 1.0;
