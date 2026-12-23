@@ -1781,11 +1781,13 @@ class NexusStorageView extends StatefulWidget {
     required this.repository,
     this.onDrillDown,
     this.onOpenDuplicates,
+    this.onOpenBin,
   });
 
   final NexusEngineRepository repository;
   final void Function({String? rootId, String? ext})? onDrillDown;
   final VoidCallback? onOpenDuplicates;
+  final VoidCallback? onOpenBin;
 
   @override
   State<NexusStorageView> createState() => _NexusStorageViewState();
@@ -1995,6 +1997,8 @@ class _NexusStorageViewState extends State<NexusStorageView> {
           repository: widget.repository,
           formatBytes: formatBytes,
           onOpenDuplicates: widget.onOpenDuplicates,
+          onOpenBin: widget.onOpenBin,
+          onCleanupCompleted: _load,
           onOpenSizeExplorer: widget.onDrillDown == null
               ? null
               : () => widget.onDrillDown!(),

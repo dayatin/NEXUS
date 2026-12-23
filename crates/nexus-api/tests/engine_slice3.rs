@@ -1281,3 +1281,75 @@ fn engine_slice3_smart_cleanup_detects_large_videos_screenshots_and_duplicates()
 
     let _ = fs::remove_dir_all(&base);
 }
+
+#[test]
+fn engine_slice3_smart_cleanup_recycle_audit_and_restore() {
+    let base = temp_dir("smart-cleanup-restore");
+    let db_path = base.join("db.sqlite");
+    let root_dir = base.join("media");
+    let shots_dir = root_dir.join("Screenshots");
+    let trash_dir = base.join("trash");
+    fs::create_dir_all(&shots_dir).unwrap();
+    fs::create_dir_all(&trash_dir).unwrap();
+
+    let shot_path = shots_dir.join("Screenshot_restore.png");
+    let payload = b"\x89PNG\r\n\x1a\nrestore-bytes-1512";
+    fs::write(&shot_path, payload).unwrap();
+
+    let mut engine = EngineSession::open(&db_path).unwrap();
+    engine.open_search_in_ram().unwrap();
+    engine.add_root("r1", "Media", &root_dir).unwrap();
+    engine.index_root("r1", true, None).unwrap();
+
+    let before = engine.get_smart_cleanup_summary().unwrap();
+    assert_eq!(before.screenshots.len(), 1);
+    let shot_id = before.screenshots[0].file_id;
+    assert_eq!(before.screenshots_bytes, payload.len() as u64);
+
+    // Reject missing/short token without touching disk.
+    let err = engine
+        .execute_approved_cleanup_in(
+            vec![shot_id.to_string()],
+            nexus_api::CleanupMode::RecycleBin,
+            "bad".to_owned(),
+            Some(&trash_dir),
+        )
+        .unwrap_err();
+    assert_eq!(err.code, NexusErrorCode::PermissionDenied);
+    assert!(shot_path.exists());
+
+    // Approved RecycleBin move updates disk, summary, bin manifest, and audit_log.
+    let res = engine
+        .execute_approved_cleanup_in(
+            vec![shot_id.to_string()],
+            nexus_api::CleanupMode::RecycleBin,
+            "APPROVE-RECYCLE:1512".to_owned(),
+            Some(&trash_dir),
+        )
+        .unwrap();
+    assert_eq!(res.removed_file_ids, vec![shot_id]);
+    assert_eq!(res.reclaimed_bytes, payload.len() as u64);
+    assert!(!shot_path.exists());
+
+    let after = engine.get_smart_cleanup_summary().unwrap();
+    assert!(after.screenshots.is_empty());
+    assert_eq!(after.screenshots_bytes, 0);
+
+    let bin_items = engine.list_bin_items_in(&trash_dir).unwrap();
+    assert_eq!(bin_items.len(), 1);
+    let bin_id = bin_items[0].bin_id.clone();
+
+    // Lossless restore returns original bytes to original path and logs bin_restore.
+    let restore = engine.restore_bin_item_in(&trash_dir, &bin_id).unwrap();
+    assert_eq!(restore.kind, "bin_restore");
+    assert_eq!(fs::read(&shot_path).unwrap(), payload);
+
+    let restored_summary = engine.get_smart_cleanup_summary().unwrap();
+    assert_eq!(restored_summary.screenshots.len(), 1);
+
+    let audit = engine.list_audit_log(30).unwrap();
+    assert!(audit.iter().any(|a| a.action == "cleanup_recycle_bin"));
+    assert!(audit.iter().any(|a| a.action == "bin_restore"));
+
+    let _ = fs::remove_dir_all(&base);
+}

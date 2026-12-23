@@ -28,9 +28,9 @@
 | 12 | SQLite Media Metadata Cache, Real EXIF & `<50 ms` Gallery Performance | 2 | 3 | 3 / 3 | `[x] VALIDATED` |
 | 13 | Real Offline On-Device Android AI (OCR & ML Labeling) & Unified Search | 2 | 3 | 3 / 3 | `[x] VALIDATED` |
 | 14 | Zero-GPL Native Video Posters, 4-Keyframe Storyboards & Chapter Scrubbing | 1 | 2 | 2 / 2 | `[x] VALIDATED` |
-| 15 | Actionable Smart Cleanup & Zero-Move Privacy Folder Lock | 2 | 3 | 1 / 3 | `[~] IN PROGRESS` |
+| 15 | Actionable Smart Cleanup & Zero-Move Privacy Folder Lock | 2 | 3 | 2 / 3 | `[~] IN PROGRESS` |
 | 16 | Offline External Drives, Cross-OS Quality & Final Delivery | 2 | 3 | 0 / 3 | `[ ] NOT STARTED` |
-| **Total** | | **34** | **69** | **64 / 69** | **`[~] IN PROGRESS`** |
+| **Total** | | **34** | **69** | **65 / 69** | **`[~] IN PROGRESS`** |
 
 ---
 
@@ -259,8 +259,8 @@
 #### Phase 15.1: Unified "Free Up Space" Smart Cleanup Studio
 | Subphase | Status | Tasks | Dependencies | Blockers | Validation Criteria | Git Commit |
 |---|---|---|---|---|---|---|
-| **15.1.1** — Blur Detection, Screenshot Classifier & `>500 MB` Video Finder | `[x] VALIDATED` | (1) Pure-Rust Laplacian-variance blur estimator (`compute_laplacian_variance_luma`, `is_likely_blurry`) + deterministic screenshot detector (`is_likely_screenshot`) in `crates/nexus-media/src/cleanup_heuristics.rs`; (2) `get_smart_cleanup_summary` (`>500 MiB` videos, screenshots, exact SHA-256 duplicates) in `nexus-api/src/slice3.rs` + FRB `2.13.0` `get_smart_cleanup_summary_json` (`92` exports); (3) Read-only `SmartCleanupCard` (**Free Up Space**) in `NexusStorageView` w/ preview lists + zero auto-delete | `12.1.2` | None | Verified: `cargo fmt`, `clippy -D warnings`, `nexus-media` (`16/16`), `engine_slice3` (`12/12`), FRB `2.13.0` regenerated, `flutter analyze` `0` issues, `smart_cleanup_card_test.dart` + `connected_views_test.dart` (`16/16`) | See git log (`15.1.1`) |
-| **15.1.2** — Approval-Gated Recycle Bin Cleanup, Audit & Restore | `[ ] NOT STARTED` | (1) Wire all **Free Up Space** buckets to `execute_approved_cleanup` (`RecycleBin` default, explicit approval token, SQLite `audit_log`); (2) Show live reclaimable bytes per category and 1-tap jump to `BinView` restore | `15.1.1` | None | End-to-end Rust + Flutter tests verify Recycle Bin move, `audit_log` entry, and lossless restore to original path | — |
+| **15.1.1** — Blur Detection, Screenshot Classifier & `>500 MB` Video Finder | `[x] VALIDATED` | (1) Pure-Rust Laplacian-variance blur estimator (`compute_laplacian_variance_luma`, `is_likely_blurry`) + deterministic screenshot detector (`is_likely_screenshot`) in `crates/nexus-media/src/cleanup_heuristics.rs`; (2) `get_smart_cleanup_summary` (`>500 MiB` videos, screenshots, exact SHA-256 duplicates) in `nexus-api/src/slice3.rs` + FRB `2.13.0` `get_smart_cleanup_summary_json` (`92` exports); (3) Read-only `SmartCleanupCard` (**Free Up Space**) in `NexusStorageView` w/ preview lists + zero auto-delete | `12.1.2` | None | Verified: `cargo fmt`, `clippy -D warnings`, `nexus-media` (`16/16`), `engine_slice3` (`12/12`), FRB `2.13.0` regenerated, `flutter analyze` `0` issues, `smart_cleanup_card_test.dart` + `connected_views_test.dart` (`16/16`) | `19f6cc7` |
+| **15.1.2** — Approval-Gated Recycle Bin Cleanup, Audit & Restore | `[x] VALIDATED` | (1) Wired `SmartCleanupCard` selection checkboxes + approval dialog (`APPROVE-RECYCLE:` token, `CleanupMode.recycleBin` default, explicit checkbox gate) to `execute_approved_cleanup` w/ live reclaimable byte refresh; (2) Added **Bin** tab in `NexusSpace.storageStudio` + 1-tap `Open Bin` action from `SmartCleanupCard` & `DuplicateStudioView` snackbar; (3) Added `engine_slice3_smart_cleanup_recycle_audit_and_restore` verifying Recycle Bin move, `audit_log` entries, and lossless restore | `15.1.1` | None | Verified: `cargo fmt`, `clippy -D warnings`, `engine_slice3` (`13/13`), `flutter analyze` `0` issues, `smart_cleanup_card_test.dart` + `connected_views_test.dart` + `bin_view_test.dart` + `duplicate_studio_test.dart` + `adaptive_shell_test.dart` (`26/26`) | See git log (`15.1.2`) |
 
 #### Phase 15.2: Zero-Move Privacy Folder Lock
 | Subphase | Status | Tasks | Dependencies | Blockers | Validation Criteria | Git Commit |

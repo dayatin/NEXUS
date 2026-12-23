@@ -19,9 +19,11 @@ class DuplicateStudioView extends StatefulWidget {
   const DuplicateStudioView({
     super.key,
     required this.repository,
+    this.onOpenBin,
   });
 
   final NexusEngineRepository repository;
+  final VoidCallback? onOpenBin;
 
   @override
   State<DuplicateStudioView> createState() => _DuplicateStudioViewState();
@@ -407,6 +409,12 @@ class _DuplicateStudioViewState extends State<DuplicateStudioView> {
         content: Text(
           'Removed ${result.removedFileIds.length} file${result.removedFileIds.length == 1 ? '' : 's'} · ${formatBytes(result.reclaimedBytes)} reclaimed$failSuffix',
         ),
+        action: widget.onOpenBin == null
+            ? null
+            : SnackBarAction(
+                label: 'Open Bin',
+                onPressed: widget.onOpenBin!,
+              ),
       ),
     );
     _selectedFileIds.clear();

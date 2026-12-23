@@ -8,13 +8,54 @@ import 'package:nexus_app/shared/widgets/smart_cleanup_card.dart';
 class _SmartCleanupFakeRepo extends UnlinkedEngineRepository {
   _SmartCleanupFakeRepo(this.summary);
 
-  final SmartCleanupSummaryDto summary;
+  SmartCleanupSummaryDto summary;
+  List<int> lastRemovedIds = const [];
+  CleanupMode? lastMode;
+  String? lastToken;
 
   @override
   bool get isEngineLinked => true;
 
   @override
   Future<SmartCleanupSummaryDto> getSmartCleanupSummary() async => summary;
+
+  @override
+  Future<CleanupResultDto> executeApprovedCleanup({
+    required List<int> fileIds,
+    CleanupMode mode = CleanupMode.recycleBin,
+    required String approvalToken,
+  }) async {
+    lastRemovedIds = List<int>.from(fileIds);
+    lastMode = mode;
+    lastToken = approvalToken;
+    final removedVideos = summary.largeVideos
+        .where((i) => fileIds.contains(i.fileId))
+        .fold<int>(0, (acc, i) => acc + i.sizeBytes);
+    final removedShots = summary.screenshots
+        .where((i) => fileIds.contains(i.fileId))
+        .fold<int>(0, (acc, i) => acc + i.sizeBytes);
+    final remainingVideos = summary.largeVideos
+        .where((i) => !fileIds.contains(i.fileId))
+        .toList(growable: false);
+    final remainingShots = summary.screenshots
+        .where((i) => !fileIds.contains(i.fileId))
+        .toList(growable: false);
+    summary = SmartCleanupSummaryDto(
+      duplicateReclaimableBytes: summary.duplicateReclaimableBytes,
+      largeVideosBytes: summary.largeVideosBytes - removedVideos,
+      screenshotsBytes: summary.screenshotsBytes - removedShots,
+      totalReviewableBytes:
+          summary.totalReviewableBytes - removedVideos - removedShots,
+      largeVideos: remainingVideos,
+      screenshots: remainingShots,
+    );
+    return CleanupResultDto(
+      mode: mode.wireValue,
+      removedFileIds: List<int>.from(fileIds),
+      reclaimedBytes: removedVideos + removedShots,
+      searchOutboxSynced: true,
+    );
+  }
 }
 
 Widget _wrap(Widget child) => MaterialApp(
@@ -23,9 +64,12 @@ Widget _wrap(Widget child) => MaterialApp(
     );
 
 void main() {
-  testWidgets('SmartCleanupCard shows buckets, previews items, and never auto-deletes',
+  testWidgets(
+      'SmartCleanupCard supports approval-gated Recycle Bin cleanup, live refresh, and Open Bin',
       (tester) async {
     var duplicatesOpened = false;
+    var binOpenedCount = 0;
+    var cleanupCompleted = false;
     final repo = _SmartCleanupFakeRepo(
       const SmartCleanupSummaryDto(
         duplicateReclaimableBytes: 120 * 1024 * 1024,
@@ -62,6 +106,8 @@ void main() {
         SmartCleanupCard(
           repository: repo,
           onOpenDuplicates: () => duplicatesOpened = true,
+          onOpenBin: () => binOpenedCount++,
+          onCleanupCompleted: () => cleanupCompleted = true,
         ),
       ),
     );
@@ -78,13 +124,38 @@ void main() {
     await tester.pumpAndSettle();
     expect(duplicatesOpened, isTrue);
 
-    await tester.tap(find.byKey(const Key('cleanup-bucket-large-videos')));
+    await tester.tap(find.byKey(const Key('cleanup-open-bin')));
     await tester.pumpAndSettle();
-    expect(find.text('4k_trip.mp4'), findsOneWidget);
+    expect(binOpenedCount, 1);
 
     await tester.tap(find.byKey(const Key('cleanup-bucket-screenshots')));
     await tester.pumpAndSettle();
     expect(find.text('screen_1.png'), findsOneWidget);
+
+    // Select screenshot and trigger approval dialog.
+    await tester.tap(find.byKey(const Key('cleanup-item-11')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('cleanup-move-selected')));
+    await tester.pumpAndSettle();
+
+    // Button stays disabled until explicit approval checkbox is checked.
+    final btnBefore = tester.widget<FilledButton>(
+      find.byKey(const Key('cleanup-confirm-recycle')),
+    );
+    expect(btnBefore.onPressed, isNull);
+
+    await tester.tap(find.byKey(const Key('cleanup-approve-checkbox')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('cleanup-confirm-recycle')));
+    await tester.pumpAndSettle();
+
+    expect(repo.lastRemovedIds, [11]);
+    expect(repo.lastMode, CleanupMode.recycleBin);
+    expect(repo.lastToken, startsWith('APPROVE-RECYCLE:'));
+    expect(cleanupCompleted, isTrue);
+    // Live reclaimable total refreshed (878 MiB - 8 MiB = 870 MiB).
+    expect(find.textContaining('870.0 MiB reviewable'), findsOneWidget);
+    expect(find.text('Open Bin'), findsWidgets);
   });
 
   testWidgets('SmartCleanupCard shows honest empty state', (tester) async {

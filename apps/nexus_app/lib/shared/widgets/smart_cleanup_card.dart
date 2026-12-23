@@ -4,23 +4,29 @@ import 'package:nexus_app/core/contracts/nexus_service_dtos.dart';
 import 'package:nexus_app/core/theme/nexus_theme.dart';
 import 'package:nexus_app/shared/widgets/nexus_glass_card.dart';
 
-/// Storage Studio "Free Up Space" overview card (`Subphase 15.1.1`).
+/// Storage Studio "Free Up Space" card (`Subphase 15.1.1` & `15.1.2`).
 ///
 /// Summarizes exact SHA-256 duplicates, large videos (`>= 500 MiB`), and
-/// detected screenshots returned by `getSmartCleanupSummary`. Strictly
-/// read-only in this subphase — zero files are deleted or moved automatically.
+/// detected screenshots returned by `getSmartCleanupSummary`. Cleanup is strictly
+/// approval-gated: moving selected items uses `CleanupMode.recycleBin` by
+/// default with an explicit approval token, records an `audit_log` entry, and
+/// links directly to `BinView` for lossless restore. Zero auto-deletion.
 class SmartCleanupCard extends StatefulWidget {
   const SmartCleanupCard({
     super.key,
     required this.repository,
     this.onOpenDuplicates,
     this.onOpenSizeExplorer,
+    this.onOpenBin,
+    this.onCleanupCompleted,
     this.formatBytes,
   });
 
   final NexusEngineRepository repository;
   final VoidCallback? onOpenDuplicates;
   final VoidCallback? onOpenSizeExplorer;
+  final VoidCallback? onOpenBin;
+  final VoidCallback? onCleanupCompleted;
   final String Function(int bytes)? formatBytes;
 
   @override
@@ -29,9 +35,11 @@ class SmartCleanupCard extends StatefulWidget {
 
 class _SmartCleanupCardState extends State<SmartCleanupCard> {
   bool _loading = false;
+  bool _busy = false;
   Object? _error;
   SmartCleanupSummaryDto? _summary;
   String? _expandedBucket;
+  final Set<int> _selectedIds = <int>{};
 
   @override
   void initState() {
@@ -49,8 +57,13 @@ class _SmartCleanupCardState extends State<SmartCleanupCard> {
     try {
       final summary = await widget.repository.getSmartCleanupSummary();
       if (!mounted) return;
+      final validIds = <int>{
+        for (final i in summary.largeVideos) i.fileId,
+        for (final i in summary.screenshots) i.fileId,
+      };
       setState(() {
         _summary = summary;
+        _selectedIds.removeWhere((id) => !validIds.contains(id));
         _loading = false;
       });
     } catch (e) {
@@ -74,6 +87,117 @@ class _SmartCleanupCardState extends State<SmartCleanupCard> {
       idx++;
     }
     return '${val >= 10 ? val.toStringAsFixed(1) : val.toStringAsFixed(2)} ${units[idx]}';
+  }
+
+  Future<void> _confirmMoveToBin(List<SmartCleanupItemDto> selectedItems) async {
+    if (selectedItems.isEmpty || _busy) return;
+    final totalBytes =
+        selectedItems.fold<int>(0, (acc, item) => acc + item.sizeBytes);
+    var confirmedCheck = false;
+    var submitting = false;
+
+    final result = await showDialog<CleanupResultDto>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: const Text('Move to Recycle Bin?'),
+          content: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 440),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Move ${selectedItems.length} '
+                  '${selectedItems.length == 1 ? 'file' : 'files'} '
+                  '(${_fmt(totalBytes)}) to NEXUS Recycle Bin. Every action is '
+                  'logged in the audit trail and can be restored to its original path.',
+                ),
+                const SizedBox(height: 12),
+                CheckboxListTile(
+                  key: const Key('cleanup-approve-checkbox'),
+                  contentPadding: EdgeInsets.zero,
+                  value: confirmedCheck,
+                  onChanged: submitting
+                      ? null
+                      : (v) => setDialogState(() => confirmedCheck = v ?? false),
+                  title: const Text(
+                    'I approve moving these files to the recoverable Recycle Bin.',
+                  ),
+                  controlAffinity: ListTileControlAffinity.leading,
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: submitting ? null : () => Navigator.of(ctx).pop(),
+              child: const Text('Cancel'),
+            ),
+            FilledButton.icon(
+              key: const Key('cleanup-confirm-recycle'),
+              onPressed: (!confirmedCheck || submitting)
+                  ? null
+                  : () async {
+                      setDialogState(() => submitting = true);
+                      final stamp = DateTime.now().millisecondsSinceEpoch;
+                      try {
+                        final res =
+                            await widget.repository.executeApprovedCleanup(
+                          fileIds: selectedItems
+                              .map((e) => e.fileId)
+                              .toList(growable: false),
+                          mode: CleanupMode.recycleBin,
+                          approvalToken: 'APPROVE-RECYCLE:$stamp',
+                        );
+                        if (!ctx.mounted) return;
+                        Navigator.of(ctx).pop(res);
+                      } catch (e) {
+                        if (!ctx.mounted) return;
+                        setDialogState(() => submitting = false);
+                        ScaffoldMessenger.of(ctx).showSnackBar(
+                          SnackBar(content: Text('Cleanup failed: $e')),
+                        );
+                      }
+                    },
+              icon: submitting
+                  ? const SizedBox(
+                      width: 14,
+                      height: 14,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.restore_from_trash_outlined, size: 18),
+              label: const Text('Move to Bin'),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    if (result == null || !mounted) return;
+    final failSuffix =
+        result.failed.isEmpty ? '' : ' · ${result.failed.length} failed';
+    setState(() {
+      _selectedIds.removeAll(result.removedFileIds);
+      _busy = false;
+    });
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          'Moved ${result.removedFileIds.length} '
+          '${result.removedFileIds.length == 1 ? 'file' : 'files'} to Bin · '
+          '${_fmt(result.reclaimedBytes)} reclaimable$failSuffix',
+        ),
+        action: widget.onOpenBin == null
+            ? null
+            : SnackBarAction(
+                label: 'Open Bin',
+                onPressed: widget.onOpenBin!,
+              ),
+      ),
+    );
+    await _load();
+    widget.onCleanupCompleted?.call();
   }
 
   @override
@@ -104,7 +228,7 @@ class _SmartCleanupCardState extends State<SmartCleanupCard> {
                     ),
                     Text(
                       summary == null
-                          ? 'Reviewable cleanup candidates — nothing is deleted automatically.'
+                          ? 'Approval-gated Recycle Bin cleanup — nothing is deleted automatically.'
                           : '${_fmt(summary.totalReviewableBytes)} reviewable · nothing is deleted automatically',
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
                             color: scheme.onSurfaceVariant,
@@ -113,6 +237,13 @@ class _SmartCleanupCardState extends State<SmartCleanupCard> {
                   ],
                 ),
               ),
+              if (widget.onOpenBin != null)
+                TextButton.icon(
+                  key: const Key('cleanup-open-bin'),
+                  onPressed: widget.onOpenBin,
+                  icon: const Icon(Icons.delete_outline, size: 16),
+                  label: const Text('Open Bin'),
+                ),
               IconButton(
                 tooltip: 'Refresh Free Up Space',
                 onPressed: _loading ? null : _load,
@@ -180,7 +311,7 @@ class _SmartCleanupCardState extends State<SmartCleanupCard> {
                     selected: _expandedBucket == 'large_videos',
                     actionLabel: summary.largeVideos.isEmpty
                         ? null
-                        : (_expandedBucket == 'large_videos' ? 'Hide' : 'Preview'),
+                        : (_expandedBucket == 'large_videos' ? 'Hide' : 'Select'),
                     onTap: summary.largeVideos.isEmpty
                         ? widget.onOpenSizeExplorer
                         : () => setState(() {
@@ -200,7 +331,7 @@ class _SmartCleanupCardState extends State<SmartCleanupCard> {
                     selected: _expandedBucket == 'screenshots',
                     actionLabel: summary.screenshots.isEmpty
                         ? null
-                        : (_expandedBucket == 'screenshots' ? 'Hide' : 'Preview'),
+                        : (_expandedBucket == 'screenshots' ? 'Hide' : 'Select'),
                     onTap: summary.screenshots.isEmpty
                         ? null
                         : () => setState(() {
@@ -230,7 +361,7 @@ class _SmartCleanupCardState extends State<SmartCleanupCard> {
             ],
             const SizedBox(height: NexusTokens.spaceSm),
             Text(
-              'Blur analysis runs on decoded pixel buffers only; Recycle Bin cleanup approval lands in the next step.',
+              'Default cleanup moves approved files to NEXUS Recycle Bin with audit logging for lossless restore.',
               style: Theme.of(context).textTheme.labelSmall?.copyWith(
                     color: scheme.onSurfaceVariant,
                   ),
@@ -324,7 +455,15 @@ class _SmartCleanupCardState extends State<SmartCleanupCard> {
     required List<SmartCleanupItemDto> items,
   }) {
     final scheme = Theme.of(context).colorScheme;
-    final preview = items.take(8).toList(growable: false);
+    final preview = items.take(20).toList(growable: false);
+    final selectedItems = items
+        .where((item) => _selectedIds.contains(item.fileId))
+        .toList(growable: false);
+    final selectedBytes =
+        selectedItems.fold<int>(0, (acc, item) => acc + item.sizeBytes);
+    final allSelected =
+        preview.isNotEmpty && preview.every((e) => _selectedIds.contains(e.fileId));
+
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(NexusTokens.spaceSm),
@@ -338,23 +477,58 @@ class _SmartCleanupCardState extends State<SmartCleanupCard> {
         children: [
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            child: Text(
-              items.length > preview.length
-                  ? '$title (showing top ${preview.length} of ${items.length})'
-                  : title,
-              style: Theme.of(context).textTheme.labelLarge,
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
+              runSpacing: 6,
+              children: [
+                Text(
+                  items.length > preview.length
+                      ? '$title (top ${preview.length} of ${items.length})'
+                      : title,
+                  style: Theme.of(context).textTheme.labelLarge,
+                ),
+                TextButton(
+                  key: const Key('cleanup-select-all'),
+                  onPressed: () => setState(() {
+                    if (allSelected) {
+                      _selectedIds.removeAll(preview.map((e) => e.fileId));
+                    } else {
+                      _selectedIds.addAll(preview.map((e) => e.fileId));
+                    }
+                  }),
+                  child: Text(allSelected ? 'Clear selection' : 'Select shown'),
+                ),
+                FilledButton.tonalIcon(
+                  key: const Key('cleanup-move-selected'),
+                  onPressed: selectedItems.isEmpty
+                      ? null
+                      : () => _confirmMoveToBin(selectedItems),
+                  icon: const Icon(Icons.restore_from_trash_outlined, size: 16),
+                  label: Text(
+                    selectedItems.isEmpty
+                        ? 'Move to Bin'
+                        : 'Move ${selectedItems.length} (${_fmt(selectedBytes)}) to Bin',
+                  ),
+                ),
+              ],
             ),
           ),
           for (final item in preview)
-            ListTile(
+            CheckboxListTile(
+              key: Key('cleanup-item-${item.fileId}'),
               dense: true,
-              contentPadding: const EdgeInsets.symmetric(horizontal: 8),
-              leading: Icon(
-                item.reason.contains('video')
-                    ? Icons.movie_outlined
-                    : Icons.screenshot_outlined,
-                size: 18,
-              ),
+              controlAffinity: ListTileControlAffinity.leading,
+              contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+              value: _selectedIds.contains(item.fileId),
+              onChanged: (checked) => setState(() {
+                if (checked ?? false) {
+                  _selectedIds.add(item.fileId);
+                } else {
+                  _selectedIds.remove(item.fileId);
+                }
+              }),
               title: Text(
                 item.displayName,
                 maxLines: 1,
@@ -365,7 +539,7 @@ class _SmartCleanupCardState extends State<SmartCleanupCard> {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
-              trailing: Text(
+              secondary: Text(
                 _fmt(item.sizeBytes),
                 style: Theme.of(context).textTheme.labelMedium,
               ),

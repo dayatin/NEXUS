@@ -130,6 +130,12 @@ enum NexusSpace {
               icon: Icons.storage_outlined,
               destination: NexusDestination.storageIntelligence,
             ),
+            NexusSpaceTab(
+              id: 'bin',
+              label: 'Bin',
+              icon: Icons.delete_outline,
+              destination: NexusDestination.storageIntelligence,
+            ),
           ],
         NexusSpace.intelligence => const [
             NexusSpaceTab(

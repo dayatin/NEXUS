@@ -12,6 +12,7 @@ import '../../shared/widgets/model_packs_settings_card.dart';
 import '../../shared/widgets/nexus_empty_state.dart';
 import '../onboarding/onboarding_wizard_sheet.dart';
 import 'automation_views.dart';
+import 'bin_view.dart';
 import 'collections_view.dart';
 import 'connected_views.dart';
 import 'drives_view.dart';
@@ -275,7 +276,13 @@ class _NexusViewBodyState extends State<NexusViewBody> {
       NexusDestination.workflows => NexusWorkflowsView(repository: repository),
       NexusDestination.activity => NexusActivityView(repository: repository),
       NexusDestination.storageIntelligence => switch (widget.activeTab?.id) {
-          'duplicates' => DuplicateStudioView(repository: repository),
+          'duplicates' => DuplicateStudioView(
+              repository: repository,
+              onOpenBin: () => widget.onOpenSpaceTab?.call(
+                NexusSpace.storageStudio,
+                'bin',
+              ),
+            ),
           'size-explorer' => SizeExplorerView(
               repository: repository,
               initialRootId: _sizeExplorerRootId,
@@ -283,11 +290,22 @@ class _NexusViewBodyState extends State<NexusViewBody> {
               onClearInitialExt: () => setState(() => _sizeExplorerExt = null),
             ),
           'drives' => DrivesView(repository: repository),
+          'bin' => BinView(
+              repository: repository,
+              onBack: () => widget.onOpenSpaceTab?.call(
+                NexusSpace.storageStudio,
+                'overview',
+              ),
+            ),
           _ => NexusStorageView(
               repository: repository,
               onOpenDuplicates: () => widget.onOpenSpaceTab?.call(
                 NexusSpace.storageStudio,
                 'duplicates',
+              ),
+              onOpenBin: () => widget.onOpenSpaceTab?.call(
+                NexusSpace.storageStudio,
+                'bin',
               ),
               onDrillDown: ({String? rootId, String? ext}) {
                 setState(() {
