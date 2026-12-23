@@ -799,6 +799,43 @@ class SmartLensBucketDto {
       );
 }
 
+/// Visual folder summary for Gallery Folders Grid (`Subphase 7.2.1`).
+class FolderSummaryDto {
+  const FolderSummaryDto({
+    required this.rootId,
+    required this.relPath,
+    required this.name,
+    required this.itemCount,
+    required this.totalBytes,
+    this.coverFileId,
+    this.previewFileIds = const [],
+    this.latestMtimeMs = 0,
+  });
+
+  final String rootId;
+  final String relPath;
+  final String name;
+  final int itemCount;
+  final int totalBytes;
+  final int? coverFileId;
+  final List<int> previewFileIds;
+  final int latestMtimeMs;
+
+  factory FolderSummaryDto.fromJson(Map<String, dynamic> json) =>
+      FolderSummaryDto(
+        rootId: json['root_id'] as String,
+        relPath: json['rel_path'] as String? ?? '',
+        name: json['name'] as String,
+        itemCount: json['item_count'] as int? ?? 0,
+        totalBytes: json['total_bytes'] as int? ?? 0,
+        coverFileId: json['cover_file_id'] as int?,
+        previewFileIds: (json['preview_file_ids'] as List<dynamic>? ?? const [])
+            .map((e) => e as int)
+            .toList(growable: false),
+        latestMtimeMs: json['latest_mtime_ms'] as int? ?? 0,
+      );
+}
+
 /// Opt-in local multimodal AI model pack descriptor (`Subphase 6.2.1` expanded).
 class ModelPackDto {
   const ModelPackDto({
@@ -1616,5 +1653,65 @@ class CleanupResultDto {
             .map((e) => CleanupFailureDto.fromJson(e as Map<String, dynamic>))
             .toList(growable: false),
         searchOutboxSynced: json['search_outbox_synced'] as bool? ?? false,
+      );
+}
+
+/// Recoverable item inside the NEXUS Recycle Bin (`Subphase 8.1.2`).
+class BinItemDto {
+  const BinItemDto({
+    required this.binId,
+    required this.fileId,
+    required this.rootId,
+    required this.relPath,
+    required this.displayName,
+    required this.ext,
+    required this.sizeBytes,
+    required this.trashedAtMs,
+    required this.trashPath,
+    required this.existsOnDisk,
+  });
+
+  final String binId;
+  final int fileId;
+  final String rootId;
+  final String relPath;
+  final String displayName;
+  final String ext;
+  final int sizeBytes;
+  final int trashedAtMs;
+  final String trashPath;
+  final bool existsOnDisk;
+
+  factory BinItemDto.fromJson(Map<String, dynamic> json) => BinItemDto(
+        binId: json['bin_id'] as String,
+        fileId: json['file_id'] as int,
+        rootId: json['root_id'] as String,
+        relPath: json['rel_path'] as String,
+        displayName: json['display_name'] as String,
+        ext: json['ext'] as String? ?? '',
+        sizeBytes: json['size_bytes'] as int? ?? 0,
+        trashedAtMs: json['trashed_at_ms'] as int? ?? 0,
+        trashPath: json['trash_path'] as String? ?? '',
+        existsOnDisk: json['exists_on_disk'] as bool? ?? false,
+      );
+}
+
+/// Outcome returned by `emptyBin` (`Subphase 8.1.2`).
+class EmptyBinResultDto {
+  const EmptyBinResultDto({
+    required this.deletedCount,
+    required this.reclaimedBytes,
+    this.failedCount = 0,
+  });
+
+  final int deletedCount;
+  final int reclaimedBytes;
+  final int failedCount;
+
+  factory EmptyBinResultDto.fromJson(Map<String, dynamic> json) =>
+      EmptyBinResultDto(
+        deletedCount: json['deleted_count'] as int? ?? 0,
+        reclaimedBytes: json['reclaimed_bytes'] as int? ?? 0,
+        failedCount: json['failed_count'] as int? ?? 0,
       );
 }

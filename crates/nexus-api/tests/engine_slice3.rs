@@ -1130,3 +1130,79 @@ fn engine_slice3_lists_model_packs_and_multishard_status_honestly() {
     assert!(status.visual_min_score > 0.0 && status.visual_min_score < 1.0);
     assert!(status.audio_min_score > 0.0 && status.audio_min_score < 1.0);
 }
+
+#[test]
+fn engine_bin_manifest_restore_and_empty() {
+    let base = temp_dir("bin-812");
+    let root = base.join("pics");
+    let trash = base.join("trash");
+    fs::create_dir_all(&root).unwrap();
+    fs::create_dir_all(&trash).unwrap();
+
+    let keep_restore = root.join("keep_me.txt");
+    let perm_delete = root.join("drop_me.txt");
+    fs::write(&keep_restore, "restore-payload").unwrap();
+    fs::write(&perm_delete, "empty-payload").unwrap();
+
+    let mut engine = EngineSession::open_in_memory().unwrap();
+    engine.open_search_in_ram().unwrap();
+    engine.add_root("r-pics", "Pics", &root).unwrap();
+    engine.index_root("r-pics", true, None).unwrap();
+    engine.sync_search_outbox(50).unwrap();
+
+    let id_a = engine.exact_path_lookup("keep_me.txt").unwrap().unwrap();
+    let id_b = engine.exact_path_lookup("drop_me.txt").unwrap().unwrap();
+
+    let res = engine
+        .execute_approved_cleanup_in(
+            vec![id_a.to_string(), id_b.to_string()],
+            nexus_api::CleanupMode::RecycleBin,
+            "APPROVE-CLEANUP:1".to_owned(),
+            Some(&trash),
+        )
+        .unwrap();
+    assert_eq!(res.removed_file_ids.len(), 2);
+    assert!(!keep_restore.exists() && !perm_delete.exists());
+
+    let items = engine.list_bin_items_in(&trash).unwrap();
+    assert_eq!(items.len(), 2);
+    assert!(items.iter().all(|i| i.exists_on_disk));
+
+    // Traversal bin_id rejected cleanly.
+    let bad = engine.restore_bin_item_in(&trash, "../evil").unwrap_err();
+    assert_eq!(bad.code, nexus_kernel::NexusErrorCode::InvalidArgument);
+
+    // Restore keep_me.txt back into root.
+    let item_a = items
+        .iter()
+        .find(|i| i.display_name == "keep_me.txt")
+        .unwrap()
+        .clone();
+    let op = engine.restore_bin_item_in(&trash, &item_a.bin_id).unwrap();
+    assert_eq!(op.kind, "bin_restore");
+    assert_eq!(
+        fs::read_to_string(&keep_restore).unwrap(),
+        "restore-payload"
+    );
+    assert_eq!(engine.list_bin_items_in(&trash).unwrap().len(), 1);
+
+    // Empty bin refuses missing confirmation token.
+    let denied = engine.empty_bin_in(&trash, "oops").unwrap_err();
+    assert_eq!(denied.code, nexus_kernel::NexusErrorCode::InvalidArgument);
+    assert_eq!(engine.list_bin_items_in(&trash).unwrap().len(), 1);
+
+    // Explicit token permanently removes remaining item.
+    let emptied = engine
+        .empty_bin_in(&trash, "APPROVE-EMPTY-BIN:user-confirmed")
+        .unwrap();
+    assert_eq!(emptied.deleted_count, 1);
+    assert_eq!(emptied.failed_count, 0);
+    assert!(emptied.reclaimed_bytes > 0);
+    assert!(engine.list_bin_items_in(&trash).unwrap().is_empty());
+
+    let audit = engine.list_audit_log(30).unwrap();
+    assert!(audit.iter().any(|a| a.action == "bin_restore"));
+    assert!(audit.iter().any(|a| a.action == "bin_empty"));
+
+    let _ = fs::remove_dir_all(&base);
+}

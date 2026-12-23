@@ -544,6 +544,64 @@ class RustBridgeEngineRepository implements NexusEngineRepository {
       _guard(() async => decodeMultimodalIndexStatusSummaryJson(
             await frb.getMultimodalIndexStatusJson(),
           ));
+
+  @override
+  Future<List<FolderSummaryDto>> listFolderSummaries({
+    List<String> rootIds = const [],
+    bool mediaOnly = false,
+    String sort = 'recent',
+  }) =>
+      _guard(() async => decodeFolderSummariesJson(
+            await frb.listFolderSummariesJson(
+              rootIdsJson: jsonEncode(rootIds),
+              mediaOnly: mediaOnly,
+              sort: sort,
+            ),
+          ));
+
+  @override
+  Future<FileOpDto> createFolder({
+    required String rootId,
+    required String relPath,
+  }) =>
+      _guard(() async => decodeFileOpJson(
+            await frb.createFolderJson(rootId: rootId, relPath: relPath),
+          ));
+
+  @override
+  Future<bool> setFavourite(int fileId, bool favourite) => _guard(
+        () => frb.setFavourite(fileId: BigInt.from(fileId), favourite: favourite),
+      );
+
+  @override
+  Future<List<FileRef>> listFavourites({
+    List<String> rootIds = const [],
+    int limit = 200,
+    int offset = 0,
+  }) =>
+      _guard(() async => decodeFileRefsJson(
+            await frb.listFavouritesJson(
+              rootIdsJson: jsonEncode(rootIds),
+              limit: limit,
+              offset: offset,
+            ),
+          ));
+
+  @override
+  Future<List<BinItemDto>> listBinItems() =>
+      _guard(() async => decodeBinItemsJson(await frb.listBinItemsJson()));
+
+  @override
+  Future<FileOpDto> restoreBinItem(String binId) => _guard(
+        () async => decodeFileOpJson(await frb.restoreBinItemJson(binId: binId)),
+      );
+
+  @override
+  Future<EmptyBinResultDto> emptyBin(String approvalToken) => _guard(
+        () async => decodeEmptyBinResultJson(
+          await frb.emptyBinJson(approvalToken: approvalToken),
+        ),
+      );
 }
 
 /// Resolve a private per-user directory for NEXUS canonical SQLite DB & Tantivy index.

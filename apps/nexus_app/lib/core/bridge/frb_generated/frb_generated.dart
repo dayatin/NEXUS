@@ -64,7 +64,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => -2095043037;
+  int get rustContentHash => -1951368526;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -132,6 +132,11 @@ abstract class RustLibApi extends BaseApi {
 
   Future<void> crateApiCreateCollectionJson({required String collectionJson});
 
+  Future<String> crateApiCreateFolderJson({
+    required String rootId,
+    required String relPath,
+  });
+
   Future<bool> crateApiDeleteCollection({required String id});
 
   Future<bool> crateApiDetachTag({
@@ -145,6 +150,8 @@ abstract class RustLibApi extends BaseApi {
     required String recoveryDir,
     required String sessionId,
   });
+
+  Future<String> crateApiEmptyBinJson({required String approvalToken});
 
   Future<BigInt?> crateApiExactPathLookup({required String relPath});
 
@@ -210,6 +217,8 @@ abstract class RustLibApi extends BaseApi {
 
   Future<String> crateApiListAuditLogJson({required int limit});
 
+  Future<String> crateApiListBinItemsJson();
+
   Future<String> crateApiListCollectionsJson();
 
   Future<String> crateApiListConsentGrantsJson();
@@ -227,6 +236,18 @@ abstract class RustLibApi extends BaseApi {
   });
 
   Future<String> crateApiListExpiryFindingsJson({required BigInt limit});
+
+  Future<String> crateApiListFavouritesJson({
+    required String rootIdsJson,
+    required int limit,
+    required int offset,
+  });
+
+  Future<String> crateApiListFolderSummariesJson({
+    required String rootIdsJson,
+    required bool mediaOnly,
+    required String sort,
+  });
 
   Future<String> crateApiListMediaLocatorsJson({required BigInt fileId});
 
@@ -313,6 +334,8 @@ abstract class RustLibApi extends BaseApi {
 
   Future<String> crateApiResolveFilePath({required BigInt fileId});
 
+  Future<String> crateApiRestoreBinItemJson({required String binId});
+
   Future<int> crateApiRevokeConsent({
     required String provider,
     required String scope,
@@ -346,6 +369,11 @@ abstract class RustLibApi extends BaseApi {
   Future<String> crateApiSearchFilesPageJson({required String reqJson});
 
   Future<String> crateApiSecurityPostureJson();
+
+  Future<bool> crateApiSetFavourite({
+    required BigInt fileId,
+    required bool favourite,
+  });
 
   Future<String> crateApiSetMcpEnabledJson({
     required bool enabled,
@@ -785,6 +813,34 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
+  Future<String> crateApiCreateFolderJson({
+    required String rootId,
+    required String relPath,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          var arg0 = cst_encode_String(rootId);
+          var arg1 = cst_encode_String(relPath);
+          return wire.wire__crate__api__create_folder_json(port_, arg0, arg1);
+        },
+        codec: DcoCodec(
+          decodeSuccessData: dco_decode_String,
+          decodeErrorData: dco_decode_String,
+        ),
+        constMeta: kCrateApiCreateFolderJsonConstMeta,
+        argValues: [rootId, relPath],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiCreateFolderJsonConstMeta => const TaskConstMeta(
+    debugName: "create_folder_json",
+    argNames: ["rootId", "relPath"],
+  );
+
+  @override
   Future<bool> crateApiDeleteCollection({required String id}) {
     return handler.executeNormal(
       NormalTask(
@@ -887,6 +943,30 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         debugName: "discard_recovery_draft",
         argNames: ["recoveryDir", "sessionId"],
       );
+
+  @override
+  Future<String> crateApiEmptyBinJson({required String approvalToken}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          var arg0 = cst_encode_String(approvalToken);
+          return wire.wire__crate__api__empty_bin_json(port_, arg0);
+        },
+        codec: DcoCodec(
+          decodeSuccessData: dco_decode_String,
+          decodeErrorData: dco_decode_String,
+        ),
+        constMeta: kCrateApiEmptyBinJsonConstMeta,
+        argValues: [approvalToken],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiEmptyBinJsonConstMeta => const TaskConstMeta(
+    debugName: "empty_bin_json",
+    argNames: ["approvalToken"],
+  );
 
   @override
   Future<BigInt?> crateApiExactPathLookup({required String relPath}) {
@@ -1400,6 +1480,27 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   );
 
   @override
+  Future<String> crateApiListBinItemsJson() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          return wire.wire__crate__api__list_bin_items_json(port_);
+        },
+        codec: DcoCodec(
+          decodeSuccessData: dco_decode_String,
+          decodeErrorData: dco_decode_String,
+        ),
+        constMeta: kCrateApiListBinItemsJsonConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiListBinItemsJsonConstMeta =>
+      const TaskConstMeta(debugName: "list_bin_items_json", argNames: []);
+
+  @override
   Future<String> crateApiListCollectionsJson() {
     return handler.executeNormal(
       NormalTask(
@@ -1535,6 +1636,77 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(
         debugName: "list_expiry_findings_json",
         argNames: ["limit"],
+      );
+
+  @override
+  Future<String> crateApiListFavouritesJson({
+    required String rootIdsJson,
+    required int limit,
+    required int offset,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          var arg0 = cst_encode_String(rootIdsJson);
+          var arg1 = cst_encode_u_32(limit);
+          var arg2 = cst_encode_u_32(offset);
+          return wire.wire__crate__api__list_favourites_json(
+            port_,
+            arg0,
+            arg1,
+            arg2,
+          );
+        },
+        codec: DcoCodec(
+          decodeSuccessData: dco_decode_String,
+          decodeErrorData: dco_decode_String,
+        ),
+        constMeta: kCrateApiListFavouritesJsonConstMeta,
+        argValues: [rootIdsJson, limit, offset],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiListFavouritesJsonConstMeta => const TaskConstMeta(
+    debugName: "list_favourites_json",
+    argNames: ["rootIdsJson", "limit", "offset"],
+  );
+
+  @override
+  Future<String> crateApiListFolderSummariesJson({
+    required String rootIdsJson,
+    required bool mediaOnly,
+    required String sort,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          var arg0 = cst_encode_String(rootIdsJson);
+          var arg1 = cst_encode_bool(mediaOnly);
+          var arg2 = cst_encode_String(sort);
+          return wire.wire__crate__api__list_folder_summaries_json(
+            port_,
+            arg0,
+            arg1,
+            arg2,
+          );
+        },
+        codec: DcoCodec(
+          decodeSuccessData: dco_decode_String,
+          decodeErrorData: dco_decode_String,
+        ),
+        constMeta: kCrateApiListFolderSummariesJsonConstMeta,
+        argValues: [rootIdsJson, mediaOnly, sort],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiListFolderSummariesJsonConstMeta =>
+      const TaskConstMeta(
+        debugName: "list_folder_summaries_json",
+        argNames: ["rootIdsJson", "mediaOnly", "sort"],
       );
 
   @override
@@ -2192,6 +2364,30 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "resolve_file_path", argNames: ["fileId"]);
 
   @override
+  Future<String> crateApiRestoreBinItemJson({required String binId}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          var arg0 = cst_encode_String(binId);
+          return wire.wire__crate__api__restore_bin_item_json(port_, arg0);
+        },
+        codec: DcoCodec(
+          decodeSuccessData: dco_decode_String,
+          decodeErrorData: dco_decode_String,
+        ),
+        constMeta: kCrateApiRestoreBinItemJsonConstMeta,
+        argValues: [binId],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiRestoreBinItemJsonConstMeta => const TaskConstMeta(
+    debugName: "restore_bin_item_json",
+    argNames: ["binId"],
+  );
+
+  @override
   Future<int> crateApiRevokeConsent({
     required String provider,
     required String scope,
@@ -2447,6 +2643,34 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   TaskConstMeta get kCrateApiSecurityPostureJsonConstMeta =>
       const TaskConstMeta(debugName: "security_posture_json", argNames: []);
+
+  @override
+  Future<bool> crateApiSetFavourite({
+    required BigInt fileId,
+    required bool favourite,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          var arg0 = cst_encode_u_64(fileId);
+          var arg1 = cst_encode_bool(favourite);
+          return wire.wire__crate__api__set_favourite(port_, arg0, arg1);
+        },
+        codec: DcoCodec(
+          decodeSuccessData: dco_decode_bool,
+          decodeErrorData: dco_decode_String,
+        ),
+        constMeta: kCrateApiSetFavouriteConstMeta,
+        argValues: [fileId, favourite],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiSetFavouriteConstMeta => const TaskConstMeta(
+    debugName: "set_favourite",
+    argNames: ["fileId", "favourite"],
+  );
 
   @override
   Future<String> crateApiSetMcpEnabledJson({

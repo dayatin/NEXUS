@@ -2,8 +2,11 @@ import 'package:flutter/material.dart';
 import '../../core/contracts/nexus_repository.dart';
 import '../../core/contracts/nexus_service_dtos.dart';
 import '../../core/theme/nexus_theme.dart';
+import '../../shared/widgets/multi_select_controller.dart';
 import '../../shared/widgets/nexus_empty_state.dart';
 import '../../shared/widgets/nexus_preview_sheet.dart';
+import '../../shared/widgets/scaled_thumb_image.dart';
+import '../../shared/widgets/smart_category_carousel.dart';
 import '../../shared/widgets/visual_file_card.dart';
 
 const List<String> _monthNames = [
@@ -32,35 +35,98 @@ class PhotosTimelineView extends StatefulWidget {
     super.key,
     required this.repository,
     this.rootIds = const [],
+    this.selectionController,
+    this.onItemsLoaded,
+    this.reloadToken = 0,
   });
 
   final NexusEngineRepository repository;
   final List<String> rootIds;
+  final GallerySelectionController? selectionController;
+  final ValueChanged<List<MediaTimelineItemDto>>? onItemsLoaded;
+  final int reloadToken;
 
   @override
   State<PhotosTimelineView> createState() => _PhotosTimelineViewState();
 }
 
 class _PhotosTimelineViewState extends State<PhotosTimelineView> {
+  final ScrollController _scrollController = ScrollController();
+  GallerySelectionController? _ownedSelection;
   List<MediaTimelineBucketDto> _buckets = const [];
   List<RootDto> _roots = const [];
   bool _loading = false;
   Object? _error;
   _OrientationFilter _orientation = _OrientationFilter.all;
   _ResolutionFilter _resolution = _ResolutionFilter.any;
+  PhotoSmartCategory? _selectedCategory;
+  bool _denseMode = true;
+  double _scrollFraction = 0.0;
+  bool _scrubbing = false;
+
+  GallerySelectionController get _selection =>
+      widget.selectionController ?? (_ownedSelection ??= GallerySelectionController());
 
   @override
   void initState() {
     super.initState();
+    _scrollController.addListener(_onScroll);
     if (widget.repository.isEngineLinked) {
       _load();
     }
   }
 
   @override
+  void dispose() {
+    _scrollController.removeListener(_onScroll);
+    _scrollController.dispose();
+    _ownedSelection?.dispose();
+    super.dispose();
+  }
+
+  void _onScroll() {
+    if (!_scrollController.hasClients) return;
+    final max = _scrollController.position.maxScrollExtent;
+    final next = max <= 0 ? 0.0 : (_scrollController.offset / max).clamp(0.0, 1.0);
+    if ((next - _scrollFraction).abs() > 0.005 && mounted) {
+      setState(() => _scrollFraction = next);
+    }
+  }
+
+  void _scrubTo(double fraction, double trackHeight) {
+    final clamped = fraction.clamp(0.0, 1.0);
+    setState(() {
+      _scrubbing = true;
+      _scrollFraction = clamped;
+    });
+    if (_scrollController.hasClients) {
+      final max = _scrollController.position.maxScrollExtent;
+      if (max > 0) {
+        _scrollController.jumpTo(clamped * max);
+      }
+    }
+  }
+
+  String _activeMonthLabel(List<MediaTimelineBucketDto> buckets) {
+    if (buckets.isEmpty) return '';
+    final totalItems = buckets.fold<int>(0, (acc, b) => acc + b.items.length);
+    if (totalItems <= 0) return _formatMonthHeader(buckets.first.monthKey);
+    final targetIdx = (_scrollFraction * (totalItems - 1)).round();
+    var cursor = 0;
+    for (final b in buckets) {
+      cursor += b.items.length;
+      if (targetIdx < cursor) {
+        return _formatMonthHeader(b.monthKey);
+      }
+    }
+    return _formatMonthHeader(buckets.last.monthKey);
+  }
+
+  @override
   void didUpdateWidget(covariant PhotosTimelineView oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.rootIds.join(',') != widget.rootIds.join(',')) {
+    if (oldWidget.rootIds.join(',') != widget.rootIds.join(',') ||
+        oldWidget.reloadToken != widget.reloadToken) {
       _load();
     }
   }
@@ -85,6 +151,9 @@ class _PhotosTimelineViewState extends State<PhotosTimelineView> {
         _roots = roots;
         _loading = false;
       });
+      widget.onItemsLoaded?.call([
+        for (final b in buckets) ...b.items,
+      ]);
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -95,6 +164,10 @@ class _PhotosTimelineViewState extends State<PhotosTimelineView> {
   }
 
   bool _matchesFilters(MediaTimelineItemDto item) {
+    if (_selectedCategory != null &&
+        !classifyPhotoSmartCategories(item).contains(_selectedCategory!)) {
+      return false;
+    }
     final orientOk = switch (_orientation) {
       _OrientationFilter.all => true,
       _OrientationFilter.landscape => item.isLandscape,
@@ -124,6 +197,7 @@ class _PhotosTimelineViewState extends State<PhotosTimelineView> {
       );
     }
 
+    final categoryBuckets = _buildCategoryBuckets();
     final filteredBuckets = <MediaTimelineBucketDto>[
       for (final b in _buckets)
         if (b.items.any(_matchesFilters))
@@ -136,6 +210,13 @@ class _PhotosTimelineViewState extends State<PhotosTimelineView> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (categoryBuckets.isNotEmpty)
+          SmartCategoryCarousel(
+            buckets: categoryBuckets,
+            selected: _selectedCategory,
+            repository: widget.repository,
+            onSelect: (cat) => setState(() => _selectedCategory = cat),
+          ),
         Padding(
           padding: const EdgeInsets.symmetric(
             horizontal: NexusTokens.spaceLg,
@@ -171,6 +252,17 @@ class _PhotosTimelineViewState extends State<PhotosTimelineView> {
                   selected: _resolution == val,
                   onSelected: (_) => setState(() => _resolution = val),
                 ),
+              const SizedBox(width: 8),
+              ActionChip(
+                key: const ValueKey('timeline-density-toggle'),
+                avatar: Icon(
+                  _denseMode ? Icons.grid_on_outlined : Icons.view_module_outlined,
+                  size: 16,
+                ),
+                label: Text(_denseMode ? 'Dense' : 'Cards'),
+                visualDensity: VisualDensity.compact,
+                onPressed: () => setState(() => _denseMode = !_denseMode),
+              ),
             ],
           ),
         ),
@@ -200,61 +292,461 @@ class _PhotosTimelineViewState extends State<PhotosTimelineView> {
                           'Adjust orientation/resolution filters or index more image folders.',
                       badgeLabel: '0 photos',
                     )
-                  : CustomScrollView(
-                      slivers: [
-                        for (final bucket in filteredBuckets)
-                          SliverMainAxisGroup(
-                            slivers: [
-                              SliverPersistentHeader(
-                                pinned: true,
-                                delegate: _MonthHeaderDelegate(
-                                  title: _formatMonthHeader(bucket.monthKey),
-                                  count: bucket.items.length,
-                                  backgroundColor: surfaces.canvas.withValues(alpha: 0.94),
-                                  hairline: surfaces.hairline,
-                                ),
-                              ),
-                              SliverPadding(
-                                padding: const EdgeInsets.all(NexusTokens.spaceLg),
-                                sliver: SliverGrid(
-                                  gridDelegate:
-                                      const SliverGridDelegateWithMaxCrossAxisExtent(
-                                    maxCrossAxisExtent: 250,
-                                    mainAxisSpacing: 14,
-                                    crossAxisSpacing: 14,
-                                    childAspectRatio: 1.05,
-                                  ),
-                                  delegate: SliverChildBuilderDelegate(
-                                    (context, index) {
-                                      final item = bucket.items[index];
-                                      final hit = item.toSearchHit();
-                                      return VisualFileCard(
-                                        key: ValueKey('timeline-img-${item.fileId}'),
-                                        hit: hit,
-                                        roots: _roots,
-                                        repository: widget.repository,
-                                        icon: Icons.image_outlined,
-                                        onPreview: () => showNexusFilePreview(
-                                          context,
-                                          repository: widget.repository,
-                                          fileId: item.fileId,
-                                          displayName: item.displayName,
-                                          relPath: item.relPath,
-                                          rootId: item.rootId,
-                                          ext: item.ext,
+                  : ListenableBuilder(
+                      listenable: _selection,
+                      builder: (context, _) {
+                        final orderedIds = [
+                          for (final b in filteredBuckets)
+                            for (final it in b.items) it.fileId,
+                        ];
+                        final selectionActive = _selection.isActive;
+                        return LayoutBuilder(
+                      builder: (context, constraints) {
+                        final trackHeight =
+                            (constraints.maxHeight - 56).clamp(80.0, 2000.0);
+                        final thumbTop = 8 + (_scrollFraction * trackHeight);
+                        final monthBubble = _activeMonthLabel(filteredBuckets);
+                        return Stack(
+                          children: [
+                            CustomScrollView(
+                              controller: _scrollController,
+                              slivers: [
+                                for (final bucket in filteredBuckets)
+                                  SliverMainAxisGroup(
+                                    slivers: [
+                                      SliverPersistentHeader(
+                                        pinned: true,
+                                        delegate: _MonthHeaderDelegate(
+                                          title: _formatMonthHeader(
+                                            bucket.monthKey,
+                                          ),
+                                          count: bucket.items.length,
+                                          backgroundColor: surfaces.canvas
+                                              .withValues(alpha: 0.94),
+                                          hairline: surfaces.hairline,
                                         ),
-                                      );
-                                    },
-                                    childCount: bucket.items.length,
+                                      ),
+                                      SliverPadding(
+                                        padding: _denseMode
+                                            ? const EdgeInsets.only(bottom: 4)
+                                            : const EdgeInsets.all(
+                                                NexusTokens.spaceLg,
+                                              ),
+                                        sliver: SliverGrid(
+                                          gridDelegate: _denseMode
+                                              ? const SliverGridDelegateWithMaxCrossAxisExtent(
+                                                  maxCrossAxisExtent: 180,
+                                                  mainAxisSpacing: 2.5,
+                                                  crossAxisSpacing: 2.5,
+                                                  childAspectRatio: 1.0,
+                                                )
+                                              : const SliverGridDelegateWithMaxCrossAxisExtent(
+                                                  maxCrossAxisExtent: 250,
+                                                  mainAxisSpacing: 14,
+                                                  crossAxisSpacing: 14,
+                                                  childAspectRatio: 1.05,
+                                                ),
+                                          delegate: SliverChildBuilderDelegate(
+                                            (context, index) {
+                                              final item = bucket.items[index];
+                                              final isSelected =
+                                                  _selection.isSelected(
+                                                item.fileId,
+                                              );
+                                              void openItem() =>
+                                                  showNexusFilePreview(
+                                                    context,
+                                                    repository:
+                                                        widget.repository,
+                                                    fileId: item.fileId,
+                                                    displayName:
+                                                        item.displayName,
+                                                    relPath: item.relPath,
+                                                    rootId: item.rootId,
+                                                    ext: item.ext,
+                                                  );
+                                              if (_denseMode) {
+                                                return _DensePhotoTile(
+                                                  key: ValueKey(
+                                                    'timeline-img-${item.fileId}',
+                                                  ),
+                                                  item: item,
+                                                  repository: widget.repository,
+                                                  selected: isSelected,
+                                                  selectionActive:
+                                                      selectionActive,
+                                                  onToggleSelect: () =>
+                                                      _selection.toggle(
+                                                    item.fileId,
+                                                  ),
+                                                  onLongPress: () =>
+                                                      _selection.toggle(
+                                                    item.fileId,
+                                                  ),
+                                                  onTap: () =>
+                                                      _selection.handleTap(
+                                                    fileId: item.fileId,
+                                                    orderedIds: orderedIds,
+                                                    onOpen: openItem,
+                                                  ),
+                                                );
+                                              }
+                                              final hit = item.toSearchHit();
+                                              return _SelectableCardWrapper(
+                                                key: ValueKey(
+                                                  'timeline-img-${item.fileId}',
+                                                ),
+                                                fileId: item.fileId,
+                                                selected: isSelected,
+                                                selectionActive:
+                                                    selectionActive,
+                                                onToggleSelect: () =>
+                                                    _selection.toggle(
+                                                  item.fileId,
+                                                ),
+                                                child: VisualFileCard(
+                                                  hit: hit,
+                                                  roots: _roots,
+                                                  repository: widget.repository,
+                                                  icon: Icons.image_outlined,
+                                                  onPreview: () =>
+                                                      _selection.handleTap(
+                                                    fileId: item.fileId,
+                                                    orderedIds: orderedIds,
+                                                    onOpen: openItem,
+                                                  ),
+                                                ),
+                                              );
+                                            },
+                                            childCount: bucket.items.length,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
                                   ),
-                                ),
+                              ],
+                            ),
+                            Positioned(
+                              right: 4,
+                              top: thumbTop,
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  if (_scrubbing && monthBubble.isNotEmpty)
+                                    Container(
+                                      key: const ValueKey(
+                                        'timeline-month-bubble',
+                                      ),
+                                      margin: const EdgeInsets.only(right: 8),
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 10,
+                                        vertical: 5,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: surfaces.elevated,
+                                        borderRadius: BorderRadius.circular(14),
+                                        border: Border.all(
+                                          color: surfaces.hairline,
+                                        ),
+                                      ),
+                                      child: Text(
+                                        monthBubble,
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .labelMedium,
+                                      ),
+                                    ),
+                                  GestureDetector(
+                                    key: const ValueKey(
+                                      'timeline-scrub-handle',
+                                    ),
+                                    onVerticalDragStart: (d) => _scrubTo(
+                                      _scrollFraction,
+                                      trackHeight,
+                                    ),
+                                    onVerticalDragUpdate: (d) => _scrubTo(
+                                      _scrollFraction +
+                                          (d.delta.dy / trackHeight),
+                                      trackHeight,
+                                    ),
+                                    onVerticalDragEnd: (_) =>
+                                        setState(() => _scrubbing = false),
+                                    onVerticalDragCancel: () =>
+                                        setState(() => _scrubbing = false),
+                                    child: Container(
+                                      width: 34,
+                                      height: 44,
+                                      decoration: BoxDecoration(
+                                        color: surfaces.elevated
+                                            .withValues(alpha: 0.92),
+                                        borderRadius: BorderRadius.circular(22),
+                                        border: Border.all(
+                                          color: surfaces.hairline,
+                                        ),
+                                        boxShadow: [
+                                          BoxShadow(
+                                            color: Colors.black
+                                                .withValues(alpha: 0.35),
+                                            blurRadius: 8,
+                                          ),
+                                        ],
+                                      ),
+                                      child: const Icon(
+                                        Icons.unfold_more_rounded,
+                                        size: 20,
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ),
-                            ],
-                          ),
-                      ],
+                            ),
+                          ],
+                        );
+                      },
+                    );
+                      },
                     ),
         ),
       ],
+    );
+  }
+
+  List<SmartCategoryBucket> _buildCategoryBuckets() {
+    final grouped = <PhotoSmartCategory, List<MediaTimelineItemDto>>{};
+    for (final b in _buckets) {
+      for (final item in b.items) {
+        for (final cat in classifyPhotoSmartCategories(item)) {
+          grouped.putIfAbsent(cat, () => []).add(item);
+        }
+      }
+    }
+    return [
+      for (final cat in PhotoSmartCategory.values)
+        if (grouped[cat] != null && grouped[cat]!.isNotEmpty)
+          SmartCategoryBucket(
+            category: cat,
+            coverItem: grouped[cat]!.first,
+            count: grouped[cat]!.length,
+          ),
+    ];
+  }
+}
+
+class _DensePhotoTile extends StatefulWidget {
+  const _DensePhotoTile({
+    super.key,
+    required this.item,
+    required this.repository,
+    required this.selected,
+    required this.selectionActive,
+    required this.onToggleSelect,
+    required this.onLongPress,
+    required this.onTap,
+  });
+
+  final MediaTimelineItemDto item;
+  final NexusEngineRepository repository;
+  final bool selected;
+  final bool selectionActive;
+  final VoidCallback onToggleSelect;
+  final VoidCallback onLongPress;
+  final VoidCallback onTap;
+
+  @override
+  State<_DensePhotoTile> createState() => _DensePhotoTileState();
+}
+
+class _DensePhotoTileState extends State<_DensePhotoTile> {
+  Future<ThumbnailDto>? _thumbFuture;
+  bool _hovered = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _initThumb();
+  }
+
+  @override
+  void didUpdateWidget(covariant _DensePhotoTile oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.item.fileId != widget.item.fileId) {
+      _initThumb();
+    }
+  }
+
+  void _initThumb() {
+    if (widget.repository.isEngineLinked) {
+      _thumbFuture = widget.repository.getOrGenerateThumbnail(
+        widget.item.fileId,
+        maxPx: 320,
+      );
+    } else {
+      _thumbFuture = null;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final surfaces = NexusSurfaceColors.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    final showCheckbox = widget.selectionActive || widget.selected || _hovered;
+    final fallback = ColoredBox(
+      color: surfaces.elevated,
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(8),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                Icons.image_outlined,
+                size: 28,
+                color: scheme.onSurfaceVariant,
+              ),
+              const SizedBox(height: 4),
+              Text(
+                widget.item.displayName,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.labelSmall,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    final mediaContent = _thumbFuture == null
+        ? fallback
+        : FutureBuilder<ThumbnailDto>(
+            future: _thumbFuture,
+            builder: (context, snap) {
+              final dto = snap.data;
+              if (dto == null || dto.kind == 'unavailable') {
+                return fallback;
+              }
+              final path =
+                  dto.cachePath.isNotEmpty ? dto.cachePath : dto.sourcePath;
+              return buildScaledThumbImage(
+                path: path,
+                cacheWidth: 320,
+                fallback: fallback,
+              );
+            },
+          );
+
+    return Semantics(
+      label: widget.item.displayName,
+      selected: widget.selected,
+      button: true,
+      child: MouseRegion(
+        onEnter: (_) => setState(() => _hovered = true),
+        onExit: (_) => setState(() => _hovered = false),
+        child: GestureDetector(
+          onTap: widget.onTap,
+          onLongPress: widget.onLongPress,
+          child: ColoredBox(
+            color: widget.selected
+                ? const Color(0xFF1A2538)
+                : surfaces.canvas,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                AnimatedPadding(
+                  duration: const Duration(milliseconds: 140),
+                  curve: Curves.easeOutCubic,
+                  padding: EdgeInsets.all(widget.selected ? 10 : 0),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(
+                      widget.selected ? 10 : 0,
+                    ),
+                    child: mediaContent,
+                  ),
+                ),
+                if (_hovered && !widget.selected)
+                  ColoredBox(
+                    color: Colors.black.withValues(alpha: 0.14),
+                  ),
+                if (showCheckbox)
+                  Positioned(
+                    top: 0,
+                    left: 0,
+                    child: SelectableCheckboxBadge(
+                      key: ValueKey('timeline-check-${widget.item.fileId}'),
+                      selected: widget.selected,
+                      onTap: widget.onToggleSelect,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SelectableCardWrapper extends StatefulWidget {
+  const _SelectableCardWrapper({
+    super.key,
+    required this.fileId,
+    required this.selected,
+    required this.selectionActive,
+    required this.onToggleSelect,
+    required this.child,
+  });
+
+  final int fileId;
+  final bool selected;
+  final bool selectionActive;
+  final VoidCallback onToggleSelect;
+  final Widget child;
+
+  @override
+  State<_SelectableCardWrapper> createState() => _SelectableCardWrapperState();
+}
+
+class _SelectableCardWrapperState extends State<_SelectableCardWrapper> {
+  bool _hovered = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final showCheckbox = widget.selectionActive || widget.selected || _hovered;
+    return MouseRegion(
+      onEnter: (_) => setState(() => _hovered = true),
+      onExit: (_) => setState(() => _hovered = false),
+      child: GestureDetector(
+        onLongPress: widget.onToggleSelect,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 140),
+              padding: EdgeInsets.all(widget.selected ? 6 : 0),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(14),
+                border: widget.selected
+                    ? Border.all(
+                        color: SelectableCheckboxBadge.selectedBlue,
+                        width: 2,
+                      )
+                    : null,
+              ),
+              child: widget.child,
+            ),
+            if (showCheckbox)
+              Positioned(
+                top: 2,
+                left: 2,
+                child: SelectableCheckboxBadge(
+                  key: ValueKey('timeline-check-${widget.fileId}'),
+                  selected: widget.selected,
+                  onTap: widget.onToggleSelect,
+                ),
+              ),
+          ],
+        ),
+      ),
     );
   }
 }

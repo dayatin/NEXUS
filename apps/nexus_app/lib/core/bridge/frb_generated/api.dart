@@ -374,6 +374,24 @@ Future<void> attachTag({required BigInt fileId, required String tagName}) =>
 Future<bool> detachTag({required BigInt fileId, required String tagName}) =>
     RustLib.instance.api.crateApiDetachTag(fileId: fileId, tagName: tagName);
 
+/// Zero-move toggle for the canonical `favourite` SQLite tag (`Subphase 8.1.1`).
+Future<bool> setFavourite({required BigInt fileId, required bool favourite}) =>
+    RustLib.instance.api.crateApiSetFavourite(
+      fileId: fileId,
+      favourite: favourite,
+    );
+
+/// List active files tagged `favourite` as JSON (`Subphase 8.1.1`).
+Future<String> listFavouritesJson({
+  required String rootIdsJson,
+  required int limit,
+  required int offset,
+}) => RustLib.instance.api.crateApiListFavouritesJson(
+  rootIdsJson: rootIdsJson,
+  limit: limit,
+  offset: offset,
+);
+
 /// List strictly allowlisted workflow actions as JSON.
 Future<String> listAllowlistedWorkflowActionsJson() =>
     RustLib.instance.api.crateApiListAllowlistedWorkflowActionsJson();
@@ -462,6 +480,26 @@ Future<String> askLibraryRagJson({
   model: model,
 );
 
+/// Summarize indexed folders with cover thumbnails, item counts, sizes, and sort order (`Subphase 7.2.1`).
+Future<String> listFolderSummariesJson({
+  required String rootIdsJson,
+  required bool mediaOnly,
+  required String sort,
+}) => RustLib.instance.api.crateApiListFolderSummariesJson(
+  rootIdsJson: rootIdsJson,
+  mediaOnly: mediaOnly,
+  sort: sort,
+);
+
+/// Safely create a new folder inside `root_id` (root-contained, no overwrite, audited) (`Subphase 7.2.1`).
+Future<String> createFolderJson({
+  required String rootId,
+  required String relPath,
+}) => RustLib.instance.api.crateApiCreateFolderJson(
+  rootId: rootId,
+  relPath: relPath,
+);
+
 /// Return persisted timestamped transcript locators (`start_ms`, `end_ms`, `excerpt`) for a media file (`Subphase 6.2.3`).
 Future<String> listMediaLocatorsJson({required BigInt fileId}) =>
     RustLib.instance.api.crateApiListMediaLocatorsJson(fileId: fileId);
@@ -538,3 +576,15 @@ Future<String> executeApprovedCleanupJson({
   mode: mode,
   approvalToken: approvalToken,
 );
+
+/// List recoverable items inside the NEXUS Recycle Bin as JSON (`Subphase 8.1.2`).
+Future<String> listBinItemsJson() =>
+    RustLib.instance.api.crateApiListBinItemsJson();
+
+/// Restore a Recycle Bin item to its original root-contained path as JSON (`Subphase 8.1.2`).
+Future<String> restoreBinItemJson({required String binId}) =>
+    RustLib.instance.api.crateApiRestoreBinItemJson(binId: binId);
+
+/// Permanently empty the NEXUS Recycle Bin (requires `APPROVE-EMPTY-BIN:` token) as JSON (`Subphase 8.1.2`).
+Future<String> emptyBinJson({required String approvalToken}) =>
+    RustLib.instance.api.crateApiEmptyBinJson(approvalToken: approvalToken);

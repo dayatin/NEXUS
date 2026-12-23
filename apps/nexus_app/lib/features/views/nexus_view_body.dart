@@ -14,6 +14,7 @@ import 'collections_view.dart';
 import 'connected_views.dart';
 import 'drives_view.dart';
 import 'duplicate_studio_view.dart';
+import 'gallery_hub_view.dart';
 import 'modality_views.dart';
 import 'size_explorer_view.dart';
 import 'smart_lenses_view.dart';
@@ -214,9 +215,13 @@ class _NexusViewBodyState extends State<NexusViewBody> {
           repository: repository,
           onOpenInEditor: _openInEditor,
         ),
-      NexusDestination.images => NexusModalityView(
-          kind: NexusModalityKind.images,
+      NexusDestination.images => GalleryHubView(
           repository: repository,
+          onOpenSettings: () => onNavigate(NexusDestination.settings),
+          onCompareDuplicates: () => widget.onOpenSpaceTab?.call(
+            NexusSpace.storageStudio,
+            'duplicates',
+          ),
         ),
       NexusDestination.videos => NexusModalityView(
           kind: NexusModalityKind.videos,

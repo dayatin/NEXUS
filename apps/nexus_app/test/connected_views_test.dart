@@ -617,6 +617,43 @@ class _FakeLinkedRepository implements NexusEngineRepository {
       );
 
   @override
+  Future<List<FolderSummaryDto>> listFolderSummaries({
+    List<String> rootIds = const [],
+    bool mediaOnly = false,
+    String sort = 'recent',
+  }) async =>
+      const [];
+
+  @override
+  Future<FileOpDto> createFolder({
+    required String rootId,
+    required String relPath,
+  }) async =>
+      FileOpDto(kind: 'create_folder', fromRel: relPath, toRel: relPath, sizeBytes: 0);
+
+  @override
+  Future<bool> setFavourite(int fileId, bool favourite) async => favourite;
+
+  @override
+  Future<List<FileRef>> listFavourites({
+    List<String> rootIds = const [],
+    int limit = 200,
+    int offset = 0,
+  }) async =>
+      const [];
+
+  @override
+  Future<List<BinItemDto>> listBinItems() async => const [];
+
+  @override
+  Future<FileOpDto> restoreBinItem(String binId) async =>
+      FileOpDto(kind: 'bin_restore', fromRel: binId, toRel: binId, sizeBytes: 0);
+
+  @override
+  Future<EmptyBinResultDto> emptyBin(String approvalToken) async =>
+      const EmptyBinResultDto(deletedCount: 0, reclaimedBytes: 0);
+
+  @override
   Future<List<AuditDto>> listAuditLog({int limit = 50}) async => const [];
 
   @override

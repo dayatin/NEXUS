@@ -73,6 +73,24 @@ abstract interface class NexusEngineRepository {
   });
   Future<List<ModelPackDto>> listModelPacks();
   Future<MultimodalIndexStatusSummaryDto> getMultimodalIndexStatus();
+  Future<List<FolderSummaryDto>> listFolderSummaries({
+    List<String> rootIds = const [],
+    bool mediaOnly = false,
+    String sort = 'recent',
+  });
+  Future<FileOpDto> createFolder({
+    required String rootId,
+    required String relPath,
+  });
+  Future<bool> setFavourite(int fileId, bool favourite);
+  Future<List<FileRef>> listFavourites({
+    List<String> rootIds = const [],
+    int limit = 200,
+    int offset = 0,
+  });
+  Future<List<BinItemDto>> listBinItems();
+  Future<FileOpDto> restoreBinItem(String binId);
+  Future<EmptyBinResultDto> emptyBin(String approvalToken);
   Future<List<RecommendationDto>> getRecommendations(
     int fileId, {
     double minKgConfidence = 0.5,
@@ -330,6 +348,43 @@ class UnlinkedEngineRepository implements NexusEngineRepository {
 
   @override
   Future<MultimodalIndexStatusSummaryDto> getMultimodalIndexStatus() async =>
+      throw _unlinkedError;
+
+  @override
+  Future<List<FolderSummaryDto>> listFolderSummaries({
+    List<String> rootIds = const [],
+    bool mediaOnly = false,
+    String sort = 'recent',
+  }) async =>
+      throw _unlinkedError;
+
+  @override
+  Future<FileOpDto> createFolder({
+    required String rootId,
+    required String relPath,
+  }) async =>
+      throw _unlinkedError;
+
+  @override
+  Future<bool> setFavourite(int fileId, bool favourite) async =>
+      throw _unlinkedError;
+
+  @override
+  Future<List<FileRef>> listFavourites({
+    List<String> rootIds = const [],
+    int limit = 200,
+    int offset = 0,
+  }) async =>
+      throw _unlinkedError;
+
+  @override
+  Future<List<BinItemDto>> listBinItems() async => throw _unlinkedError;
+
+  @override
+  Future<FileOpDto> restoreBinItem(String binId) async => throw _unlinkedError;
+
+  @override
+  Future<EmptyBinResultDto> emptyBin(String approvalToken) async =>
       throw _unlinkedError;
 
   @override

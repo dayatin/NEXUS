@@ -14,25 +14,26 @@ pub use mcp_server::{
 
 pub use engine::{
     AuditDto, BrowseRequest, DiagnosticsDto, DirEntryDto, DirPageDto, EngineSession, FileOpDto,
-    IndexSummaryDto, MAX_PAGE_LIMIT, PageRequest, RootDto, RootPermissionDto, VolumeDto,
+    FolderSummaryDto, IndexSummaryDto, MAX_PAGE_LIMIT, PageRequest, RootDto, RootPermissionDto,
+    VolumeDto,
 };
 pub use slice2::{
-    ArchiveEntryDto, CollectionDto, DuplicateGroupDto, FacetBucketDto, FilePreviewDto,
-    MediaIntelligenceDto, MediaTimelineBucketDto, MediaTimelineItemDto, OutboxSyncDto,
-    PreviewChunkDto, RichSearchHitDto, SceneBoundaryDto, ScopedSearchQuery, SearchFacetsDto,
-    SearchHitDto, SearchPageDto, SearchRequestDto, TextPreviewDto, ThumbnailDto,
+    ArchiveEntryDto, CollectionDto, DuplicateGroupDto, FAVOURITE_TAG, FacetBucketDto,
+    FilePreviewDto, MediaIntelligenceDto, MediaTimelineBucketDto, MediaTimelineItemDto,
+    OutboxSyncDto, PreviewChunkDto, RichSearchHitDto, SceneBoundaryDto, ScopedSearchQuery,
+    SearchFacetsDto, SearchHitDto, SearchPageDto, SearchRequestDto, TextPreviewDto, ThumbnailDto,
 };
 pub use slice3::{
-    AudioIndexResultDto, CleanupFailureDto, CleanupMode, CleanupRecDto, CleanupResultDto,
-    ConsentGrantDto, DuplicateClusterDto, EditSessionDto, ExpiryFindingDto, ExtensionUsageDto,
-    FormatFidelityDto, FormatSupportDto, GraphEdgeDto, GraphNodeDto, HybridHitDto,
-    KnowledgeGraphSubgraphDto, LocalAiHealthDto, MediaLocatorDto, ModelPackDto,
-    MultimodalIndexResultDto, MultimodalIndexStatusDto, MultimodalIndexStatusSummaryDto,
-    OrganizationPlanItemDto, ParsedVirtualViewDto, RagAnswerWireDto, RagCitationWireDto,
-    RecommendationDto, RecoveryDraftDto, RecoveryResultDto, RelatedFileDto, RootUsageDto,
-    SecurityPostureDto, SmartLensBucketDto, StorageSummaryDto, SyncStatusDto, TabularPreviewDto,
-    TagSuggestionDto, TextMetaDto, VideoRecipeCheckDto, VisualIndexResultDto, WavExportRequestDto,
-    WorkflowActionInfoDto, WorkflowPreviewDto,
+    AudioIndexResultDto, BinItemDto, CleanupFailureDto, CleanupMode, CleanupRecDto,
+    CleanupResultDto, ConsentGrantDto, DuplicateClusterDto, EditSessionDto, EmptyBinResultDto,
+    ExpiryFindingDto, ExtensionUsageDto, FormatFidelityDto, FormatSupportDto, GraphEdgeDto,
+    GraphNodeDto, HybridHitDto, KnowledgeGraphSubgraphDto, LocalAiHealthDto, MediaLocatorDto,
+    ModelPackDto, MultimodalIndexResultDto, MultimodalIndexStatusDto,
+    MultimodalIndexStatusSummaryDto, OrganizationPlanItemDto, ParsedVirtualViewDto,
+    RagAnswerWireDto, RagCitationWireDto, RecommendationDto, RecoveryDraftDto, RecoveryResultDto,
+    RelatedFileDto, RootUsageDto, SecurityPostureDto, SmartLensBucketDto, StorageSummaryDto,
+    SyncStatusDto, TabularPreviewDto, TagSuggestionDto, TextMetaDto, VideoRecipeCheckDto,
+    VisualIndexResultDto, WavExportRequestDto, WorkflowActionInfoDto, WorkflowPreviewDto,
 };
 
 use nexus_kernel::API_VERSION;

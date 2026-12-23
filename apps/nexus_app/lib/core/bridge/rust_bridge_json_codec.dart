@@ -215,3 +215,21 @@ MultimodalIndexStatusSummaryDto decodeMultimodalIndexStatusSummaryJson(
     MultimodalIndexStatusSummaryDto.fromJson(
       jsonDecode(raw) as Map<String, dynamic>,
     );
+
+List<FolderSummaryDto> decodeFolderSummariesJson(String raw) =>
+    (jsonDecode(raw) as List<dynamic>)
+        .map((e) => FolderSummaryDto.fromJson(e as Map<String, dynamic>))
+        .toList(growable: false);
+
+List<FileRef> decodeFileRefsJson(String raw) =>
+    (jsonDecode(raw) as List<dynamic>)
+        .map((e) => FileRef.fromJson(e as Map<String, dynamic>))
+        .toList(growable: false);
+
+List<BinItemDto> decodeBinItemsJson(String raw) =>
+    (jsonDecode(raw) as List<dynamic>)
+        .map((e) => BinItemDto.fromJson(e as Map<String, dynamic>))
+        .toList(growable: false);
+
+EmptyBinResultDto decodeEmptyBinResultJson(String raw) =>
+    EmptyBinResultDto.fromJson(jsonDecode(raw) as Map<String, dynamic>);

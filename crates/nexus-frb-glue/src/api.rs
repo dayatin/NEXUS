@@ -612,6 +612,36 @@ pub fn detach_tag(file_id: u64, tag_name: String) -> Result<bool, String> {
     with_engine(|e| e.detach_tag(file_id, &tag_name).map_err(err_json))
 }
 
+/// Zero-move toggle for the canonical `favourite` SQLite tag (`Subphase 8.1.1`).
+pub fn set_favourite(file_id: u64, favourite: bool) -> Result<bool, String> {
+    with_engine(|e| e.set_favourite(file_id, favourite).map_err(err_json))
+}
+
+/// List active files tagged `favourite` as JSON (`Subphase 8.1.1`).
+pub fn list_favourites_json(
+    root_ids_json: String,
+    limit: u32,
+    offset: u32,
+) -> Result<String, String> {
+    let root_ids: Vec<String> = if root_ids_json.trim().is_empty() {
+        Vec::new()
+    } else {
+        serde_json::from_str(&root_ids_json).map_err(|e| {
+            err_json(NexusError::new(
+                NexusErrorCode::InvalidArgument,
+                format!("invalid root_ids JSON: {e}"),
+                false,
+            ))
+        })?
+    };
+    with_engine(|e| {
+        to_json_res(
+            &e.list_favourites(&root_ids, limit as usize, offset as usize)
+                .map_err(err_json)?,
+        )
+    })
+}
+
 /// List strictly allowlisted workflow actions as JSON.
 pub fn list_allowlisted_workflow_actions_json() -> Result<String, String> {
     with_engine(|e| to_json_res(&e.list_allowlisted_workflow_actions()))
@@ -730,6 +760,32 @@ pub fn ask_library_rag_json(
                 .map_err(err_json)?,
         )
     })
+}
+
+/// Summarize indexed folders with cover thumbnails, item counts, sizes, and sort order (`Subphase 7.2.1`).
+pub fn list_folder_summaries_json(
+    root_ids_json: String,
+    media_only: bool,
+    sort: String,
+) -> Result<String, String> {
+    let root_ids: Vec<String> = serde_json::from_str(&root_ids_json).map_err(|e| {
+        err_json(NexusError::new(
+            NexusErrorCode::InvalidArgument,
+            format!("invalid root_ids JSON: {e}"),
+            false,
+        ))
+    })?;
+    with_engine(|e| {
+        to_json_res(
+            &e.list_folder_summaries(&root_ids, media_only, &sort)
+                .map_err(err_json)?,
+        )
+    })
+}
+
+/// Safely create a new folder inside `root_id` (root-contained, no overwrite, audited) (`Subphase 7.2.1`).
+pub fn create_folder_json(root_id: String, rel_path: String) -> Result<String, String> {
+    with_engine(|e| to_json_res(&e.create_folder(&root_id, &rel_path).map_err(err_json)?))
 }
 
 /// Return persisted timestamped transcript locators (`start_ms`, `end_ms`, `excerpt`) for a media file (`Subphase 6.2.3`).
@@ -855,4 +911,19 @@ pub fn execute_approved_cleanup_json(
                 .map_err(err_json)?,
         )
     })
+}
+
+/// List recoverable items inside the NEXUS Recycle Bin as JSON (`Subphase 8.1.2`).
+pub fn list_bin_items_json() -> Result<String, String> {
+    with_engine(|e| to_json_res(&e.list_bin_items().map_err(err_json)?))
+}
+
+/// Restore a Recycle Bin item to its original root-contained path as JSON (`Subphase 8.1.2`).
+pub fn restore_bin_item_json(bin_id: String) -> Result<String, String> {
+    with_engine(|e| to_json_res(&e.restore_bin_item(&bin_id).map_err(err_json)?))
+}
+
+/// Permanently empty the NEXUS Recycle Bin (requires `APPROVE-EMPTY-BIN:` token) as JSON (`Subphase 8.1.2`).
+pub fn empty_bin_json(approval_token: String) -> Result<String, String> {
+    with_engine(|e| to_json_res(&e.empty_bin(&approval_token).map_err(err_json)?))
 }

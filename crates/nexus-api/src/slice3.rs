@@ -455,6 +455,42 @@ pub struct CleanupResultDto {
     pub search_outbox_synced: bool,
 }
 
+/// Serializable recoverable item inside the NEXUS Recycle Bin (`Subphase 8.1.2`).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct BinItemDto {
+    /// Safe filename identifier inside the trash directory (no separators).
+    pub bin_id: String,
+    /// Former SQLite canonical file ID.
+    pub file_id: u64,
+    /// Original owning storage root ID.
+    pub root_id: String,
+    /// Original root-relative path.
+    pub rel_path: String,
+    /// Original file display name.
+    pub display_name: String,
+    /// Lowercase extension without leading dot.
+    pub ext: String,
+    /// Original byte size.
+    pub size_bytes: u64,
+    /// Unix timestamp (ms) when moved to Recycle Bin.
+    pub trashed_at_ms: i64,
+    /// Full local path inside NEXUS trash directory.
+    pub trash_path: String,
+    /// True when the payload file still exists on disk inside trash.
+    pub exists_on_disk: bool,
+}
+
+/// Result returned after confirmation-gated [`EngineSession::empty_bin`].
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct EmptyBinResultDto {
+    /// Number of trashed items permanently removed.
+    pub deleted_count: usize,
+    /// Total bytes reclaimed.
+    pub reclaimed_bytes: u64,
+    /// Number of items that failed to delete.
+    pub failed_count: usize,
+}
+
 /// Serializable approval-gated, read-only cleanup recommendation.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CleanupRecDto {
@@ -2413,6 +2449,18 @@ impl EngineSession {
         mode: CleanupMode,
         approval_token: String,
     ) -> NexusResult<CleanupResultDto> {
+        let default_trash = resolve_default_trash_dir();
+        self.execute_approved_cleanup_in(file_ids, mode, approval_token, Some(&default_trash))
+    }
+
+    /// Execute approval-gated cleanup using an explicit trash directory (test-safe, zero env mutation).
+    pub fn execute_approved_cleanup_in(
+        &mut self,
+        file_ids: Vec<String>,
+        mode: CleanupMode,
+        approval_token: String,
+        trash_override: Option<&Path>,
+    ) -> NexusResult<CleanupResultDto> {
         let token = approval_token.trim();
         if token.len() < 8 || token.chars().any(char::is_control) {
             return Err(NexusError::new(
@@ -2446,7 +2494,11 @@ impl EngineSession {
             CleanupMode::PermanentDelete => "cleanup_permanent_delete",
         };
         let trash_dir = if mode == CleanupMode::RecycleBin {
-            Some(resolve_default_trash_dir())
+            Some(
+                trash_override
+                    .map(Path::to_path_buf)
+                    .unwrap_or_else(resolve_default_trash_dir),
+            )
         } else {
             None
         };
@@ -2534,12 +2586,33 @@ impl EngineSession {
                     let size = meta.len();
                     let _ = self.store.mark_file_deleted(FileId(file_id), now)?;
                     let details = match trash_dest {
-                        Some(tp) => format!(
-                            "{{\"file_id\":{file_id},\"mode\":\"{}\",\"reclaimed_bytes\":{size},\"trash_path\":{}}}",
-                            mode.as_str(),
-                            serde_json::to_string(&tp.to_string_lossy().into_owned())
-                                .unwrap_or_else(|_| "\"\"".to_owned()),
-                        ),
+                        Some(tp) => {
+                            let bin_id = tp
+                                .file_name()
+                                .map(|n| n.to_string_lossy().into_owned())
+                                .unwrap_or_default();
+                            if !bin_id.is_empty() {
+                                let manifest = BinItemDto {
+                                    bin_id: bin_id.clone(),
+                                    file_id,
+                                    root_id: file.root_id.0.clone(),
+                                    rel_path: file.rel_path.clone(),
+                                    display_name: file.display_name.clone(),
+                                    ext: file.ext.clone(),
+                                    size_bytes: size,
+                                    trashed_at_ms: now,
+                                    trash_path: tp.to_string_lossy().into_owned(),
+                                    exists_on_disk: true,
+                                };
+                                let _ = write_bin_manifest(&tp, &manifest);
+                            }
+                            format!(
+                                "{{\"file_id\":{file_id},\"mode\":\"{}\",\"reclaimed_bytes\":{size},\"trash_path\":{}}}",
+                                mode.as_str(),
+                                serde_json::to_string(&tp.to_string_lossy().into_owned())
+                                    .unwrap_or_else(|_| "\"\"".to_owned()),
+                            )
+                        }
                         None => format!(
                             "{{\"file_id\":{file_id},\"mode\":\"{}\",\"reclaimed_bytes\":{size}}}",
                             mode.as_str(),
@@ -2588,6 +2661,214 @@ impl EngineSession {
             reclaimed_bytes,
             failed,
             search_outbox_synced,
+        })
+    }
+
+    /// List recoverable items inside the default per-user NEXUS Recycle Bin (`Subphase 8.1.2`).
+    pub fn list_bin_items(&self) -> NexusResult<Vec<BinItemDto>> {
+        self.list_bin_items_in(&resolve_default_trash_dir())
+    }
+
+    /// List recoverable items inside an explicit trash directory (newest-first).
+    pub fn list_bin_items_in(&self, trash_dir: &Path) -> NexusResult<Vec<BinItemDto>> {
+        if !trash_dir.exists() {
+            return Ok(Vec::new());
+        }
+        let mut items = Vec::new();
+        for entry in std::fs::read_dir(trash_dir).map_err(|e| {
+            NexusError::new(
+                NexusErrorCode::Internal,
+                format!("cannot read trash dir: {e}"),
+                false,
+            )
+        })? {
+            let entry = match entry {
+                Ok(e) => e,
+                Err(_) => continue,
+            };
+            let path = entry.path();
+            let Some(name) = path.file_name().map(|n| n.to_string_lossy().into_owned()) else {
+                continue;
+            };
+            if !name.ends_with(".meta.json") {
+                continue;
+            }
+            let Ok(raw) = std::fs::read_to_string(&path) else {
+                continue;
+            };
+            let Ok(mut dto) = serde_json::from_str::<BinItemDto>(&raw) else {
+                continue;
+            };
+            if !is_safe_bin_id(&dto.bin_id) {
+                continue;
+            }
+            let payload_path = trash_dir.join(&dto.bin_id);
+            dto.exists_on_disk = payload_path.is_file();
+            dto.trash_path = payload_path.to_string_lossy().into_owned();
+            items.push(dto);
+        }
+        items.sort_by(|a, b| {
+            b.trashed_at_ms
+                .cmp(&a.trashed_at_ms)
+                .then_with(|| a.bin_id.cmp(&b.bin_id))
+        });
+        Ok(items)
+    }
+
+    /// Restore a Recycle Bin item to its original root-contained path (`Subphase 8.1.2`).
+    pub fn restore_bin_item(&mut self, bin_id: &str) -> NexusResult<crate::engine::FileOpDto> {
+        self.restore_bin_item_in(&resolve_default_trash_dir(), bin_id)
+    }
+
+    /// Restore a Recycle Bin item from an explicit trash directory (test-safe).
+    pub fn restore_bin_item_in(
+        &mut self,
+        trash_dir: &Path,
+        bin_id: &str,
+    ) -> NexusResult<crate::engine::FileOpDto> {
+        let trimmed = bin_id.trim();
+        if !is_safe_bin_id(trimmed) {
+            return Err(NexusError::new(
+                NexusErrorCode::InvalidArgument,
+                "invalid bin_id (must be a safe filename without path separators)",
+                false,
+            ));
+        }
+        let manifest_path = trash_dir.join(format!("{trimmed}.meta.json"));
+        let raw = std::fs::read_to_string(&manifest_path).map_err(|_| {
+            NexusError::new(
+                NexusErrorCode::NotFound,
+                format!("bin item manifest not found: {trimmed}"),
+                false,
+            )
+        })?;
+        let manifest: BinItemDto = serde_json::from_str(&raw).map_err(|e| {
+            NexusError::new(
+                NexusErrorCode::CorruptData,
+                format!("invalid bin manifest JSON: {e}"),
+                false,
+            )
+        })?;
+        let payload_path = trash_dir.join(trimmed);
+        if !payload_path.is_file() {
+            return Err(NexusError::new(
+                NexusErrorCode::NotFound,
+                format!("bin payload missing on disk: {trimmed}"),
+                false,
+            ));
+        }
+        let dest_abs = self
+            .canonical_root_path(&manifest.root_id)
+            .and_then(|root| nexus_filesystem::resolve_within_root(&root, &manifest.rel_path))?;
+        if dest_abs.exists() {
+            return Err(NexusError::new(
+                NexusErrorCode::Conflict,
+                format!(
+                    "cannot restore over existing file at '{}'; rename or move it first",
+                    manifest.rel_path
+                ),
+                false,
+            ));
+        }
+        if let Some(parent) = dest_abs.parent() {
+            std::fs::create_dir_all(parent).map_err(|e| {
+                NexusError::new(
+                    NexusErrorCode::Internal,
+                    format!("cannot recreate destination parent directory: {e}"),
+                    false,
+                )
+            })?;
+        }
+        move_file_verified(&payload_path, &dest_abs)?;
+        let _ = std::fs::remove_file(&manifest_path);
+
+        // Re-index root so SQLite & Tantivy stay in sync with the restored file.
+        let _ = self.index_root(&manifest.root_id, true, None);
+        if self.search_index.is_some() {
+            let _ = self.sync_search_outbox(500);
+        }
+
+        let now = now_ms();
+        self.store.append_audit(
+            "user",
+            "bin_restore",
+            Some(&manifest.rel_path),
+            "ok",
+            Some(&format!(
+                "{{\"bin_id\":{},\"root_id\":{},\"size_bytes\":{}}}",
+                serde_json::to_string(trimmed).unwrap_or_else(|_| "\"\"".to_owned()),
+                serde_json::to_string(&manifest.root_id).unwrap_or_else(|_| "\"\"".to_owned()),
+                manifest.size_bytes,
+            )),
+            now,
+        )?;
+        Ok(crate::engine::FileOpDto {
+            kind: "bin_restore".to_owned(),
+            from_rel: trimmed.to_owned(),
+            to_rel: manifest.rel_path,
+            size_bytes: manifest.size_bytes,
+        })
+    }
+
+    /// Permanently empty the default NEXUS Recycle Bin (requires `APPROVE-EMPTY-BIN:` token).
+    pub fn empty_bin(&mut self, approval_token: &str) -> NexusResult<EmptyBinResultDto> {
+        self.empty_bin_in(&resolve_default_trash_dir(), approval_token)
+    }
+
+    /// Permanently empty an explicit trash directory (requires `APPROVE-EMPTY-BIN:` token).
+    pub fn empty_bin_in(
+        &mut self,
+        trash_dir: &Path,
+        approval_token: &str,
+    ) -> NexusResult<EmptyBinResultDto> {
+        let token = approval_token.trim();
+        if !token.starts_with("APPROVE-EMPTY-BIN:") {
+            return Err(NexusError::new(
+                NexusErrorCode::InvalidArgument,
+                "emptying the bin requires an explicit approval token starting with 'APPROVE-EMPTY-BIN:'",
+                false,
+            ));
+        }
+        let items = self.list_bin_items_in(trash_dir)?;
+        let mut deleted_count = 0usize;
+        let mut reclaimed_bytes = 0u64;
+        let mut failed_count = 0usize;
+        for item in items {
+            if !is_safe_bin_id(&item.bin_id) {
+                failed_count += 1;
+                continue;
+            }
+            let payload_path = trash_dir.join(&item.bin_id);
+            let manifest_path = trash_dir.join(format!("{}.meta.json", item.bin_id));
+            let mut ok = true;
+            if payload_path.is_file() {
+                if std::fs::remove_file(&payload_path).is_ok() {
+                    reclaimed_bytes = reclaimed_bytes.saturating_add(item.size_bytes);
+                } else {
+                    ok = false;
+                }
+            }
+            if ok {
+                let _ = std::fs::remove_file(&manifest_path);
+                deleted_count += 1;
+            } else {
+                failed_count += 1;
+            }
+        }
+        self.store.append_audit(
+            "user",
+            "bin_empty",
+            Some("recycle_bin"),
+            if failed_count == 0 { "ok" } else { "partial" },
+            Some(&format!(
+                "{{\"deleted_count\":{deleted_count},\"reclaimed_bytes\":{reclaimed_bytes},\"failed_count\":{failed_count}}}"
+            )),
+            now_ms(),
+        )?;
+        Ok(EmptyBinResultDto {
+            deleted_count,
+            reclaimed_bytes,
+            failed_count,
         })
     }
 
@@ -3370,6 +3651,68 @@ fn sanitize_trash_name(name: &str) -> String {
         "file".to_owned()
     } else {
         trimmed.to_owned()
+    }
+}
+
+fn is_safe_bin_id(bin_id: &str) -> bool {
+    !bin_id.is_empty()
+        && bin_id != "."
+        && bin_id != ".."
+        && !bin_id.contains('/')
+        && !bin_id.contains('\\')
+        && !bin_id.contains('\0')
+        && !bin_id.contains(':')
+        && !bin_id.ends_with(".meta.json")
+}
+
+fn write_bin_manifest(payload_path: &Path, manifest: &BinItemDto) -> NexusResult<()> {
+    let mut os = payload_path.as_os_str().to_os_string();
+    os.push(".meta.json");
+    let manifest_path = PathBuf::from(os);
+    let json = serde_json::to_string_pretty(manifest).map_err(|e| {
+        NexusError::new(
+            NexusErrorCode::Internal,
+            format!("cannot serialize bin manifest: {e}"),
+            false,
+        )
+    })?;
+    std::fs::write(&manifest_path, json).map_err(|e| {
+        NexusError::new(
+            NexusErrorCode::Internal,
+            format!("cannot write bin manifest: {e}"),
+            false,
+        )
+    })
+}
+
+fn move_file_verified(src: &Path, dest: &Path) -> NexusResult<()> {
+    match std::fs::rename(src, dest) {
+        Ok(()) => Ok(()),
+        Err(_) => {
+            let copied = std::fs::copy(src, dest).map_err(|e| {
+                NexusError::new(
+                    NexusErrorCode::Internal,
+                    format!("cross-device copy failed: {e}"),
+                    false,
+                )
+            })?;
+            let orig_len = std::fs::metadata(src).map(|m| m.len()).unwrap_or(copied);
+            if copied != orig_len {
+                let _ = std::fs::remove_file(dest);
+                return Err(NexusError::new(
+                    NexusErrorCode::Internal,
+                    "cross-device copy size mismatch; original preserved",
+                    false,
+                ));
+            }
+            std::fs::remove_file(src).map_err(|e| {
+                NexusError::new(
+                    NexusErrorCode::Internal,
+                    format!("could not remove source after copy: {e}"),
+                    false,
+                )
+            })
+        }
     }
 }
 

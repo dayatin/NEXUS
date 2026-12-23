@@ -9,10 +9,13 @@ use nexus_search::{
     FacetBucket, NexusSearchIndex, OutboxSyncStats, ScopedSearchQuery as SearchScopedQuery,
     SearchFacets, SearchHit, SearchHitRich, SearchPage, SearchQuery,
 };
-use nexus_storage::collections::{CollectionRecord, SmartCollectionRule};
+use nexus_storage::collections::{BrowseFilter, BrowseSort, CollectionRecord, SmartCollectionRule};
 use serde::{Deserialize, Serialize};
 use std::path::Path;
 use std::time::{SystemTime, UNIX_EPOCH};
+
+/// Canonical SQLite tag used for zero-move Gallery Favourites (`Subphase 8.1.1`).
+pub const FAVOURITE_TAG: &str = "favourite";
 
 /// Serializable search query passed over the bridge.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -596,6 +599,82 @@ impl EngineSession {
     /// List tags attached to an indexed file.
     pub fn list_tags_for_file(&self, file_id: u64) -> NexusResult<Vec<String>> {
         self.store.list_tags_for_file(FileId(file_id))
+    }
+
+    /// Zero-move toggle for the canonical `favourite` SQLite tag (`Subphase 8.1.1`).
+    pub fn set_favourite(&mut self, file_id: u64, favourite: bool) -> NexusResult<bool> {
+        let fid = FileId(file_id);
+        let exists = self.store.get_file(fid)?;
+        if exists.is_none() {
+            return Err(NexusError::new(
+                NexusErrorCode::NotFound,
+                format!("file not found: {file_id}"),
+                false,
+            ));
+        }
+        let target = file_id.to_string();
+        if favourite {
+            self.store.attach_tag(fid, FAVOURITE_TAG, "manual", 1.0)?;
+            self.store.append_audit(
+                "user",
+                "favourite_add",
+                Some(&target),
+                "ok",
+                None,
+                now_ms(),
+            )?;
+            Ok(true)
+        } else {
+            self.store.detach_tag(fid, FAVOURITE_TAG)?;
+            self.store.append_audit(
+                "user",
+                "favourite_remove",
+                Some(&target),
+                "ok",
+                None,
+                now_ms(),
+            )?;
+            Ok(false)
+        }
+    }
+
+    /// List active files tagged `favourite` (zero file moves, SQLite-backed) (`Subphase 8.1.1`).
+    pub fn list_favourites(
+        &self,
+        root_ids: &[String],
+        limit: usize,
+        offset: usize,
+    ) -> NexusResult<Vec<FileRef>> {
+        let clamped_limit = limit.clamp(1, MAX_PAGE_LIMIT);
+        let filter = BrowseFilter {
+            root_id: if root_ids.len() == 1 {
+                Some(RootId(root_ids[0].clone()))
+            } else {
+                None
+            },
+            tag: Some(FAVOURITE_TAG.to_owned()),
+            sort: Some(BrowseSort::ModifiedDesc),
+            limit: if root_ids.len() > 1 {
+                MAX_PAGE_LIMIT
+            } else {
+                clamped_limit
+            },
+            offset: if root_ids.len() > 1 { 0 } else { offset },
+            ..BrowseFilter::default()
+        };
+        let rows = self.store.browse_files(&filter)?;
+        if root_ids.len() > 1 {
+            let allow: std::collections::HashSet<&str> =
+                root_ids.iter().map(String::as_str).collect();
+            Ok(rows
+                .into_iter()
+                .filter(|f| allow.contains(f.root_id.0.as_str()))
+                .skip(offset)
+                .take(clamped_limit)
+                .collect())
+        } else {
+            Ok(rows)
+        }
     }
 
     /// Create a manual or deterministic rule-based smart collection.

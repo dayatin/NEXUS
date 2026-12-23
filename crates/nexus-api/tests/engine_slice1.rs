@@ -214,3 +214,55 @@ fn engine_cold_storage_retains_metadata_and_search_when_drive_offline() {
 
     let _ = fs::remove_dir_all(&base);
 }
+
+#[test]
+fn engine_folder_summaries_and_safe_create_folder() {
+    let base = temp_dir("folder-summaries");
+    let root = base.join("gallery");
+    fs::create_dir_all(root.join("Camera")).expect("camera");
+    fs::create_dir_all(root.join("Screenshots")).expect("shots");
+    fs::write(root.join("Camera/img1.jpg"), vec![1u8; 500]).expect("img1");
+    fs::write(root.join("Camera/img2.jpg"), vec![2u8; 700]).expect("img2");
+    fs::write(root.join("Screenshots/s1.png"), vec![3u8; 2500]).expect("s1");
+    fs::write(root.join("notes.txt"), "hello").expect("notes");
+
+    let mut engine = EngineSession::open_in_memory().expect("open");
+    engine.add_root("r-gal", "Gallery", &root).expect("root");
+    engine.index_root("r-gal", true, None).expect("idx");
+
+    let all_by_name = engine
+        .list_folder_summaries(&[], false, "name")
+        .expect("by name");
+    assert_eq!(all_by_name.len(), 3);
+    assert_eq!(all_by_name[0].name, "Camera");
+    assert_eq!(all_by_name[0].item_count, 2);
+    assert_eq!(all_by_name[0].total_bytes, 1200);
+    assert!(all_by_name[0].cover_file_id.is_some());
+    assert_eq!(all_by_name[0].preview_file_ids.len(), 2);
+
+    let media_by_size = engine
+        .list_folder_summaries(&[], true, "largest")
+        .expect("media largest");
+    assert_eq!(media_by_size.len(), 2);
+    assert_eq!(media_by_size[0].name, "Screenshots");
+    assert_eq!(media_by_size[1].name, "Camera");
+
+    let by_count = engine
+        .list_folder_summaries(&[], true, "count")
+        .expect("by count");
+    assert_eq!(by_count[0].name, "Camera");
+
+    // Safe folder creation succeeds inside root and logs audit entry.
+    let created = engine
+        .create_folder("r-gal", "Vacation 2027")
+        .expect("create folder");
+    assert_eq!(created.kind, "create_folder");
+    assert!(root.join("Vacation 2027").is_dir());
+
+    // Duplicate folder creation returns Conflict.
+    assert!(engine.create_folder("r-gal", "Vacation 2027").is_err());
+    // Traversal attempt is rejected.
+    assert!(engine.create_folder("r-gal", "../escape").is_err());
+
+    let _ = fs::remove_dir_all(&base);
+}

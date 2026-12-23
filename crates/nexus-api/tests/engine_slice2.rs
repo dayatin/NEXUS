@@ -570,3 +570,61 @@ fn engine_slice2_scoped_search_fused_merges_visual_and_audio_shards_with_badges(
 
     let _ = fs::remove_dir_all(&base);
 }
+
+#[test]
+fn engine_zero_move_favourites_toggle_and_root_filter() {
+    let base = temp_dir("favourites-811");
+    let root_a = base.join("pics");
+    let root_b = base.join("docs");
+    fs::create_dir_all(&root_a).unwrap();
+    fs::create_dir_all(&root_b).unwrap();
+    let img_path = root_a.join("sunset.jpg");
+    let doc_path = root_b.join("notes.md");
+    fs::write(&img_path, b"img-bytes").unwrap();
+    fs::write(&doc_path, b"# Notes").unwrap();
+
+    let mut engine = EngineSession::open_in_memory().unwrap();
+    engine.open_search_in_ram().unwrap();
+    engine.add_root("r-pics", "Pictures", &root_a).unwrap();
+    engine.add_root("r-docs", "Docs", &root_b).unwrap();
+    engine.index_root("r-pics", true, None).unwrap();
+    engine.index_root("r-docs", true, None).unwrap();
+    engine.sync_search_outbox(50).unwrap();
+
+    let img_id = engine.exact_path_lookup("sunset.jpg").unwrap().unwrap();
+    let doc_id = engine.exact_path_lookup("notes.md").unwrap().unwrap();
+
+    // Missing file returns NotFound honestly.
+    let err = engine.set_favourite(999_999, true).unwrap_err();
+    assert_eq!(err.code, NexusErrorCode::NotFound);
+
+    // Zero-move toggle adds/lists/filters/removes without touching disk originals.
+    assert!(engine.set_favourite(img_id, true).unwrap());
+    assert!(engine.set_favourite(doc_id, true).unwrap());
+    assert!(img_path.exists() && doc_path.exists());
+
+    let all_favs = engine.list_favourites(&[], 50, 0).unwrap();
+    assert_eq!(all_favs.len(), 2);
+    assert!(
+        all_favs
+            .iter()
+            .all(|f| f.tags.iter().any(|t| t == "favourite"))
+    );
+
+    let pics_only = engine
+        .list_favourites(&["r-pics".to_owned()], 50, 0)
+        .unwrap();
+    assert_eq!(pics_only.len(), 1);
+    assert_eq!(pics_only[0].id.0, img_id);
+
+    assert!(!engine.set_favourite(img_id, false).unwrap());
+    let remaining = engine.list_favourites(&[], 50, 0).unwrap();
+    assert_eq!(remaining.len(), 1);
+    assert_eq!(remaining[0].id.0, doc_id);
+
+    let audit = engine.list_audit_log(20).unwrap();
+    assert!(audit.iter().any(|a| a.action == "favourite_add"));
+    assert!(audit.iter().any(|a| a.action == "favourite_remove"));
+
+    let _ = fs::remove_dir_all(&base);
+}

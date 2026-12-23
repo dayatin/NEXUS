@@ -43,6 +43,28 @@ impl Default for PageRequest {
     }
 }
 
+/// Serializable visual folder summary for Gallery Folders Grid (`Subphase 7.2.1`).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct FolderSummaryDto {
+    /// Owning storage root ID.
+    pub root_id: String,
+    /// Normalized root-relative folder path (`""` for files directly inside the root).
+    pub rel_path: String,
+    /// Friendly leaf folder name (or root label when `rel_path` is empty).
+    pub name: String,
+    /// Number of active files directly inside this folder.
+    pub item_count: usize,
+    /// Total byte size across active files directly inside this folder.
+    pub total_bytes: u64,
+    /// Newest media file ID (or newest file ID) used as primary cover thumbnail.
+    pub cover_file_id: Option<u64>,
+    /// Up to 4 newest file IDs for optional 2×2 collage covers.
+    #[serde(default)]
+    pub preview_file_ids: Vec<u64>,
+    /// Latest file modification timestamp (Unix ms).
+    pub latest_mtime_ms: i64,
+}
+
 /// Serializable detected local volume descriptor (`S3-P3.1-01`).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct VolumeDto {
@@ -693,6 +715,197 @@ impl EngineSession {
         let root_path = self.canonical_root_path(root_id)?;
         let rec = safe_copy(&root_path, from_rel, to_rel)?;
         self.record_file_op("copy", &rec.from_rel, &rec.to_rel, rec.size_bytes)
+    }
+
+    /// Summarize indexed folders with cover thumbnails, item counts, sizes, and sort order (`Subphase 7.2.1`).
+    pub fn list_folder_summaries(
+        &self,
+        root_ids: &[String],
+        media_only: bool,
+        sort: &str,
+    ) -> NexusResult<Vec<FolderSummaryDto>> {
+        const MAX_SCAN: usize = 10_000;
+        const MEDIA_EXTS: &[&str] = &[
+            "png", "jpg", "jpeg", "webp", "gif", "bmp", "heic", "tiff", "mp4", "mkv", "mov",
+            "webm", "avi", "m4v",
+        ];
+        const IMAGE_EXTS: &[&str] = &["png", "jpg", "jpeg", "webp", "gif", "bmp", "heic", "tiff"];
+
+        let roots = self.store.list_roots()?;
+        let root_labels: HashMap<String, String> =
+            roots.into_iter().map(|r| (r.id.0, r.label)).collect();
+        let allow_set: std::collections::HashSet<&str> =
+            root_ids.iter().map(String::as_str).collect();
+
+        struct Acc {
+            root_id: String,
+            rel_path: String,
+            name: String,
+            item_count: usize,
+            total_bytes: u64,
+            latest_mtime_ms: i64,
+            best_media: Option<(i64, u64)>,
+            best_any: Option<(i64, u64)>,
+            recent_ids: Vec<(bool, i64, u64)>,
+        }
+
+        let mut map: HashMap<(String, String), Acc> = HashMap::new();
+        let mut offset = 0usize;
+        let mut scanned = 0usize;
+        while scanned < MAX_SCAN {
+            let page = self.store.browse_files(&BrowseFilter {
+                limit: MAX_PAGE_LIMIT,
+                offset,
+                ..BrowseFilter::default()
+            })?;
+            if page.is_empty() {
+                break;
+            }
+            let page_len = page.len();
+            for file in page {
+                scanned += 1;
+                if !allow_set.is_empty() && !allow_set.contains(file.root_id.0.as_str()) {
+                    continue;
+                }
+                let ext = file.ext.to_ascii_lowercase();
+                let is_media = MEDIA_EXTS.contains(&ext.as_str());
+                if media_only && !is_media {
+                    continue;
+                }
+                let is_img = IMAGE_EXTS.contains(&ext.as_str());
+                let normalized = file.rel_path.replace('\\', "/");
+                let folder_rel = match normalized.rsplit_once('/') {
+                    Some((parent, _)) => parent.to_owned(),
+                    None => String::new(),
+                };
+                let key = (file.root_id.0.clone(), folder_rel.clone());
+                let entry = map.entry(key).or_insert_with(|| {
+                    let name = if folder_rel.is_empty() {
+                        root_labels
+                            .get(&file.root_id.0)
+                            .cloned()
+                            .unwrap_or_else(|| file.root_id.0.clone())
+                    } else {
+                        folder_rel
+                            .rsplit_once('/')
+                            .map(|(_, leaf)| leaf.to_owned())
+                            .unwrap_or_else(|| folder_rel.clone())
+                    };
+                    Acc {
+                        root_id: file.root_id.0.clone(),
+                        rel_path: folder_rel,
+                        name,
+                        item_count: 0,
+                        total_bytes: 0,
+                        latest_mtime_ms: 0,
+                        best_media: None,
+                        best_any: None,
+                        recent_ids: Vec::new(),
+                    }
+                });
+
+                entry.item_count += 1;
+                entry.total_bytes = entry.total_bytes.saturating_add(file.size_bytes);
+                if file.mtime_ms > entry.latest_mtime_ms {
+                    entry.latest_mtime_ms = file.mtime_ms;
+                }
+                if entry.best_any.is_none_or(|(mt, _)| file.mtime_ms >= mt) {
+                    entry.best_any = Some((file.mtime_ms, file.id.0));
+                }
+                if is_media && entry.best_media.is_none_or(|(mt, _)| file.mtime_ms >= mt) {
+                    entry.best_media = Some((file.mtime_ms, file.id.0));
+                }
+                entry
+                    .recent_ids
+                    .push((is_img || is_media, file.mtime_ms, file.id.0));
+            }
+            if page_len < MAX_PAGE_LIMIT {
+                break;
+            }
+            offset += page_len;
+        }
+
+        let mut out: Vec<FolderSummaryDto> = map
+            .into_values()
+            .map(|mut a| {
+                a.recent_ids.sort_by(|x, y| {
+                    y.0.cmp(&x.0)
+                        .then_with(|| y.1.cmp(&x.1))
+                        .then_with(|| y.2.cmp(&x.2))
+                });
+                let preview_file_ids: Vec<u64> = a
+                    .recent_ids
+                    .into_iter()
+                    .take(4)
+                    .map(|(_, _, id)| id)
+                    .collect();
+                let cover_file_id = a.best_media.or(a.best_any).map(|(_, id)| id);
+                FolderSummaryDto {
+                    root_id: a.root_id,
+                    rel_path: a.rel_path,
+                    name: a.name,
+                    item_count: a.item_count,
+                    total_bytes: a.total_bytes,
+                    cover_file_id,
+                    preview_file_ids,
+                    latest_mtime_ms: a.latest_mtime_ms,
+                }
+            })
+            .collect();
+
+        match sort.trim().to_ascii_lowercase().as_str() {
+            "largest" | "size" => out.sort_by(|a, b| {
+                b.total_bytes
+                    .cmp(&a.total_bytes)
+                    .then_with(|| a.name.to_lowercase().cmp(&b.name.to_lowercase()))
+            }),
+            "name" | "alpha" => out.sort_by(|a, b| {
+                a.name
+                    .to_lowercase()
+                    .cmp(&b.name.to_lowercase())
+                    .then_with(|| a.rel_path.cmp(&b.rel_path))
+            }),
+            "count" | "items" => out.sort_by(|a, b| {
+                b.item_count
+                    .cmp(&a.item_count)
+                    .then_with(|| a.name.to_lowercase().cmp(&b.name.to_lowercase()))
+            }),
+            _ => out.sort_by(|a, b| {
+                b.latest_mtime_ms
+                    .cmp(&a.latest_mtime_ms)
+                    .then_with(|| a.name.to_lowercase().cmp(&b.name.to_lowercase()))
+            }),
+        }
+        Ok(out)
+    }
+
+    /// Safely create a new folder inside `root_id` (root-contained, no overwrite, audited) (`Subphase 7.2.1`).
+    pub fn create_folder(&mut self, root_id: &str, rel_path: &str) -> NexusResult<FileOpDto> {
+        let trimmed = rel_path.trim().replace('\\', "/");
+        if trimmed.is_empty() || trimmed == "." {
+            return Err(NexusError::new(
+                NexusErrorCode::InvalidArgument,
+                "folder name must not be empty",
+                false,
+            ));
+        }
+        let root_path = self.canonical_root_path(root_id)?;
+        let target = resolve_within_root(&root_path, &trimmed)?;
+        if target.exists() {
+            return Err(NexusError::new(
+                NexusErrorCode::Conflict,
+                format!("folder or file already exists: '{trimmed}'"),
+                false,
+            ));
+        }
+        std::fs::create_dir(&target).map_err(|e| {
+            NexusError::new(
+                NexusErrorCode::Internal,
+                format!("cannot create folder '{trimmed}': {e}"),
+                false,
+            )
+        })?;
+        self.record_file_op("create_folder", &trimmed, &trimmed, 0)
     }
 
     /// Safely move a file inside `root_id` (no overwrite) and record an audit entry.

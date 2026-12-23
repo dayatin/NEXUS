@@ -20,7 +20,11 @@
 | 4 | Storage Studio — Duplicate Finder, Size Explorer & Cold-Drive Ghost Index | 3 | 6 | 6 / 6 | `[x] VALIDATED` |
 | 5 | Local AI Core (`GA-10`), Cited RAG & Interactive Spatial Knowledge Graph | 2 | 5 | 5 / 5 | `[x] VALIDATED` |
 | 6 | Futuristic Autonomous Intelligence — Smart Lenses, Multimodal Search, Expiry Radar & Local MCP | 3 | 10 | 10 / 10 | `[x] VALIDATED` |
-| **Total** | | **14** | **35** | **35 / 35** | **`[x] VALIDATED`** |
+| 7 | Gallery-Class Visual Media & Folder Hub (Reference Screenshots) | 3 | 5 | 5 / 5 | `[x] VALIDATED` |
+| 8 | Contextual Multi-Select, Favourites & Safe Bin Recovery (Reference Screenshots) | 2 | 4 | 4 / 4 | `[x] VALIDATED` |
+| 9 | Cross-Platform Pro Image & Media Viewer (Windows 11 Photos Parity) | 2 | 5 | 0 / 5 | `[ ] NOT STARTED` |
+| 10 | Non-Destructive Edit, Scan Text (OCR) & Cross-Platform Print / Share | 2 | 3 | 0 / 3 | `[ ] NOT STARTED` |
+| **Total** | | **23** | **52** | **44 / 52** | **`[~] IN PROGRESS`** |
 
 ---
 
@@ -110,6 +114,57 @@
 #### Phase 6.3: Review-First Magic Rules & Opt-In Local MCP Server
 - `[x] VALIDATED` **6.3.1** — Plain-English Magic Rules with Visual Dry-Run (`WorkflowsView` rule builder, mandatory dry-run gate, reversible `attachTag` + 1-click `detachTag` undo, `magic_rules_test.dart`)
 - `[x] VALIDATED` **6.3.2** — Consent-Gated Local MCP Server (`crates/nexus-api/src/mcp_server.rs`, loopback `127.0.0.1` JSON-RPC, default-OFF, explicit root allowlist, Settings → Local AI & MCP card, `mcp_server_integration.rs`, `local_mcp_settings_test.dart`)
+
+---
+
+### STAGE 7: Gallery-Class Visual Media & Folder Hub (Reference Design)
+
+#### Phase 7.1: Edge-to-Edge Photos Timeline & Smart Category Carousel
+- `[x] VALIDATED` **7.1.1** — Horizontal Smart Category Carousel (`smart_category_carousel.dart`, zero-move `People`/`Nature`/`Screenshots`/`Documents`/`Receipts`/`Camera` rounded-square cover tiles, toggle filtering in `PhotosTimelineView`, `photos_timeline_test.dart`)
+- `[x] VALIDATED` **7.1.2** — Dense Edge-to-Edge Square Grid & Fast-Scroll Scrub Handle (`_DensePhotoTile` `2.5px` gap borderless grid, Dense/Cards toggle, sticky Month headers, draggable `▲▼` handle w/ floating month bubble)
+
+#### Phase 7.2: Visual Folders Grid, Quick Pills & Safe Folder Creation
+- `[x] VALIDATED` **7.2.1** — Rust Folder Summary & Safe Create-Folder API (`FolderSummaryDto`, `list_folder_summaries_json`, root-contained audited `create_folder_json`, `engine_slice1.rs` test)
+- `[x] VALIDATED` **7.2.2** — Visual Folders Grid UI (`FoldersView` rounded-square cover cards with 2×2 collage and `items · size` subtitles, `☆ Favourites` + `🗑 Bin` quick pills, `Recent ↑↓` sort toggle, `⋮` overflow menu: *New folder · Settings · Bin · Favourites*, `_NewFolderDialog`, `folders_view_test.dart`)
+
+#### Phase 7.3: Clean Dual-View Gallery Shell
+- `[x] VALIDATED` **7.3.1** — Minimal `Photos` / `Folders` Dual-View Switcher (`gallery_hub_view.dart`, bottom bar on compact `<600px`, segmented switcher on desktop inside `Library → Images`, clean top header w/ icon + title + single `⋮` menu, folder filter chip, extension-filter escape hatch, `gallery_hub_view_test.dart`)
+
+---
+
+### STAGE 8: Contextual Multi-Select, Favourites & Safe Bin Recovery (Reference Design)
+
+#### Phase 8.1: Favourites & Safe Recycle Bin Backend + Views
+- `[x] VALIDATED` **8.1.1** — Zero-Move Favourites API & `FavouritesView` (`FAVOURITE_TAG`, `set_favourite`, `list_favourites_json`, FRB `2.13.0` regenerated, `favourites_view.dart` wired to `☆ Favourites` pill & `⋮` overflow menu, `engine_slice2.rs` + `favourites_view_test.dart`)
+- `[x] VALIDATED` **8.1.2** — Safe Recycle Bin Manifest, Restore & Empty API + `BinView` (`BinItemDto`, `EmptyBinResultDto`, `list_bin_items_json`, `restore_bin_item_json`, `empty_bin_json` over `%LOCALAPPDATA%\NEXUS\trash` w/ `.meta.json` sidecars, root containment, SQLite/Tantivy restore, `audit_log`, confirmation-gated `bin_view.dart`, `engine_slice3.rs` + `bin_view_test.dart`)
+
+#### Phase 8.2: Gallery Multi-Select Mode & Batch Actions
+- `[x] VALIDATED` **8.2.1** — Multi-Select Controller & Checkbox Thumbnail Tile (`multi_select_controller.dart`, `GallerySelectionController`, `SelectableCheckboxBadge`, long-press touch, hover/Ctrl/Shift desktop selection, blue filled checkmark, inset padded rounded selection animation in `photos_timeline_view.dart`, `multi_select_test.dart`)
+- `[x] VALIDATED` **8.2.2** — Contextual Selection App Bar & Batch Actions (`contextual_selection_bar.dart`, replaces Gallery header with `✕`, live count, Share/Copy paths, confirmation-gated Move to Bin, `⋮` overflow: *Add to Favourites · Move to Folder · Copy · Tag/Album · Open Reader · Compare Duplicates*, wired into `gallery_hub_view.dart` / `photos_timeline_view.dart` / `nexus_view_body.dart`, `multi_select_test.dart`)
+
+---
+
+### STAGE 9: Cross-Platform Pro Image & Media Viewer (Windows / Android / Linux / iOS / macOS)
+
+#### Phase 9.1: Fullscreen Stage, Zoom Controls, Rotate & Slideshow
+- `[ ] NOT STARTED` **9.1.1** — `MediaViewerOverlay` Shell, Top Toolbar & Keyboard Shortcuts (`Edit`, `Rotate`, `Delete` → RecycleBin, `Print`, `Share`, `Open with`, `...` More menu, centered filename, prev/next chevrons, `←`/`→`/`Esc`/`Space`/`F`/`I`/`+`/`-`/`0`, responsive desktop/tablet/mobile layout)
+- `[ ] NOT STARTED` **9.1.2** — Smooth Zoom-to-Fit, Zoom % Dropdown, Zoom Slider & Fullscreen (`InteractiveViewer`, non-destructive 90° `Transform.rotate`, `[ ]` Fit toggle, `Fit/25%/50%/100%/200%/400%` dropdown, `−`/slider/`+` controls, true fullscreen mode hiding app chrome & filmstrip)
+- `[ ] NOT STARTED` **9.1.3** — Collapsible Horizontal Filmstrip & Auto-Advance Slideshow (bottom thumbnail strip w/ active `#38BDF8` border ring, auto-scroll, 1-click jump, Play/Pause slideshow timer w/ interval picker & progress indicator)
+
+#### Phase 9.2: Docked `Info` Inspector Drawer, Real Color Histogram & Inline Rename
+- `[ ] NOT STARTED` **9.2.1** — Real RGB Color Histogram & Metadata Engine (pure `dart:ui` RGBA sampling across Windows/Android/Linux/iOS/macOS → 256-bin R/G/B/Luminance `CustomPainter`; real `W × H`, size, date/time, friendly root & full path; zero fabricated DPI/bit-depth)
+- `[ ] NOT STARTED` **9.2.2** — Docked Right `Info` Drawer (Bottom Sheet on `<800px`) & Inline Actions (4 quick tiles: *Resize Image, Copy as path, Visual Search, Open Location*; inline filename rename via audited `renameFile`, clickable folder link)
+
+---
+
+### STAGE 10: Non-Destructive Edit, Scan Text (OCR) & Cross-Platform Print / Share
+
+#### Phase 10.1: Non-Destructive Image Edit Studio & Live `Scan Text` OCR
+- `[ ] NOT STARTED` **10.1.1** — Non-Destructive Edit & Resize Export Copy Studio (rotate 90°, flip H/V, brightness/contrast/saturation sliders, resize dimensions, save strictly as a new copy preserving original file intact via cross-platform `dart:ui` canvas export)
+- `[ ] NOT STARTED` **10.1.2** — Live `Scan Text` (OCR) Drawer & Honest Offline Fallback (wired to `indexFileMultimodal` / local `tesseract`, copyable extracted text panel + search jump, honest platform fallback when OCR engine is unavailable)
+
+#### Phase 10.2: Cross-Platform Print, Share & `More Info` Integration
+- `[ ] NOT STARTED` **10.2.1** — Cross-Platform Print, Share & `Open Location` Adapters + Gallery Wiring (`platform_media_actions.dart` `_io`/`_web` covering Windows, macOS, Linux, Android, iOS cleanly; wire `MediaViewerOverlay` into `PhotosTimelineView`, `GalleryHubView`, `FavouritesView`, and `NexusPreviewSheet`; widget tests at `1280×800` & `400×800`)
 
 ---
 

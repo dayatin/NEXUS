@@ -113,5 +113,30 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('sunset_wide.jpg'), findsOneWidget);
     expect(find.text('portrait_selfie.jpg'), findsNothing);
+
+    // Smart Category Carousel renders People & Nature and toggles filtering on tap.
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Any Res'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('smart-category-carousel')), findsOneWidget);
+    expect(find.text('People'), findsOneWidget);
+    expect(find.text('Nature'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('smart-cat-nature')));
+    await tester.pumpAndSettle();
+    expect(find.text('sunset_wide.jpg'), findsOneWidget);
+    expect(find.text('portrait_selfie.jpg'), findsNothing);
+
+    // Tap again to clear smart category filter.
+    await tester.tap(find.byKey(const ValueKey('smart-cat-nature')));
+    await tester.pumpAndSettle();
+    expect(find.text('portrait_selfie.jpg'), findsOneWidget);
+
+    // Dense mode default + fast-scroll scrub handle + toggle to Cards mode.
+    expect(find.byKey(const ValueKey('timeline-scrub-handle')), findsOneWidget);
+    expect(find.text('Dense'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('timeline-density-toggle')));
+    await tester.pumpAndSettle();
+    expect(find.text('Cards'), findsOneWidget);
+    expect(find.text('sunset_wide.jpg'), findsOneWidget);
   });
 }
