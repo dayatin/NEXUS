@@ -69,3 +69,20 @@ Items **still honestly open** before GA production release:
 - `BUG-003` / `ENV-05` (native PDF, DEFLATE Office, OCR, STT, LLM/embedding, video transcode runtimes)
 - `DEBT-017` (SQLite at-rest encryption), `DEBT-020` (WAN TLS/QUIC relay server, WASM plugin sandbox, background daemon)
 - `ENV-02`/`ENV-03`/`ENV-04`, `SEC-003`, code signing/notarization/Play keystore, `release.yml` double-archiving (`S11_DISTRIBUTION_AUDIT.md`), nightly `cargo-fuzz`, full ARB localization, OS drag-and-drop plugin, and manual screen-reader testing.
+
+---
+
+## 7. Stages 11–16 Transformation Status Delta (2026-12-23 — Historical Snapshots Above Preserved)
+
+Resolved in Stages 11–16 (`69 / 69` tracked subphases validated in `docs/TRANSFORMATION_STATUS.md`):
+- `DEBT-007` refreshed and kept green through **98** FRB `2.13.0` `pub fn` exports; Windows MSVC release `nexus_frb_glue.dll` rebuilt (`11,633,152` B, SHA-256 `5CA841DBF0776048DF6CE79783A08DE79A723CB62E8459F87F60F3C529E1FFC7`).
+- Android declutter (mobile-gated `Ollama`/`MCP`/`Tesseract`), zero-dep pure-Rust EXIF parser + SQLite v3 `media_metadata` (`5.00 ms` / 2,000 rows), offline ML Kit OCR/image labeling (`default-OFF`), zero-GPL Android 4-keyframe video storyboards, approval-gated **Free Up Space** cleanup, zero-move Argon2id PIN/biometric folder locking (SQLite v4, `21` tables), and `refresh_root_availability_json` reconnect UX.
+- Static/mock/unsafe audit clean (`0` `TODO`/`FIXME`/`todo!()`/`unimplemented!()`/core `unsafe {}`/mock data), `cargo deny check` green, `182/182` Rust + `147/147` Flutter tests passed.
+
+Still honestly open / requiring external hardware or CI runners:
+- **Android APK compilation & real-device testing** for ML Kit OCR/image labeling (`13.1.1`), `MediaMetadataRetriever` 4-frame storyboards (`14.1.1`), and `BiometricPrompt` (`15.2.1`) — must be verified via GitHub Actions `Platform Build Matrix` and physical Android hardware.
+- **Desktop video multi-frame grabbers** (`14.1.1`) return `available: false` honestly until license-clean OS adapters are added.
+- **Real WhatsApp / USB OTG plug-unplug validation** (`13.2.1`, `16.1.1`) requires real user devices/drives.
+- **Blur analysis** (`15.1.1`) operates on decoded pixel buffers only; compressed image blur scoring is not fabricated when no pixel decoder is invoked.
+- **GitHub Actions CLI status**: `gh.exe` is installed at `C:\Program Files\GitHub CLI\gh.exe` but not authenticated locally.
+- **Production GA items**: SQLite at-rest encryption (`DEBT-017`), WAN TLS/QUIC sync relay server, WASM plugin sandbox, code signing/notarization/Play keystore, nightly `cargo-fuzz`, and full ARB localization.

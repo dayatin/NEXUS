@@ -132,6 +132,15 @@ Master recovery & production roadmap (**Stages 0–11**) plus preserved historic
 | P11.1 | `S11-P11.1-01` | Cross-OS packaging, code signing/notarization, Web/PWA deployment, checksums, manifests & SBOM | Stage 10 | DevOps + Platform | `VALIDATED` *(Phase `P11.1` closed with user approval; `S11_DISTRIBUTION_AUDIT.md` — unsigned CI, no tagging)* |
 | P11.2 | `S11-P11.2-01` | Docs, onboarding, changelog, release notes, signing/secrets, independent security/QA, readiness report & explicit release approval | `S11-P11.1-01` | Principal Architect + Security + QA | `VALIDATED` *(Phase `P11.2` & **Stage 11 closed** with user approval; `S11_RELEASE_READINESS.md` — NO-GO for GA, NO tag/publish)* |
 
+### TRANSFORMATION STAGES 11–16 — Android Declutter, EXIF `<50 ms`, On-Device AI, Storyboards, Smart Cleanup, Folder Lock & Final Audit
+Tracked in detail in [docs/TRANSFORMATION_STATUS.md](docs/TRANSFORMATION_STATUS.md) (`69 / 69` subphases validated, pushed to `origin/main`):
+- **Stage 11 (`3/3` `VALIDATED`)**: Android declutter (`Ollama`/`MCP`/`Tesseract` gated off mobile, `Advanced` group), removed placeholder Smart Categories, SQLite migration v2 `hidden_folders` + `.nomedia` respect (`22c96bf`, `9a45aa2`, `c11c999`).
+- **Stage 12 (`3/3` `VALIDATED`)**: Zero-dep pure-Rust EXIF parser (`nexus-media/src/exif.rs`), SQLite migration v3 `media_metadata` + single-query `LEFT JOIN` timeline (**`5.00 ms` / 2,000 rows** `--release`), pull-to-refresh & real EXIF/GPS/camera filters (`72a0d65`, `966bc9a`, `2ee55b0`).
+- **Stage 13 (`3/3` `VALIDATED`)**: Bundled offline Android ML Kit OCR & Image Labeling (`default-OFF`, zero cloud upload), SQLite+Tantivy annotation persistence (`On-Device Label` / `OCR Text`), **Invoices** / **WhatsApp** / **Offline Drives** Spotlight presets (`d4c73fd`, `0d5276c`, `5d5bdaa`).
+- **Stage 14 (`2/2` `VALIDATED`)**: Zero-GPL Android `MediaMetadataRetriever` 4-keyframe storyboard extractor, `VideoStoryboardStrip` tap-to-seek chapter scrubbing, and duration pills (`ffb8802`, `46f32fd`).
+- **Stage 15 (`3/3` `VALIDATED`)**: Pure-Rust blur/screenshot heuristics + `>500 MiB` video finder, **Free Up Space** card w/ approval-gated `RecycleBin` cleanup + `Bin` tab + lossless restore audit, and zero-move Argon2id PIN/biometric folder locking (migration v4, `21` tables, `locked_folders`) (`19f6cc7`, `0dc7405`, `6fe8cb4`).
+- **Stage 16 (`3/3` `VALIDATED`)**: `refresh_root_availability_json` (`98` FRB exports) + `DrivesView` **Refresh Drives** reconnect feedback, full static/mock/unsafe audit + full Rust (`182/182`, `clippy -D warnings`, `cargo deny check`) & Flutter (`147/147`, `analyze 0`) verification, Windows MSVC release `nexus_frb_glue.dll` rebuilt & staged (`6f7e70f`, `7b2b410`, `16.2.1`).
+
 ---
 
 ## Historical Baseline — Stages 0–9 Foundation (pre-recovery, preserved verbatim)
