@@ -117,7 +117,13 @@ class _NexusViewBodyState extends State<NexusViewBody> {
 
   @override
   Widget build(BuildContext context) {
-    final spaceTabs = destination.space.tabs;
+    final isMobile = PlatformCapabilityProfile.current().isMobile;
+    final rawTabs = destination.space.tabs;
+    final spaceTabs = (isMobile && destination.space == NexusSpace.library)
+        ? rawTabs
+            .where((t) => t.id != 'images' && t.id != 'videos')
+            .toList(growable: false)
+        : rawTabs;
     final activeTab = widget.activeTab;
     final content = (activeTab != null && activeTab.isPending)
         ? _buildPendingTab(context, activeTab)

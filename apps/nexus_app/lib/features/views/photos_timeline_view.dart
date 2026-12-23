@@ -8,7 +8,6 @@ import '../onboarding/onboarding_wizard_sheet.dart';
 import '../../shared/widgets/nexus_empty_state.dart';
 import '../../shared/widgets/nexus_preview_sheet.dart';
 import '../../shared/widgets/scaled_thumb_image.dart';
-import '../../shared/widgets/smart_category_carousel.dart';
 import '../../shared/widgets/thumbnail_cache.dart';
 import '../../shared/widgets/visual_file_card.dart';
 
@@ -100,7 +99,6 @@ class _PhotosTimelineViewState extends State<PhotosTimelineView> {
   Object? _error;
   _OrientationFilter _orientation = _OrientationFilter.all;
   _ResolutionFilter _resolution = _ResolutionFilter.any;
-  PhotoSmartCategory? _selectedCategory;
   bool _denseMode = true;
   bool _filtersExpanded = false;
   double _scrollFraction = 0.0;
@@ -261,10 +259,6 @@ class _PhotosTimelineViewState extends State<PhotosTimelineView> {
   }
 
   bool _matchesFilters(MediaTimelineItemDto item) {
-    if (_selectedCategory != null &&
-        !classifyPhotoSmartCategories(item).contains(_selectedCategory!)) {
-      return false;
-    }
     final orientOk = switch (_orientation) {
       _OrientationFilter.all => true,
       _OrientationFilter.landscape => item.isLandscape,
@@ -294,7 +288,6 @@ class _PhotosTimelineViewState extends State<PhotosTimelineView> {
       );
     }
 
-    final categoryBuckets = _buildCategoryBuckets();
     final filteredBuckets = <MediaTimelineBucketDto>[
       for (final b in _buckets)
         if (b.items.any(_matchesFilters))
@@ -305,8 +298,7 @@ class _PhotosTimelineViewState extends State<PhotosTimelineView> {
     ];
 
     final hasAnyPhotos = _buckets.any((b) => b.items.isNotEmpty);
-    final hasActiveFilter = _selectedCategory != null ||
-        _orientation != _OrientationFilter.all ||
+    final hasActiveFilter = _orientation != _OrientationFilter.all ||
         _resolution != _ResolutionFilter.any;
 
     return LayoutBuilder(
@@ -316,13 +308,6 @@ class _PhotosTimelineViewState extends State<PhotosTimelineView> {
         return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (widget.folderRelPath == null && categoryBuckets.isNotEmpty)
-          SmartCategoryCarousel(
-            buckets: categoryBuckets,
-            selected: _selectedCategory,
-            repository: widget.repository,
-            onSelect: (cat) => setState(() => _selectedCategory = cat),
-          ),
         if (showFilterControls)
           Padding(
             padding: const EdgeInsets.symmetric(
@@ -473,7 +458,6 @@ class _PhotosTimelineViewState extends State<PhotosTimelineView> {
                       onAction: () async {
                         if (_roots.isNotEmpty && hasActiveFilter) {
                           setState(() {
-                            _selectedCategory = null;
                             _orientation = _OrientationFilter.all;
                             _resolution = _ResolutionFilter.any;
                           });
@@ -743,26 +727,6 @@ class _PhotosTimelineViewState extends State<PhotosTimelineView> {
     );
       },
     );
-  }
-
-  List<SmartCategoryBucket> _buildCategoryBuckets() {
-    final grouped = <PhotoSmartCategory, List<MediaTimelineItemDto>>{};
-    for (final b in _buckets) {
-      for (final item in b.items) {
-        for (final cat in classifyPhotoSmartCategories(item)) {
-          grouped.putIfAbsent(cat, () => []).add(item);
-        }
-      }
-    }
-    return [
-      for (final cat in PhotoSmartCategory.values)
-        if (grouped[cat] != null && grouped[cat]!.isNotEmpty)
-          SmartCategoryBucket(
-            category: cat,
-            coverItem: grouped[cat]!.first,
-            count: grouped[cat]!.length,
-          ),
-    ];
   }
 }
 

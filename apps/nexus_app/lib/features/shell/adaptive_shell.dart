@@ -109,6 +109,7 @@ class _AdaptiveShellState extends State<AdaptiveShell> {
   List<Widget> _buildSpaceTiles({
     required ValueChanged<NexusSpace> onTap,
     List<NexusSpace> spaces = NexusSpace.values,
+    bool isMobile = false,
   }) {
     final scheme = Theme.of(context).colorScheme;
     final surfaces = NexusSurfaceColors.of(context);
@@ -136,7 +137,7 @@ class _AdaptiveShellState extends State<AdaptiveShell> {
                   : scheme.onSurfaceVariant,
             ),
             title: Text(
-              space.label,
+              isMobile && space == NexusSpace.library ? 'Files' : space.label,
               style: TextStyle(
                 fontWeight:
                     space == _activeSpace ? FontWeight.w600 : FontWeight.w500,
@@ -257,9 +258,12 @@ class _AdaptiveShellState extends State<AdaptiveShell> {
                     ? null
                     : AppBar(
                         title: Text(
-                          isCompact && _activeSpace == NexusSpace.storageStudio
-                              ? 'Storage'
-                              : appBarTitle,
+                          profile.isMobile && _activeSpace == NexusSpace.library
+                              ? 'Files'
+                              : isCompact &&
+                                      _activeSpace == NexusSpace.storageStudio
+                                  ? 'Storage'
+                                  : appBarTitle,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -356,6 +360,7 @@ class _AdaptiveShellState extends State<AdaptiveShell> {
                             padding: const EdgeInsets.only(bottom: 12),
                             children: [
                               ..._buildSpaceTiles(
+                                isMobile: profile.isMobile,
                                 spaces: collapseAdvanced
                                     ? const [
                                         NexusSpace.home,
@@ -597,7 +602,9 @@ class _AdaptiveShellState extends State<AdaptiveShell> {
                               selectedIcon: Icon(s.selectedIcon),
                               label: s == NexusSpace.storageStudio
                                   ? 'Storage'
-                                  : s.label,
+                                  : (profile.isMobile && s == NexusSpace.library
+                                      ? 'Files'
+                                      : s.label),
                             ),
                           const NavigationDestination(
                             icon: Icon(Icons.apps_outlined),

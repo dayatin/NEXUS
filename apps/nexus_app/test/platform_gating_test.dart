@@ -145,4 +145,38 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('local-ai-status-btn')), findsOneWidget);
   });
+
+  testWidgets('Android consolidates Library into Files without duplicate Images/Videos tabs',
+      variant: TargetPlatformVariant.only(TargetPlatform.android),
+      (tester) async {
+    tester.view.physicalSize = const Size(412, 915);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      NexusApp(
+        repository: const UnlinkedEngineRepository(),
+        themeController: ThemeController(ThemeMode.dark),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('gallery-drawer-btn')));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(
+        of: find.byType(Drawer),
+        matching: find.widgetWithText(ListTile, 'Files'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('tab-library-all')), findsOneWidget);
+    expect(find.byKey(const ValueKey('tab-library-documents')), findsOneWidget);
+    expect(find.byKey(const ValueKey('tab-library-audio')), findsOneWidget);
+    expect(find.byKey(const ValueKey('tab-library-collections')), findsOneWidget);
+    expect(find.byKey(const ValueKey('tab-library-images')), findsNothing);
+    expect(find.byKey(const ValueKey('tab-library-videos')), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
 }
