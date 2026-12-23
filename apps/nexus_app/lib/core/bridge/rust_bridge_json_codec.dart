@@ -247,3 +247,11 @@ MediaAnnotationResultDto decodeMediaAnnotationResultJson(String raw) =>
 
 SmartCleanupSummaryDto decodeSmartCleanupSummaryJson(String raw) =>
     SmartCleanupSummaryDto.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+
+LockedFolderDto decodeLockedFolderJson(String raw) =>
+    LockedFolderDto.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+
+List<LockedFolderDto> decodeLockedFoldersJson(String raw) =>
+    (jsonDecode(raw) as List<dynamic>)
+        .map((e) => LockedFolderDto.fromJson(e as Map<String, dynamic>))
+        .toList(growable: false);

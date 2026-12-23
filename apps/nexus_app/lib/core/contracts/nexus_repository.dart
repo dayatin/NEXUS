@@ -165,6 +165,23 @@ abstract interface class NexusEngineRepository {
     required List<String> labels,
   });
   Future<SmartCleanupSummaryDto> getSmartCleanupSummary();
+  Future<LockedFolderDto> lockFolder(
+    String rootId,
+    String relPath,
+    String pin,
+  );
+  Future<bool> unlockFolderSession(
+    String rootId,
+    String relPath,
+    String pin,
+  );
+  Future<bool> relockFolder(String rootId, String relPath);
+  Future<bool> removeFolderLock(
+    String rootId,
+    String relPath,
+    String pin,
+  );
+  Future<List<LockedFolderDto>> listLockedFolders();
 }
 
 /// Honest pre-link repository used before `flutter_rust_bridge` 2.13.0 native linking (`S2-P2.1-02`).
@@ -418,6 +435,38 @@ class UnlinkedEngineRepository implements NexusEngineRepository {
 
   @override
   Future<SmartCleanupSummaryDto> getSmartCleanupSummary() async =>
+      throw _unlinkedError;
+
+  @override
+  Future<LockedFolderDto> lockFolder(
+    String rootId,
+    String relPath,
+    String pin,
+  ) async =>
+      throw _unlinkedError;
+
+  @override
+  Future<bool> unlockFolderSession(
+    String rootId,
+    String relPath,
+    String pin,
+  ) async =>
+      throw _unlinkedError;
+
+  @override
+  Future<bool> relockFolder(String rootId, String relPath) async =>
+      throw _unlinkedError;
+
+  @override
+  Future<bool> removeFolderLock(
+    String rootId,
+    String relPath,
+    String pin,
+  ) async =>
+      throw _unlinkedError;
+
+  @override
+  Future<List<LockedFolderDto>> listLockedFolders() async =>
       throw _unlinkedError;
 
   @override

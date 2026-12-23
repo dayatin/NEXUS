@@ -668,6 +668,36 @@ class _FakeLinkedRepository implements NexusEngineRepository {
   Future<List<HiddenFolderDto>> listHiddenFolders() async => const [];
 
   @override
+  Future<LockedFolderDto> lockFolder(
+    String rootId,
+    String relPath,
+    String pin,
+  ) async =>
+      LockedFolderDto(rootId: rootId, relPath: relPath);
+
+  @override
+  Future<bool> unlockFolderSession(
+    String rootId,
+    String relPath,
+    String pin,
+  ) async =>
+      true;
+
+  @override
+  Future<bool> relockFolder(String rootId, String relPath) async => true;
+
+  @override
+  Future<bool> removeFolderLock(
+    String rootId,
+    String relPath,
+    String pin,
+  ) async =>
+      true;
+
+  @override
+  Future<List<LockedFolderDto>> listLockedFolders() async => const [];
+
+  @override
   Future<MediaAnnotationResultDto> persistMediaAnnotations(
     int fileId, {
     required String ocrText,

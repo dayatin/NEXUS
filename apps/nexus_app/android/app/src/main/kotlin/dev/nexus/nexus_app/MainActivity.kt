@@ -8,6 +8,8 @@ import android.media.MediaMetadataRetriever
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import androidx.biometric.BiometricManager
+import androidx.biometric.BiometricPrompt
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import com.google.android.gms.tasks.Tasks
@@ -16,7 +18,7 @@ import com.google.mlkit.vision.label.ImageLabeling
 import com.google.mlkit.vision.label.defaults.ImageLabelerOptions
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
-import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
@@ -24,7 +26,7 @@ import java.io.FileOutputStream
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
-class MainActivity : FlutterActivity() {
+class MainActivity : FlutterFragmentActivity() {
     companion object {
         private const val CHANNEL = "dev.nexus.nexus_app/platform"
         private const val REQ_MEDIA_PERMS = 4091
@@ -53,6 +55,10 @@ class MainActivity : FlutterActivity() {
                 when (call.method) {
                     "getAppDataDir" -> {
                         result.success(applicationContext.filesDir.absolutePath)
+                    }
+                    "authenticateBiometric" -> {
+                        val reason = call.argument<String>("reason") ?: "Unlock private folder"
+                        promptBiometric(reason, result)
                     }
                     "getVideoThumbnail" -> {
                         val sourcePath = call.argument<String>("sourcePath")
@@ -387,5 +393,60 @@ class MainActivity : FlutterActivity() {
             } catch (_: Exception) {
             }
         }
+    }
+
+    private fun promptBiometric(reason: String, result: MethodChannel.Result) {
+        val manager = BiometricManager.from(this)
+        val authenticators =
+            BiometricManager.Authenticators.BIOMETRIC_STRONG or
+                BiometricManager.Authenticators.BIOMETRIC_WEAK
+        if (manager.canAuthenticate(authenticators) != BiometricManager.BIOMETRIC_SUCCESS) {
+            result.success(
+                mapOf(
+                    "available" to false,
+                    "authenticated" to false,
+                    "error" to "Biometrics not enrolled on this device; use PIN instead.",
+                ),
+            )
+            return
+        }
+        val executor = ContextCompat.getMainExecutor(this)
+        var replied = false
+        val prompt = BiometricPrompt(
+            this,
+            executor,
+            object : BiometricPrompt.AuthenticationCallback() {
+                override fun onAuthenticationSucceeded(authResult: BiometricPrompt.AuthenticationResult) {
+                    if (!replied) {
+                        replied = true
+                        result.success(mapOf("available" to true, "authenticated" to true))
+                    }
+                }
+
+                override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
+                    if (!replied) {
+                        replied = true
+                        result.success(
+                            mapOf(
+                                "available" to true,
+                                "authenticated" to false,
+                                "error" to errString.toString(),
+                            ),
+                        )
+                    }
+                }
+
+                override fun onAuthenticationFailed() {
+                    // BiometricPrompt stays open for retry; do not complete MethodChannel yet.
+                }
+            },
+        )
+        val info = BiometricPrompt.PromptInfo.Builder()
+            .setTitle("Unlock Private Folder")
+            .setSubtitle(reason)
+            .setNegativeButtonText("Use PIN")
+            .setAllowedAuthenticators(authenticators)
+            .build()
+        prompt.authenticate(info)
     }
 }

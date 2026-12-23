@@ -47,4 +47,6 @@ dependencies {
     // Official bundled on-device ML Kit models (zero cloud upload, Apache/Google Maven).
     implementation("com.google.mlkit:text-recognition:16.0.1")
     implementation("com.google.mlkit:image-labeling:17.0.9")
+    // AndroidX BiometricPrompt for zero-move folder unlock (Apache-2.0).
+    implementation("androidx.biometric:biometric:1.1.0")
 }

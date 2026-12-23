@@ -611,6 +611,52 @@ Future<bool> unhideFolderJson({
 Future<String> listHiddenFoldersJson() =>
     RustLib.instance.api.crateApiListHiddenFoldersJson();
 
+/// Lock a folder behind a salted Argon2id PIN without moving or altering originals (`Subphase 15.2.1`).
+Future<String> lockFolderJson({
+  required String rootId,
+  required String relPath,
+  required String pin,
+}) => RustLib.instance.api.crateApiLockFolderJson(
+  rootId: rootId,
+  relPath: relPath,
+  pin: pin,
+);
+
+/// Verify a PIN and unlock a locked folder for the current in-memory session (`Subphase 15.2.1`).
+Future<bool> unlockFolderSessionJson({
+  required String rootId,
+  required String relPath,
+  required String pin,
+}) => RustLib.instance.api.crateApiUnlockFolderSessionJson(
+  rootId: rootId,
+  relPath: relPath,
+  pin: pin,
+);
+
+/// Relock a session-unlocked folder immediately (`Subphase 15.2.1`).
+Future<bool> relockFolderJson({
+  required String rootId,
+  required String relPath,
+}) => RustLib.instance.api.crateApiRelockFolderJson(
+  rootId: rootId,
+  relPath: relPath,
+);
+
+/// Permanently remove a folder lock after verifying its PIN (`Subphase 15.2.1`).
+Future<bool> removeFolderLockJson({
+  required String rootId,
+  required String relPath,
+  required String pin,
+}) => RustLib.instance.api.crateApiRemoveFolderLockJson(
+  rootId: rootId,
+  relPath: relPath,
+  pin: pin,
+);
+
+/// List all PIN-locked folders and their current session unlock state as JSON (`Subphase 15.2.1`).
+Future<String> listLockedFoldersJson() =>
+    RustLib.instance.api.crateApiListLockedFoldersJson();
+
 /// Persist untrusted on-device OCR text and ML labels for a photo into SQLite + Tantivy (`Subphase 13.1.2`).
 Future<String> persistMediaAnnotationsJson({
   required BigInt fileId,

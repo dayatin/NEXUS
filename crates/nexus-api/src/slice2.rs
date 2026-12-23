@@ -481,6 +481,21 @@ impl EngineSession {
             },
         };
 
+        let locked = self.locked_folder_set();
+        if !locked.is_empty() {
+            let before = page.hits.len();
+            page.hits.retain(|h| {
+                let parent_rel = nexus_storage::hidden_folders::parent_folder_rel(&h.rel_path);
+                !nexus_storage::hidden_folders::is_folder_or_ancestor_hidden(
+                    &h.root_id,
+                    &parent_rel,
+                    &locked,
+                )
+            });
+            let dropped = before.saturating_sub(page.hits.len());
+            page.total_hits = page.total_hits.saturating_sub(dropped);
+        }
+
         let raw_query = req.query.trim();
         if cancel.is_cancelled() || raw_query.is_empty() || page.hits.len() >= clamped_limit {
             return Ok(page);
@@ -556,6 +571,16 @@ impl EngineSession {
                 }
                 if !allow_roots.is_empty() && !allow_roots.contains(f.root_id.0.as_str()) {
                     continue;
+                }
+                if !locked.is_empty() {
+                    let parent_rel = nexus_storage::hidden_folders::parent_folder_rel(&f.rel_path);
+                    if nexus_storage::hidden_folders::is_folder_or_ancestor_hidden(
+                        &f.root_id.0,
+                        &parent_rel,
+                        &locked,
+                    ) {
+                        continue;
+                    }
                 }
                 let ext_lower = f.ext.to_ascii_lowercase();
                 if !allow_exts.is_empty() && !allow_exts.contains(&ext_lower) {
@@ -667,6 +692,7 @@ impl EngineSession {
 
         let allowed_roots: std::collections::HashSet<&str> =
             req.root_ids.iter().map(String::as_str).collect();
+        let locked = self.locked_folder_set();
         let mut out_hits = Vec::with_capacity(fused.len());
         for fh in fused {
             let fid = fh.file_id.0;
@@ -676,6 +702,17 @@ impl EngineSession {
                 if !allowed_roots.is_empty() && !allowed_roots.contains(file_ref.root_id.0.as_str())
                 {
                     continue;
+                }
+                if !locked.is_empty() {
+                    let parent_rel =
+                        nexus_storage::hidden_folders::parent_folder_rel(&file_ref.rel_path);
+                    if nexus_storage::hidden_folders::is_folder_or_ancestor_hidden(
+                        &file_ref.root_id.0,
+                        &parent_rel,
+                        &locked,
+                    ) {
+                        continue;
+                    }
                 }
                 RichSearchHitDto {
                     file_id: fid,

@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import '../../core/contracts/nexus_repository.dart';
 import '../../core/contracts/nexus_service_dtos.dart';
 import '../../core/theme/nexus_theme.dart';
+import '../../shared/widgets/locked_folders_settings_card.dart'
+    show showFolderPinDialog;
 import '../../shared/widgets/nexus_empty_state.dart';
 import '../onboarding/onboarding_wizard_sheet.dart';
 import '../../shared/widgets/scaled_thumb_image.dart';
@@ -173,11 +175,49 @@ class _FoldersViewState extends State<FoldersView> {
               ),
               onTap: () => Navigator.of(ctx).pop('hide'),
             ),
+            ListTile(
+              key: const ValueKey('folder-sheet-lock'),
+              leading: const Icon(Icons.lock_outline),
+              title: const Text('Lock folder with PIN'),
+              subtitle: const Text(
+                'Hides from Gallery, Folders & Search until unlocked. Zero file moves.',
+              ),
+              onTap: () => Navigator.of(ctx).pop('lock'),
+            ),
             const SizedBox(height: 8),
           ],
         ),
       ),
     );
+    if (action == 'lock' && mounted) {
+      final pin = await showFolderPinDialog(
+        context,
+        title: 'Lock "${folder.name}"',
+        subtitle:
+            'Set a PIN (salted Argon2id hash). Original files are never moved or modified.',
+        actionLabel: 'Lock Folder',
+        confirmPin: true,
+      );
+      if (pin == null || !mounted) return;
+      try {
+        await widget.repository.lockFolder(folder.rootId, folder.relPath, pin);
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Locked "${folder.name}". Unlock anytime in Settings → Locked Folders.',
+            ),
+          ),
+        );
+        await _load();
+      } catch (e) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Failed to lock folder: $e')),
+        );
+      }
+      return;
+    }
     if (action != 'hide' || !mounted) return;
     try {
       await widget.repository.hideFolder(folder.rootId, folder.relPath);

@@ -1358,6 +1358,18 @@ class RustLibWire implements BaseWire {
       _wire__crate__api__list_hidden_folders_jsonPtr
           .asFunction<void Function(int)>();
 
+  void wire__crate__api__list_locked_folders_json(int port_) {
+    return _wire__crate__api__list_locked_folders_json(port_);
+  }
+
+  late final _wire__crate__api__list_locked_folders_jsonPtr =
+      _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Int64)>>(
+        'frbgen_nexus_app_wire__crate__api__list_locked_folders_json',
+      );
+  late final _wire__crate__api__list_locked_folders_json =
+      _wire__crate__api__list_locked_folders_jsonPtr
+          .asFunction<void Function(int)>();
+
   void wire__crate__api__list_media_locators_json(int port_, int file_id) {
     return _wire__crate__api__list_media_locators_json(port_, file_id);
   }
@@ -1495,6 +1507,37 @@ class RustLibWire implements BaseWire {
       );
   late final _wire__crate__api__list_volumes_json =
       _wire__crate__api__list_volumes_jsonPtr.asFunction<void Function(int)>();
+
+  void wire__crate__api__lock_folder_json(
+    int port_,
+    ffi.Pointer<wire_cst_list_prim_u_8_strict> root_id,
+    ffi.Pointer<wire_cst_list_prim_u_8_strict> rel_path,
+    ffi.Pointer<wire_cst_list_prim_u_8_strict> pin,
+  ) {
+    return _wire__crate__api__lock_folder_json(port_, root_id, rel_path, pin);
+  }
+
+  late final _wire__crate__api__lock_folder_jsonPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.Void Function(
+            ffi.Int64,
+            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+          )
+        >
+      >('frbgen_nexus_app_wire__crate__api__lock_folder_json');
+  late final _wire__crate__api__lock_folder_json =
+      _wire__crate__api__lock_folder_jsonPtr
+          .asFunction<
+            void Function(
+              int,
+              ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+              ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+              ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+            )
+          >();
 
   void wire__crate__api__move_file_json(
     int port_,
@@ -1829,6 +1872,70 @@ class RustLibWire implements BaseWire {
             void Function(
               int,
               int,
+              ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+              ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+            )
+          >();
+
+  void wire__crate__api__relock_folder_json(
+    int port_,
+    ffi.Pointer<wire_cst_list_prim_u_8_strict> root_id,
+    ffi.Pointer<wire_cst_list_prim_u_8_strict> rel_path,
+  ) {
+    return _wire__crate__api__relock_folder_json(port_, root_id, rel_path);
+  }
+
+  late final _wire__crate__api__relock_folder_jsonPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.Void Function(
+            ffi.Int64,
+            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+          )
+        >
+      >('frbgen_nexus_app_wire__crate__api__relock_folder_json');
+  late final _wire__crate__api__relock_folder_json =
+      _wire__crate__api__relock_folder_jsonPtr
+          .asFunction<
+            void Function(
+              int,
+              ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+              ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+            )
+          >();
+
+  void wire__crate__api__remove_folder_lock_json(
+    int port_,
+    ffi.Pointer<wire_cst_list_prim_u_8_strict> root_id,
+    ffi.Pointer<wire_cst_list_prim_u_8_strict> rel_path,
+    ffi.Pointer<wire_cst_list_prim_u_8_strict> pin,
+  ) {
+    return _wire__crate__api__remove_folder_lock_json(
+      port_,
+      root_id,
+      rel_path,
+      pin,
+    );
+  }
+
+  late final _wire__crate__api__remove_folder_lock_jsonPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.Void Function(
+            ffi.Int64,
+            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+          )
+        >
+      >('frbgen_nexus_app_wire__crate__api__remove_folder_lock_json');
+  late final _wire__crate__api__remove_folder_lock_json =
+      _wire__crate__api__remove_folder_lock_jsonPtr
+          .asFunction<
+            void Function(
+              int,
+              ffi.Pointer<wire_cst_list_prim_u_8_strict>,
               ffi.Pointer<wire_cst_list_prim_u_8_strict>,
               ffi.Pointer<wire_cst_list_prim_u_8_strict>,
             )
@@ -2277,6 +2384,42 @@ class RustLibWire implements BaseWire {
           .asFunction<
             void Function(
               int,
+              ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+              ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+            )
+          >();
+
+  void wire__crate__api__unlock_folder_session_json(
+    int port_,
+    ffi.Pointer<wire_cst_list_prim_u_8_strict> root_id,
+    ffi.Pointer<wire_cst_list_prim_u_8_strict> rel_path,
+    ffi.Pointer<wire_cst_list_prim_u_8_strict> pin,
+  ) {
+    return _wire__crate__api__unlock_folder_session_json(
+      port_,
+      root_id,
+      rel_path,
+      pin,
+    );
+  }
+
+  late final _wire__crate__api__unlock_folder_session_jsonPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.Void Function(
+            ffi.Int64,
+            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+          )
+        >
+      >('frbgen_nexus_app_wire__crate__api__unlock_folder_session_json');
+  late final _wire__crate__api__unlock_folder_session_json =
+      _wire__crate__api__unlock_folder_session_jsonPtr
+          .asFunction<
+            void Function(
+              int,
+              ffi.Pointer<wire_cst_list_prim_u_8_strict>,
               ffi.Pointer<wire_cst_list_prim_u_8_strict>,
               ffi.Pointer<wire_cst_list_prim_u_8_strict>,
             )

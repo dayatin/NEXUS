@@ -1875,3 +1875,33 @@ class SmartCleanupSummaryDto {
             .toList(growable: false),
       );
 }
+
+/// Zero-move PIN-locked folder record (`Subphase 15.2.1`).
+/// Never contains salt, hash, or plaintext PIN.
+class LockedFolderDto {
+  const LockedFolderDto({
+    required this.rootId,
+    required this.relPath,
+    this.isUnlocked = false,
+    this.createdAtMs = 0,
+  });
+
+  final String rootId;
+  final String relPath;
+  final bool isUnlocked;
+  final int createdAtMs;
+
+  String get displayName {
+    if (relPath.isEmpty) return rootId;
+    final parts = relPath.split('/');
+    return parts.isEmpty ? relPath : parts.last;
+  }
+
+  factory LockedFolderDto.fromJson(Map<String, dynamic> json) =>
+      LockedFolderDto(
+        rootId: json['root_id'] as String? ?? '',
+        relPath: json['rel_path'] as String? ?? '',
+        isUnlocked: json['is_unlocked'] as bool? ?? false,
+        createdAtMs: json['created_at_ms'] as int? ?? 0,
+      );
+}

@@ -39,7 +39,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueNom,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -1035160226;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -1762289903;
 
 // Section: executor
 
@@ -1178,6 +1178,25 @@ fn wire__crate__api__list_hidden_folders_json_impl(
         },
     )
 }
+fn wire__crate__api__list_locked_folders_json_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::DcoCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "list_locked_folders_json",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            move |context| {
+                transform_result_dco::<_, _, String>((move || {
+                    let output_ok = crate::api::list_locked_folders_json()?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
 fn wire__crate__api__list_media_locators_json_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     file_id: impl CstDecode<u64>,
@@ -1354,6 +1373,32 @@ fn wire__crate__api__list_volumes_json_impl(
             move |context| {
                 transform_result_dco::<_, _, String>((move || {
                     let output_ok = crate::api::list_volumes_json()?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
+fn wire__crate__api__lock_folder_json_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    root_id: impl CstDecode<String>,
+    rel_path: impl CstDecode<String>,
+    pin: impl CstDecode<String>,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::DcoCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "lock_folder_json",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let api_root_id = root_id.cst_decode();
+            let api_rel_path = rel_path.cst_decode();
+            let api_pin = pin.cst_decode();
+            move |context| {
+                transform_result_dco::<_, _, String>((move || {
+                    let output_ok =
+                        crate::api::lock_folder_json(api_root_id, api_rel_path, api_pin)?;
                     std::result::Result::Ok(output_ok)
                 })())
             }
@@ -1664,6 +1709,55 @@ fn wire__crate__api__reject_tag_suggestion_impl(
                 transform_result_dco::<_, _, String>((move || {
                     let output_ok =
                         crate::api::reject_tag_suggestion(api_file_id, api_tag, api_reason)?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
+fn wire__crate__api__relock_folder_json_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    root_id: impl CstDecode<String>,
+    rel_path: impl CstDecode<String>,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::DcoCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "relock_folder_json",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let api_root_id = root_id.cst_decode();
+            let api_rel_path = rel_path.cst_decode();
+            move |context| {
+                transform_result_dco::<_, _, String>((move || {
+                    let output_ok = crate::api::relock_folder_json(api_root_id, api_rel_path)?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
+fn wire__crate__api__remove_folder_lock_json_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    root_id: impl CstDecode<String>,
+    rel_path: impl CstDecode<String>,
+    pin: impl CstDecode<String>,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::DcoCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "remove_folder_lock_json",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let api_root_id = root_id.cst_decode();
+            let api_rel_path = rel_path.cst_decode();
+            let api_pin = pin.cst_decode();
+            move |context| {
+                transform_result_dco::<_, _, String>((move || {
+                    let output_ok =
+                        crate::api::remove_folder_lock_json(api_root_id, api_rel_path, api_pin)?;
                     std::result::Result::Ok(output_ok)
                 })())
             }
@@ -2124,6 +2218,32 @@ fn wire__crate__api__unhide_folder_json_impl(
             move |context| {
                 transform_result_dco::<_, _, String>((move || {
                     let output_ok = crate::api::unhide_folder_json(api_root_id, api_rel_path)?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
+fn wire__crate__api__unlock_folder_session_json_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    root_id: impl CstDecode<String>,
+    rel_path: impl CstDecode<String>,
+    pin: impl CstDecode<String>,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::DcoCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "unlock_folder_session_json",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let api_root_id = root_id.cst_decode();
+            let api_rel_path = rel_path.cst_decode();
+            let api_pin = pin.cst_decode();
+            move |context| {
+                transform_result_dco::<_, _, String>((move || {
+                    let output_ok =
+                        crate::api::unlock_folder_session_json(api_root_id, api_rel_path, api_pin)?;
                     std::result::Result::Ok(output_ok)
                 })())
             }
@@ -2869,6 +2989,11 @@ mod io {
     }
 
     #[unsafe(no_mangle)]
+    pub extern "C" fn frbgen_nexus_app_wire__crate__api__list_locked_folders_json(port_: i64) {
+        wire__crate__api__list_locked_folders_json_impl(port_)
+    }
+
+    #[unsafe(no_mangle)]
     pub extern "C" fn frbgen_nexus_app_wire__crate__api__list_media_locators_json(
         port_: i64,
         file_id: u64,
@@ -2927,6 +3052,16 @@ mod io {
     #[unsafe(no_mangle)]
     pub extern "C" fn frbgen_nexus_app_wire__crate__api__list_volumes_json(port_: i64) {
         wire__crate__api__list_volumes_json_impl(port_)
+    }
+
+    #[unsafe(no_mangle)]
+    pub extern "C" fn frbgen_nexus_app_wire__crate__api__lock_folder_json(
+        port_: i64,
+        root_id: *mut wire_cst_list_prim_u_8_strict,
+        rel_path: *mut wire_cst_list_prim_u_8_strict,
+        pin: *mut wire_cst_list_prim_u_8_strict,
+    ) {
+        wire__crate__api__lock_folder_json_impl(port_, root_id, rel_path, pin)
     }
 
     #[unsafe(no_mangle)]
@@ -3054,6 +3189,25 @@ mod io {
         reason: *mut wire_cst_list_prim_u_8_strict,
     ) {
         wire__crate__api__reject_tag_suggestion_impl(port_, file_id, tag, reason)
+    }
+
+    #[unsafe(no_mangle)]
+    pub extern "C" fn frbgen_nexus_app_wire__crate__api__relock_folder_json(
+        port_: i64,
+        root_id: *mut wire_cst_list_prim_u_8_strict,
+        rel_path: *mut wire_cst_list_prim_u_8_strict,
+    ) {
+        wire__crate__api__relock_folder_json_impl(port_, root_id, rel_path)
+    }
+
+    #[unsafe(no_mangle)]
+    pub extern "C" fn frbgen_nexus_app_wire__crate__api__remove_folder_lock_json(
+        port_: i64,
+        root_id: *mut wire_cst_list_prim_u_8_strict,
+        rel_path: *mut wire_cst_list_prim_u_8_strict,
+        pin: *mut wire_cst_list_prim_u_8_strict,
+    ) {
+        wire__crate__api__remove_folder_lock_json_impl(port_, root_id, rel_path, pin)
     }
 
     #[unsafe(no_mangle)]
@@ -3221,6 +3375,16 @@ mod io {
         rel_path: *mut wire_cst_list_prim_u_8_strict,
     ) {
         wire__crate__api__unhide_folder_json_impl(port_, root_id, rel_path)
+    }
+
+    #[unsafe(no_mangle)]
+    pub extern "C" fn frbgen_nexus_app_wire__crate__api__unlock_folder_session_json(
+        port_: i64,
+        root_id: *mut wire_cst_list_prim_u_8_strict,
+        rel_path: *mut wire_cst_list_prim_u_8_strict,
+        pin: *mut wire_cst_list_prim_u_8_strict,
+    ) {
+        wire__crate__api__unlock_folder_session_json_impl(port_, root_id, rel_path, pin)
     }
 
     #[unsafe(no_mangle)]

@@ -20,11 +20,11 @@ fn sample_root(id: &str) -> StorageRootRecord {
 }
 
 #[test]
-fn migration_creates_all_20_tables_and_is_idempotent() {
+fn migration_creates_all_21_tables_and_is_idempotent() {
     let mut store = NexusStore::open_in_memory(1_000).expect("open");
-    assert_eq!(store.schema_version().expect("version"), 3);
+    assert_eq!(store.schema_version().expect("version"), 4);
     let tables = store.table_names().expect("tables");
-    assert_eq!(tables.len(), 20, "tables: {tables:?}");
+    assert_eq!(tables.len(), 21, "tables: {tables:?}");
     for expected in [
         "storage_roots",
         "files",
@@ -46,11 +46,95 @@ fn migration_creates_all_20_tables_and_is_idempotent() {
         "schema_migrations",
         "hidden_folders",
         "media_metadata",
+        "locked_folders",
     ] {
         assert!(tables.contains(&expected.to_string()), "missing {expected}");
     }
-    assert_eq!(store.migrate(2_000).expect("re-migrate"), 3);
+    assert_eq!(store.migrate(2_000).expect("re-migrate"), 4);
     assert!(store.integrity_check().expect("integrity"));
+}
+
+#[test]
+fn locked_folders_argon2id_verify_reject_wrong_pin_and_remove() {
+    use nexus_crypto::Argon2Params;
+
+    let mut store = NexusStore::open_in_memory(1_000).expect("open");
+    store.upsert_root(&sample_root("root-1")).expect("root");
+    let rec = store
+        .lock_folder_with_params(
+            "root-1",
+            "Private\\Vault",
+            "4829",
+            Argon2Params::TEST_FAST,
+            2_000,
+        )
+        .expect("lock");
+    assert_eq!(rec.rel_path, "Private/Vault");
+    assert_eq!(store.list_locked_folders().expect("list").len(), 1);
+
+    // Wrong PIN rejected cleanly.
+    assert!(
+        !store
+            .verify_locked_folder_pin_with_params(
+                "root-1",
+                "Private/Vault",
+                "0000",
+                Argon2Params::TEST_FAST,
+            )
+            .expect("verify wrong")
+    );
+    // Short PIN rejected cleanly without leaking internals.
+    assert!(
+        store
+            .lock_folder_with_params("root-1", "Bad", "12", Argon2Params::TEST_FAST, 2_000)
+            .is_err()
+    );
+    // Traversal rejected cleanly.
+    assert!(
+        store
+            .lock_folder_with_params(
+                "root-1",
+                "../escape",
+                "4829",
+                Argon2Params::TEST_FAST,
+                2_000
+            )
+            .is_err()
+    );
+    // Valid PIN accepted.
+    assert!(
+        store
+            .verify_locked_folder_pin_with_params(
+                "root-1",
+                "Private/Vault",
+                "4829",
+                Argon2Params::TEST_FAST,
+            )
+            .expect("verify ok")
+    );
+    // Remove refuses wrong PIN, removes on valid PIN.
+    assert!(
+        !store
+            .remove_folder_lock_with_params(
+                "root-1",
+                "Private/Vault",
+                "9999",
+                Argon2Params::TEST_FAST,
+            )
+            .expect("remove wrong")
+    );
+    assert_eq!(store.list_locked_folders().expect("still locked").len(), 1);
+    assert!(
+        store
+            .remove_folder_lock_with_params(
+                "root-1",
+                "Private/Vault",
+                "4829",
+                Argon2Params::TEST_FAST,
+            )
+            .expect("remove ok")
+    );
+    assert!(store.list_locked_folders().expect("unlocked").is_empty());
 }
 
 #[test]

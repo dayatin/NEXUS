@@ -622,6 +622,56 @@ class RustBridgeEngineRepository implements NexusEngineRepository {
       );
 
   @override
+  Future<LockedFolderDto> lockFolder(
+    String rootId,
+    String relPath,
+    String pin,
+  ) =>
+      _guard(
+        () async => decodeLockedFolderJson(
+          await frb.lockFolderJson(rootId: rootId, relPath: relPath, pin: pin),
+        ),
+      );
+
+  @override
+  Future<bool> unlockFolderSession(
+    String rootId,
+    String relPath,
+    String pin,
+  ) =>
+      _guard(
+        () async => frb.unlockFolderSessionJson(
+          rootId: rootId,
+          relPath: relPath,
+          pin: pin,
+        ),
+      );
+
+  @override
+  Future<bool> relockFolder(String rootId, String relPath) => _guard(
+        () async => frb.relockFolderJson(rootId: rootId, relPath: relPath),
+      );
+
+  @override
+  Future<bool> removeFolderLock(
+    String rootId,
+    String relPath,
+    String pin,
+  ) =>
+      _guard(
+        () async => frb.removeFolderLockJson(
+          rootId: rootId,
+          relPath: relPath,
+          pin: pin,
+        ),
+      );
+
+  @override
+  Future<List<LockedFolderDto>> listLockedFolders() => _guard(
+        () async => decodeLockedFoldersJson(await frb.listLockedFoldersJson()),
+      );
+
+  @override
   Future<MediaAnnotationResultDto> persistMediaAnnotations(
     int fileId, {
     required String ocrText,

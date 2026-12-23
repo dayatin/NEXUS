@@ -943,6 +943,45 @@ pub fn list_hidden_folders_json() -> Result<String, String> {
     with_engine(|e| to_json_res(&e.list_hidden_folders().map_err(err_json)?))
 }
 
+/// Lock a folder behind a salted Argon2id PIN without moving or altering originals (`Subphase 15.2.1`).
+pub fn lock_folder_json(root_id: String, rel_path: String, pin: String) -> Result<String, String> {
+    with_engine(|e| to_json_res(&e.lock_folder(&root_id, &rel_path, &pin).map_err(err_json)?))
+}
+
+/// Verify a PIN and unlock a locked folder for the current in-memory session (`Subphase 15.2.1`).
+pub fn unlock_folder_session_json(
+    root_id: String,
+    rel_path: String,
+    pin: String,
+) -> Result<bool, String> {
+    with_engine(|e| {
+        e.unlock_folder_session(&root_id, &rel_path, &pin)
+            .map_err(err_json)
+    })
+}
+
+/// Relock a session-unlocked folder immediately (`Subphase 15.2.1`).
+pub fn relock_folder_json(root_id: String, rel_path: String) -> Result<bool, String> {
+    with_engine(|e| e.relock_folder(&root_id, &rel_path).map_err(err_json))
+}
+
+/// Permanently remove a folder lock after verifying its PIN (`Subphase 15.2.1`).
+pub fn remove_folder_lock_json(
+    root_id: String,
+    rel_path: String,
+    pin: String,
+) -> Result<bool, String> {
+    with_engine(|e| {
+        e.remove_folder_lock(&root_id, &rel_path, &pin)
+            .map_err(err_json)
+    })
+}
+
+/// List all PIN-locked folders and their current session unlock state as JSON (`Subphase 15.2.1`).
+pub fn list_locked_folders_json() -> Result<String, String> {
+    with_engine(|e| to_json_res(&e.list_locked_folders().map_err(err_json)?))
+}
+
 /// Persist untrusted on-device OCR text and ML labels for a photo into SQLite + Tantivy (`Subphase 13.1.2`).
 pub fn persist_media_annotations_json(
     file_id: u64,

@@ -64,7 +64,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => -1035160226;
+  int get rustContentHash => -1762289903;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -258,6 +258,8 @@ abstract class RustLibApi extends BaseApi {
 
   Future<String> crateApiListHiddenFoldersJson();
 
+  Future<String> crateApiListLockedFoldersJson();
+
   Future<String> crateApiListMediaLocatorsJson({required BigInt fileId});
 
   Future<String> crateApiListMediaTimelineJson({
@@ -278,6 +280,12 @@ abstract class RustLibApi extends BaseApi {
   Future<String> crateApiListTagsForFileJson({required BigInt fileId});
 
   Future<String> crateApiListVolumesJson();
+
+  Future<String> crateApiLockFolderJson({
+    required String rootId,
+    required String relPath,
+    required String pin,
+  });
 
   Future<String> crateApiMoveFileJson({
     required String rootId,
@@ -337,6 +345,17 @@ abstract class RustLibApi extends BaseApi {
     required BigInt fileId,
     required String tag,
     String? reason,
+  });
+
+  Future<bool> crateApiRelockFolderJson({
+    required String rootId,
+    required String relPath,
+  });
+
+  Future<bool> crateApiRemoveFolderLockJson({
+    required String rootId,
+    required String relPath,
+    required String pin,
   });
 
   Future<bool> crateApiRemoveRoot({required String rootId});
@@ -408,6 +427,12 @@ abstract class RustLibApi extends BaseApi {
   Future<bool> crateApiUnhideFolderJson({
     required String rootId,
     required String relPath,
+  });
+
+  Future<bool> crateApiUnlockFolderSessionJson({
+    required String rootId,
+    required String relPath,
+    required String pin,
   });
 }
 
@@ -1803,6 +1828,27 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "list_hidden_folders_json", argNames: []);
 
   @override
+  Future<String> crateApiListLockedFoldersJson() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          return wire.wire__crate__api__list_locked_folders_json(port_);
+        },
+        codec: DcoCodec(
+          decodeSuccessData: dco_decode_String,
+          decodeErrorData: dco_decode_String,
+        ),
+        constMeta: kCrateApiListLockedFoldersJsonConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiListLockedFoldersJsonConstMeta =>
+      const TaskConstMeta(debugName: "list_locked_folders_json", argNames: []);
+
+  @override
   Future<String> crateApiListMediaLocatorsJson({required BigInt fileId}) {
     return handler.executeNormal(
       NormalTask(
@@ -2018,6 +2064,41 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   TaskConstMeta get kCrateApiListVolumesJsonConstMeta =>
       const TaskConstMeta(debugName: "list_volumes_json", argNames: []);
+
+  @override
+  Future<String> crateApiLockFolderJson({
+    required String rootId,
+    required String relPath,
+    required String pin,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          var arg0 = cst_encode_String(rootId);
+          var arg1 = cst_encode_String(relPath);
+          var arg2 = cst_encode_String(pin);
+          return wire.wire__crate__api__lock_folder_json(
+            port_,
+            arg0,
+            arg1,
+            arg2,
+          );
+        },
+        codec: DcoCodec(
+          decodeSuccessData: dco_decode_String,
+          decodeErrorData: dco_decode_String,
+        ),
+        constMeta: kCrateApiLockFolderJsonConstMeta,
+        argValues: [rootId, relPath, pin],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiLockFolderJsonConstMeta => const TaskConstMeta(
+    debugName: "lock_folder_json",
+    argNames: ["rootId", "relPath", "pin"],
+  );
 
   @override
   Future<String> crateApiMoveFileJson({
@@ -2411,6 +2492,70 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(
         debugName: "reject_tag_suggestion",
         argNames: ["fileId", "tag", "reason"],
+      );
+
+  @override
+  Future<bool> crateApiRelockFolderJson({
+    required String rootId,
+    required String relPath,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          var arg0 = cst_encode_String(rootId);
+          var arg1 = cst_encode_String(relPath);
+          return wire.wire__crate__api__relock_folder_json(port_, arg0, arg1);
+        },
+        codec: DcoCodec(
+          decodeSuccessData: dco_decode_bool,
+          decodeErrorData: dco_decode_String,
+        ),
+        constMeta: kCrateApiRelockFolderJsonConstMeta,
+        argValues: [rootId, relPath],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiRelockFolderJsonConstMeta => const TaskConstMeta(
+    debugName: "relock_folder_json",
+    argNames: ["rootId", "relPath"],
+  );
+
+  @override
+  Future<bool> crateApiRemoveFolderLockJson({
+    required String rootId,
+    required String relPath,
+    required String pin,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          var arg0 = cst_encode_String(rootId);
+          var arg1 = cst_encode_String(relPath);
+          var arg2 = cst_encode_String(pin);
+          return wire.wire__crate__api__remove_folder_lock_json(
+            port_,
+            arg0,
+            arg1,
+            arg2,
+          );
+        },
+        codec: DcoCodec(
+          decodeSuccessData: dco_decode_bool,
+          decodeErrorData: dco_decode_String,
+        ),
+        constMeta: kCrateApiRemoveFolderLockJsonConstMeta,
+        argValues: [rootId, relPath, pin],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiRemoveFolderLockJsonConstMeta =>
+      const TaskConstMeta(
+        debugName: "remove_folder_lock_json",
+        argNames: ["rootId", "relPath", "pin"],
       );
 
   @override
@@ -2969,6 +3114,42 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     debugName: "unhide_folder_json",
     argNames: ["rootId", "relPath"],
   );
+
+  @override
+  Future<bool> crateApiUnlockFolderSessionJson({
+    required String rootId,
+    required String relPath,
+    required String pin,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          var arg0 = cst_encode_String(rootId);
+          var arg1 = cst_encode_String(relPath);
+          var arg2 = cst_encode_String(pin);
+          return wire.wire__crate__api__unlock_folder_session_json(
+            port_,
+            arg0,
+            arg1,
+            arg2,
+          );
+        },
+        codec: DcoCodec(
+          decodeSuccessData: dco_decode_bool,
+          decodeErrorData: dco_decode_String,
+        ),
+        constMeta: kCrateApiUnlockFolderSessionJsonConstMeta,
+        argValues: [rootId, relPath, pin],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiUnlockFolderSessionJsonConstMeta =>
+      const TaskConstMeta(
+        debugName: "unlock_folder_session_json",
+        argNames: ["rootId", "relPath", "pin"],
+      );
 
   @protected
   String dco_decode_String(dynamic raw) {

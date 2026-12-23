@@ -4,6 +4,7 @@ pub mod analytics;
 pub mod collections;
 pub mod hidden_folders;
 pub mod knowledge;
+pub mod locked_folders;
 pub mod media_meta;
 pub mod migrations;
 pub mod repo;

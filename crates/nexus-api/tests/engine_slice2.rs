@@ -964,3 +964,111 @@ fn engine_slice2_persists_on_device_ocr_and_labels_with_honest_badges() {
 
     let _ = fs::remove_dir_all(&base);
 }
+
+#[test]
+fn engine_slice2_locked_folder_gates_gallery_folders_and_search_without_moving() {
+    let base = temp_dir("locked-folders-1521");
+    let root = base.join("media");
+    let priv_dir = root.join("Private");
+    let pub_dir = root.join("Public");
+    fs::create_dir_all(&priv_dir).unwrap();
+    fs::create_dir_all(&pub_dir).unwrap();
+
+    let priv_file = priv_dir.join("secret_doc.png");
+    let pub_file = pub_dir.join("beach.png");
+    let priv_bytes = b"\x89PNG\r\n\x1a\nprivate-secret";
+    fs::write(&priv_file, priv_bytes).unwrap();
+    fs::write(&pub_file, b"\x89PNG\r\n\x1a\npublic-beach").unwrap();
+
+    let mut engine = EngineSession::open_in_memory().unwrap();
+    engine.open_search_in_ram().unwrap();
+    engine.add_root("r1", "Media", &root).unwrap();
+    engine.index_root("r1", true, None).unwrap();
+    engine.sync_search_outbox(100).unwrap();
+
+    // Lock Private folder with PIN.
+    let locked = engine.lock_folder("r1", "Private", "2580").unwrap();
+    assert!(!locked.is_unlocked);
+    // Original file is untouched and unmoved on disk!
+    assert_eq!(fs::read(&priv_file).unwrap(), priv_bytes);
+
+    let cancel = nexus_kernel::CancelToken::new();
+    // Excluded from Folders summary, Gallery Timeline, and Search.
+    let folders = engine.list_folder_summaries(&[], true, "recent").unwrap();
+    assert!(folders.iter().all(|f| f.rel_path != "Private"));
+    let timeline = engine.list_media_timeline(&[], "image").unwrap();
+    assert!(
+        timeline
+            .iter()
+            .flat_map(|b| b.items.iter())
+            .all(|i| i.display_name != "secret_doc.png")
+    );
+    let search_locked = engine
+        .scoped_search(
+            &nexus_api::ScopedSearchQuery {
+                query: "secret_doc".to_owned(),
+                limit: 10,
+                ..Default::default()
+            },
+            &cancel,
+        )
+        .unwrap();
+    assert!(search_locked.hits.is_empty());
+
+    // Wrong PIN rejected cleanly.
+    assert!(
+        !engine
+            .unlock_folder_session("r1", "Private", "0000")
+            .unwrap()
+    );
+    // Valid PIN unlocks for this session.
+    assert!(
+        engine
+            .unlock_folder_session("r1", "Private", "2580")
+            .unwrap()
+    );
+    assert!(
+        engine
+            .list_folder_summaries(&[], true, "recent")
+            .unwrap()
+            .iter()
+            .any(|f| f.rel_path == "Private")
+    );
+    let search_unlocked = engine
+        .scoped_search(
+            &nexus_api::ScopedSearchQuery {
+                query: "secret_doc".to_owned(),
+                limit: 10,
+                ..Default::default()
+            },
+            &cancel,
+        )
+        .unwrap();
+    assert_eq!(search_unlocked.hits.len(), 1);
+
+    // Relock hides it again immediately.
+    assert!(engine.relock_folder("r1", "Private").unwrap());
+    assert!(
+        engine
+            .list_folder_summaries(&[], true, "recent")
+            .unwrap()
+            .iter()
+            .all(|f| f.rel_path != "Private")
+    );
+
+    // Audit log records lock/unlock/denied/relock without ever storing PIN plaintext.
+    let audit = engine.list_audit_log(30).unwrap();
+    for action in [
+        "folder_lock",
+        "folder_unlock_denied",
+        "folder_unlock",
+        "folder_relock",
+    ] {
+        assert!(audit.iter().any(|a| a.action == action), "missing {action}");
+    }
+    for entry in &audit {
+        assert!(!entry.meta_json.as_deref().unwrap_or("").contains("2580"));
+    }
+
+    let _ = fs::remove_dir_all(&base);
+}

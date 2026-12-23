@@ -120,6 +120,20 @@ pub struct HiddenFolderDto {
     pub created_at_ms: i64,
 }
 
+/// Serialized PIN-locked folder entry (`Subphase 15.2.1`).
+/// Never includes salt/hash material or plaintext PINs.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct LockedFolderDto {
+    /// Owning storage root ID.
+    pub root_id: String,
+    /// Normalized root-relative folder path (`""` = root itself).
+    pub rel_path: String,
+    /// Whether this folder has been unlocked for the current in-memory session.
+    pub is_unlocked: bool,
+    /// Creation timestamp (Unix ms).
+    pub created_at_ms: i64,
+}
+
 /// Serializable storage root descriptor.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct RootDto {
@@ -290,6 +304,7 @@ pub struct EngineSession {
     pub(crate) edit_sessions: HashMap<String, EditSession>,
     pub(crate) scheduler: JobScheduler,
     cancel_tokens: HashMap<String, CancelToken>,
+    pub(crate) unlocked_folders: std::collections::HashSet<(String, String)>,
     pub(crate) next_job_seq: u64,
 }
 
@@ -304,6 +319,7 @@ impl EngineSession {
             edit_sessions: HashMap::new(),
             scheduler: JobScheduler::new(128),
             cancel_tokens: HashMap::new(),
+            unlocked_folders: std::collections::HashSet::new(),
             next_job_seq: 1,
         })
     }
@@ -318,6 +334,7 @@ impl EngineSession {
             edit_sessions: HashMap::new(),
             scheduler: JobScheduler::new(128),
             cancel_tokens: HashMap::new(),
+            unlocked_folders: std::collections::HashSet::new(),
             next_job_seq: 1,
         })
     }
@@ -1062,7 +1079,8 @@ impl EngineSession {
         DiagnosticsDto::from(self.scheduler.diagnostics())
     }
 
-    /// Build the combined `(root_id, folder_rel)` set of user-hidden folders and `.nomedia` dirs.
+    /// Build the combined `(root_id, folder_rel)` set of user-hidden folders, `.nomedia` dirs,
+    /// and currently-locked folders not unlocked in this session (`Subphase 11.2.1` + `15.2.1`).
     pub(crate) fn hidden_folder_set(&self) -> std::collections::HashSet<(String, String)> {
         let mut set = std::collections::HashSet::new();
         if let Ok(rows) = self.store.list_hidden_folders() {
@@ -1075,7 +1093,148 @@ impl EngineSession {
                 set.insert(pair);
             }
         }
+        if let Ok(locked) = self.store.list_locked_folders() {
+            for r in locked {
+                let key = (r.root_id, r.rel_path);
+                if !self.unlocked_folders.contains(&key) {
+                    set.insert(key);
+                }
+            }
+        }
         set
+    }
+
+    /// Build the `(root_id, folder_rel)` set strictly for currently-locked folders
+    /// not yet unlocked in this session (`Subphase 15.2.1`).
+    pub(crate) fn locked_folder_set(&self) -> std::collections::HashSet<(String, String)> {
+        let mut set = std::collections::HashSet::new();
+        if let Ok(locked) = self.store.list_locked_folders() {
+            for r in locked {
+                let key = (r.root_id, r.rel_path);
+                if !self.unlocked_folders.contains(&key) {
+                    set.insert(key);
+                }
+            }
+        }
+        set
+    }
+
+    /// Lock a folder behind a salted Argon2id PIN without moving or altering originals (`Subphase 15.2.1`).
+    pub fn lock_folder(
+        &mut self,
+        root_id: &str,
+        rel_path: &str,
+        pin: &str,
+    ) -> NexusResult<LockedFolderDto> {
+        let _ = self.get_root(root_id)?;
+        let now = now_ms();
+        let rec = self.store.lock_folder(root_id, rel_path, pin, now)?;
+        self.unlocked_folders
+            .remove(&(rec.root_id.clone(), rec.rel_path.clone()));
+        let _ = self.store.append_audit(
+            "user",
+            "folder_lock",
+            Some(root_id),
+            "ok",
+            Some(&serde_json::json!({ "rel_path": rec.rel_path }).to_string()),
+            now,
+        );
+        Ok(LockedFolderDto {
+            root_id: rec.root_id,
+            rel_path: rec.rel_path,
+            is_unlocked: false,
+            created_at_ms: rec.created_at_ms,
+        })
+    }
+
+    /// Verify a PIN and unlock a locked folder for the current in-memory session (`Subphase 15.2.1`).
+    pub fn unlock_folder_session(
+        &mut self,
+        root_id: &str,
+        rel_path: &str,
+        pin: &str,
+    ) -> NexusResult<bool> {
+        let clean_rel = nexus_storage::hidden_folders::normalize_folder_rel_path(rel_path)?;
+        let ok = self
+            .store
+            .verify_locked_folder_pin(root_id, &clean_rel, pin)?;
+        if ok {
+            self.unlocked_folders
+                .insert((root_id.trim().to_owned(), clean_rel.clone()));
+        }
+        let _ = self.store.append_audit(
+            "user",
+            if ok {
+                "folder_unlock"
+            } else {
+                "folder_unlock_denied"
+            },
+            Some(root_id),
+            if ok { "ok" } else { "denied" },
+            Some(&serde_json::json!({ "rel_path": clean_rel }).to_string()),
+            now_ms(),
+        );
+        Ok(ok)
+    }
+
+    /// Relock a session-unlocked folder immediately (`Subphase 15.2.1`).
+    pub fn relock_folder(&mut self, root_id: &str, rel_path: &str) -> NexusResult<bool> {
+        let clean_rel = nexus_storage::hidden_folders::normalize_folder_rel_path(rel_path)?;
+        let removed = self
+            .unlocked_folders
+            .remove(&(root_id.trim().to_owned(), clean_rel.clone()));
+        if removed {
+            let _ = self.store.append_audit(
+                "user",
+                "folder_relock",
+                Some(root_id),
+                "ok",
+                Some(&serde_json::json!({ "rel_path": clean_rel }).to_string()),
+                now_ms(),
+            );
+        }
+        Ok(removed)
+    }
+
+    /// Permanently remove a folder lock after verifying its PIN (`Subphase 15.2.1`).
+    pub fn remove_folder_lock(
+        &mut self,
+        root_id: &str,
+        rel_path: &str,
+        pin: &str,
+    ) -> NexusResult<bool> {
+        let clean_rel = nexus_storage::hidden_folders::normalize_folder_rel_path(rel_path)?;
+        let removed = self.store.remove_folder_lock(root_id, &clean_rel, pin)?;
+        if removed {
+            self.unlocked_folders
+                .remove(&(root_id.trim().to_owned(), clean_rel.clone()));
+            let _ = self.store.append_audit(
+                "user",
+                "folder_lock_remove",
+                Some(root_id),
+                "ok",
+                Some(&serde_json::json!({ "rel_path": clean_rel }).to_string()),
+                now_ms(),
+            );
+        }
+        Ok(removed)
+    }
+
+    /// List all PIN-locked folders and their current session unlock state (`Subphase 15.2.1`).
+    pub fn list_locked_folders(&self) -> NexusResult<Vec<LockedFolderDto>> {
+        let mut out = Vec::new();
+        for r in self.store.list_locked_folders()? {
+            let is_unlocked = self
+                .unlocked_folders
+                .contains(&(r.root_id.clone(), r.rel_path.clone()));
+            out.push(LockedFolderDto {
+                root_id: r.root_id,
+                rel_path: r.rel_path,
+                is_unlocked,
+                created_at_ms: r.created_at_ms,
+            });
+        }
+        Ok(out)
     }
 
     /// Hide a folder from Gallery & Folders views without moving or altering originals (`Subphase 11.2.1`).

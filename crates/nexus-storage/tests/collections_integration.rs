@@ -129,7 +129,7 @@ fn tags_smart_collections_sqli_safety_and_duplicate_report() {
         )
         .expect("sqli safe");
     assert!(sqli.is_empty());
-    assert_eq!(store.table_names().expect("tables").len(), 20);
+    assert_eq!(store.table_names().expect("tables").len(), 21);
 
     // Duplicate report with reclaimable bytes calculation (f1 + f2 share digest)
     let dup_hash = [0x42u8; 32];

@@ -14,8 +14,8 @@ pub use mcp_server::{
 
 pub use engine::{
     AuditDto, BrowseRequest, DiagnosticsDto, DirEntryDto, DirPageDto, EngineSession, FileOpDto,
-    FolderSummaryDto, HiddenFolderDto, IndexSummaryDto, MAX_PAGE_LIMIT, PageRequest, RootDto,
-    RootPermissionDto, VolumeDto,
+    FolderSummaryDto, HiddenFolderDto, IndexSummaryDto, LockedFolderDto, MAX_PAGE_LIMIT,
+    PageRequest, RootDto, RootPermissionDto, VolumeDto,
 };
 pub use slice2::{
     ArchiveEntryDto, CollectionDto, DuplicateGroupDto, FAVOURITE_TAG, FacetBucketDto,
