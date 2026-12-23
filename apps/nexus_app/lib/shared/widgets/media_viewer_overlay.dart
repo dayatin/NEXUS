@@ -12,6 +12,7 @@ import 'local_image_view.dart';
 import 'media_info_panel.dart';
 import 'scaled_thumb_image.dart';
 import 'scan_text_sheet.dart';
+import 'thumbnail_cache.dart';
 
 /// Descriptor for a single item rendered inside [MediaViewerOverlay].
 class MediaViewerItem {
@@ -288,12 +289,21 @@ class _MediaViewerOverlayState extends State<MediaViewerOverlay> {
 
   void _refreshCurrentMedia() {
     final item = _current;
+    final targetId = item?.fileId;
     _resolvedAbsPath = item?.absPath;
     if (item != null && widget.repository.isEngineLinked) {
-      _thumbFuture = widget.repository.getOrGenerateThumbnail(
+      final fut = ThumbnailLookupCache.getOrFetch(
+        widget.repository,
         item.fileId,
         maxPx: 1200,
       );
+      _thumbFuture = fut;
+      fut.then((dto) {
+        if (!mounted || _current?.fileId != targetId) return;
+        if (_resolvedAbsPath == null && dto.sourcePath.isNotEmpty) {
+          setState(() => _resolvedAbsPath = dto.sourcePath);
+        }
+      }).catchError((_) {});
     } else {
       _thumbFuture = null;
     }
@@ -1149,16 +1159,14 @@ class _MediaViewerOverlayState extends State<MediaViewerOverlay> {
       future: _thumbFuture,
       builder: (context, snap) {
         final dto = snap.data;
-        if (dto == null || dto.kind == 'unavailable') return fallback;
-        final path = dto.cachePath.isNotEmpty ? dto.cachePath : dto.sourcePath;
-        if (_resolvedAbsPath == null && dto.sourcePath.isNotEmpty) {
-          _resolvedAbsPath = dto.sourcePath;
+        final path = dto?.resolvedDisplayPath ?? dto?.sourcePath;
+        if (dto == null ||
+            dto.kind == 'unavailable' ||
+            path == null ||
+            path.isEmpty) {
+          return fallback;
         }
-        return buildScaledThumbImage(
-          path: path,
-          cacheWidth: 1200,
-          fallback: fallback,
-        );
+        return LocalImagePreview(absPath: path);
       },
     );
   }
@@ -1227,7 +1235,8 @@ class _FilmstripThumbState extends State<_FilmstripThumb> {
 
   void _load() {
     if (widget.repository.isEngineLinked) {
-      _future = widget.repository.getOrGenerateThumbnail(
+      _future = ThumbnailLookupCache.getOrFetch(
+        widget.repository,
         widget.item.fileId,
         maxPx: 140,
       );
@@ -1267,12 +1276,10 @@ class _FilmstripThumbState extends State<_FilmstripThumb> {
             : FutureBuilder<ThumbnailDto>(
                 future: _future,
                 builder: (context, snap) {
-                  final dto = snap.data;
-                  if (dto == null || dto.kind == 'unavailable') {
+                  final path = snap.data?.resolvedDisplayPath;
+                  if (path == null) {
                     return fallback;
                   }
-                  final path =
-                      dto.cachePath.isNotEmpty ? dto.cachePath : dto.sourcePath;
                   return buildScaledThumbImage(
                     path: path,
                     cacheWidth: 140,

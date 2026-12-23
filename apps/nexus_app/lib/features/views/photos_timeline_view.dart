@@ -7,6 +7,7 @@ import '../../shared/widgets/multi_select_controller.dart';
 import '../../shared/widgets/nexus_empty_state.dart';
 import '../../shared/widgets/scaled_thumb_image.dart';
 import '../../shared/widgets/smart_category_carousel.dart';
+import '../../shared/widgets/thumbnail_cache.dart';
 import '../../shared/widgets/visual_file_card.dart';
 
 const List<String> _monthNames = [
@@ -588,7 +589,8 @@ class _DensePhotoTileState extends State<_DensePhotoTile> {
 
   void _initThumb() {
     if (widget.repository.isEngineLinked) {
-      _thumbFuture = widget.repository.getOrGenerateThumbnail(
+      _thumbFuture = ThumbnailLookupCache.getOrFetch(
+        widget.repository,
         widget.item.fileId,
         maxPx: 320,
       );
@@ -633,12 +635,10 @@ class _DensePhotoTileState extends State<_DensePhotoTile> {
         : FutureBuilder<ThumbnailDto>(
             future: _thumbFuture,
             builder: (context, snap) {
-              final dto = snap.data;
-              if (dto == null || dto.kind == 'unavailable') {
+              final path = snap.data?.resolvedDisplayPath;
+              if (path == null) {
                 return fallback;
               }
-              final path =
-                  dto.cachePath.isNotEmpty ? dto.cachePath : dto.sourcePath;
               return buildScaledThumbImage(
                 path: path,
                 cacheWidth: 320,

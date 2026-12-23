@@ -4,6 +4,7 @@ import '../../core/contracts/nexus_service_dtos.dart';
 import '../../core/theme/nexus_theme.dart';
 import '../../shared/widgets/nexus_empty_state.dart';
 import '../../shared/widgets/scaled_thumb_image.dart';
+import '../../shared/widgets/thumbnail_cache.dart';
 import 'connected_views.dart' show formatBytes;
 
 enum _FolderSort {
@@ -436,14 +437,22 @@ class _SingleThumbState extends State<_SingleThumb> {
   @override
   void initState() {
     super.initState();
-    _future = widget.repository.getOrGenerateThumbnail(widget.fileId, maxPx: 256);
+    _future = ThumbnailLookupCache.getOrFetch(
+      widget.repository,
+      widget.fileId,
+      maxPx: 256,
+    );
   }
 
   @override
   void didUpdateWidget(covariant _SingleThumb oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.fileId != widget.fileId) {
-      _future = widget.repository.getOrGenerateThumbnail(widget.fileId, maxPx: 256);
+      _future = ThumbnailLookupCache.getOrFetch(
+        widget.repository,
+        widget.fileId,
+        maxPx: 256,
+      );
     }
   }
 
@@ -463,9 +472,8 @@ class _SingleThumbState extends State<_SingleThumb> {
     return FutureBuilder<ThumbnailDto>(
       future: _future,
       builder: (context, snap) {
-        final dto = snap.data;
-        if (dto == null || dto.kind == 'unavailable') return fallback;
-        final path = dto.cachePath.isNotEmpty ? dto.cachePath : dto.sourcePath;
+        final path = snap.data?.resolvedDisplayPath;
+        if (path == null) return fallback;
         return buildScaledThumbImage(
           path: path,
           cacheWidth: 256,

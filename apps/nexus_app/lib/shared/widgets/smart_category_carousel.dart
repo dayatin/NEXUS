@@ -3,6 +3,7 @@ import '../../core/contracts/nexus_repository.dart';
 import '../../core/contracts/nexus_service_dtos.dart';
 import '../../core/theme/nexus_theme.dart';
 import 'scaled_thumb_image.dart';
+import 'thumbnail_cache.dart';
 
 /// Zero-move virtual gallery category bucket (`Subphase 7.1.1`).
 enum PhotoSmartCategory {
@@ -205,7 +206,8 @@ class _SmartCategoryTileState extends State<_SmartCategoryTile> {
 
   void _initThumb() {
     if (widget.repository.isEngineLinked) {
-      _thumbFuture = widget.repository.getOrGenerateThumbnail(
+      _thumbFuture = ThumbnailLookupCache.getOrFetch(
+        widget.repository,
         widget.bucket.coverItem.fileId,
         maxPx: 200,
       );
@@ -266,13 +268,10 @@ class _SmartCategoryTileState extends State<_SmartCategoryTile> {
                       FutureBuilder<ThumbnailDto>(
                         future: _thumbFuture,
                         builder: (context, snap) {
-                          final dto = snap.data;
-                          if (dto == null || dto.kind == 'unavailable') {
+                          final path = snap.data?.resolvedDisplayPath;
+                          if (path == null) {
                             return fallback;
                           }
-                          final path = dto.cachePath.isNotEmpty
-                              ? dto.cachePath
-                              : dto.sourcePath;
                           return buildScaledThumbImage(
                             path: path,
                             cacheWidth: 200,
@@ -280,6 +279,21 @@ class _SmartCategoryTileState extends State<_SmartCategoryTile> {
                           );
                         },
                       ),
+                    const IgnorePointer(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            stops: [0.55, 1.0],
+                            colors: [
+                              Colors.transparent,
+                              Color(0xAA000000),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
                     Positioned(
                       right: 5,
                       bottom: 5,

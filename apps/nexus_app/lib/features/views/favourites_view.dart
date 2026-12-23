@@ -8,6 +8,7 @@ import '../../shared/widgets/media_viewer_overlay.dart';
 import '../../shared/widgets/nexus_empty_state.dart';
 import '../../shared/widgets/nexus_preview_sheet.dart';
 import '../../shared/widgets/scaled_thumb_image.dart';
+import '../../shared/widgets/thumbnail_cache.dart';
 import 'connected_views.dart' show formatBytes;
 
 /// Zero-move SQLite-backed Gallery Favourites view (`Subphase 8.1.1`).
@@ -354,15 +355,22 @@ class _FavouriteThumbState extends State<_FavouriteThumb> {
   @override
   void initState() {
     super.initState();
-    _future = widget.repository.getOrGenerateThumbnail(widget.fileId, maxPx: 256);
+    _future = ThumbnailLookupCache.getOrFetch(
+      widget.repository,
+      widget.fileId,
+      maxPx: 256,
+    );
   }
 
   @override
   void didUpdateWidget(covariant _FavouriteThumb oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.fileId != widget.fileId) {
-      _future =
-          widget.repository.getOrGenerateThumbnail(widget.fileId, maxPx: 256);
+      _future = ThumbnailLookupCache.getOrFetch(
+        widget.repository,
+        widget.fileId,
+        maxPx: 256,
+      );
     }
   }
 
@@ -382,9 +390,8 @@ class _FavouriteThumbState extends State<_FavouriteThumb> {
     return FutureBuilder<ThumbnailDto>(
       future: _future,
       builder: (context, snap) {
-        final dto = snap.data;
-        if (dto == null || dto.kind == 'unavailable') return fallback;
-        final path = dto.cachePath.isNotEmpty ? dto.cachePath : dto.sourcePath;
+        final path = snap.data?.resolvedDisplayPath;
+        if (path == null) return fallback;
         return buildScaledThumbImage(
           path: path,
           cacheWidth: 256,

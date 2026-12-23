@@ -1430,6 +1430,17 @@ class ThumbnailDto {
   bool get isPdfClientRender => kind == 'pdf_client_render';
   bool get isVideoPoster => kind == 'video_metadata_poster';
 
+  /// Canonical local image path to render for this descriptor.
+  ///
+  /// Uses `cachePath` only when Rust verified `kind == 'cached'`, and
+  /// `sourcePath` when `kind == 'image_source'`. Returns `null` for posters or
+  /// unavailable entries so widgets never attempt to open a non-existent cache slot.
+  String? get resolvedDisplayPath {
+    if (isCached && cachePath.isNotEmpty) return cachePath;
+    if (isImageSource && sourcePath.isNotEmpty) return sourcePath;
+    return null;
+  }
+
   factory ThumbnailDto.fromJson(Map<String, dynamic> json) => ThumbnailDto(
         fileId: json['file_id'] as int,
         cacheKey: json['cache_key'] as String,
