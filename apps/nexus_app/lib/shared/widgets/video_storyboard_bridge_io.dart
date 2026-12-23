@@ -61,14 +61,17 @@ class VideoStoryboardDescriptor {
 const MethodChannel _platformChannel =
     MethodChannel('dev.nexus.nexus_app/platform');
 
-/// Extracts 4 zero-GPL native keyframes on Android (`MediaMetadataRetriever`).
-/// Returns [VideoStoryboardDescriptor.unavailable] honestly on non-Android hosts.
+/// Extracts 4 zero-GPL native keyframes on Android (`MediaMetadataRetriever`)
+/// or Windows (Media Foundation + WIC). Returns [VideoStoryboardDescriptor.unavailable]
+/// honestly on other platforms.
 Future<VideoStoryboardDescriptor> extractVideoStoryboard({
   required String sourcePath,
   required String cachePath,
   int maxPx = 320,
 }) async {
-  if (!Platform.isAndroid || sourcePath.isEmpty || cachePath.isEmpty) {
+  if ((!Platform.isAndroid && !Platform.isWindows) ||
+      sourcePath.isEmpty ||
+      cachePath.isEmpty) {
     return VideoStoryboardDescriptor.unavailable;
   }
   try {

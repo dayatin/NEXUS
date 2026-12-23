@@ -3,8 +3,13 @@
 
 #include <flutter/dart_project.h>
 #include <flutter/flutter_view_controller.h>
+#include <flutter/method_channel.h>
+#include <flutter/standard_method_codec.h>
 
+#include <functional>
 #include <memory>
+#include <mutex>
+#include <queue>
 
 #include "win32_window.h"
 
@@ -23,11 +28,20 @@ class FlutterWindow : public Win32Window {
                          LPARAM const lparam) noexcept override;
 
  private:
+  void SetupPlatformChannel();
+  void PostToUiThread(std::function<void()> fn);
+
   // The project to run.
   flutter::DartProject project_;
 
   // The Flutter instance hosted by this window.
   std::unique_ptr<flutter::FlutterViewController> flutter_controller_;
+
+  // Native platform MethodChannel (zero-GPL Windows Media Foundation storyboards).
+  std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>>
+      platform_channel_;
+  std::mutex ui_queue_mutex_;
+  std::queue<std::function<void()>> ui_queue_;
 };
 
 #endif  // RUNNER_FLUTTER_WINDOW_H_

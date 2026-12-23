@@ -5,11 +5,12 @@ import '../../core/contracts/nexus_service_dtos.dart';
 const MethodChannel _platformChannel =
     MethodChannel('dev.nexus.nexus_app/platform');
 
-/// Extracts a real video poster frame via Android's built-in
-/// `MediaMetadataRetriever` (zero GPL, zero new packages) and returns a
-/// `cached` [ThumbnailDto] when successful.
+/// Extracts a real video poster frame via native OS APIs (Android
+/// `MediaMetadataRetriever` or Windows Media Foundation — zero GPL, zero new
+/// packages) and returns a `cached` [ThumbnailDto] when successful.
 Future<ThumbnailDto> hydrateVideoThumbnailIfSupported(ThumbnailDto dto) async {
-  if (dto.kind != 'video_metadata_poster' || !Platform.isAndroid) {
+  if (dto.kind != 'video_metadata_poster' ||
+      (!Platform.isAndroid && !Platform.isWindows)) {
     return dto;
   }
   if (dto.sourcePath.isEmpty || dto.cachePath.isEmpty) {
