@@ -23,7 +23,22 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('Expanded desktop shell navigates across all 6 primary spaces and top tabs',
+  testWidgets(
+      'App launches directly into distraction-free Gallery with no pinned left sidebar on desktop',
+      (tester) async {
+    final controller = ThemeController(ThemeMode.dark);
+    await pumpAtSize(tester, const Size(1280, 800), controller);
+
+    expect(find.byKey(const ValueKey('gallery-hub-header')), findsOneWidget);
+    expect(find.byKey(const ValueKey('gallery-drawer-btn')), findsOneWidget);
+    expect(find.byType(NavigationRail), findsNothing);
+    expect(find.byType(NavigationBar), findsNothing);
+    expect(find.byKey(const ValueKey('space-tabs-library')), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+      'Desktop slide-out drawer navigates across all 6 primary spaces and optional pin toggle works',
       (tester) async {
     final controller = ThemeController(ThemeMode.light);
     await pumpAtSize(tester, const Size(1280, 800), controller);
@@ -32,14 +47,34 @@ void main() {
     expect(NexusDestination.values.length, 16);
 
     for (final space in NexusSpace.values) {
-      final target = find.widgetWithText(ListTile, space.label);
-      expect(target, findsOneWidget, reason: 'sidebar space ${space.label}');
+      final drawerBtn = find.byIcon(Icons.menu_rounded).evaluate().isNotEmpty
+          ? find.byKey(const ValueKey('gallery-drawer-btn'))
+          : find.byKey(const ValueKey('shell-drawer-btn'));
+      await tester.tap(drawerBtn);
+      await tester.pumpAndSettle();
+      final target = find.descendant(
+        of: find.byType(Drawer),
+        matching: find.widgetWithText(ListTile, space.label),
+      );
+      expect(target, findsOneWidget, reason: 'drawer space ${space.label}');
       await tester.tap(target);
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull, reason: 'overflow on ${space.label}');
 
       for (final tab in space.tabs) {
         final chip = find.byKey(ValueKey('tab-${space.name}-${tab.id}'));
+        if (chip.evaluate().isEmpty &&
+            find.byKey(const ValueKey('gallery-drawer-btn')).evaluate().isNotEmpty) {
+          await tester.tap(find.byKey(const ValueKey('gallery-drawer-btn')));
+          await tester.pumpAndSettle();
+          await tester.tap(
+            find.descendant(
+              of: find.byType(Drawer),
+              matching: find.widgetWithText(ListTile, space.label),
+            ),
+          );
+          await tester.pumpAndSettle();
+        }
         await tester.ensureVisible(chip);
         await tester.tap(chip);
         await tester.pumpAndSettle();
@@ -52,14 +87,13 @@ void main() {
     }
   });
 
-  testWidgets('Medium tablet shell renders NavigationRail and 6-space drawer',
+  testWidgets('Medium tablet shell uses slide-out 6-space drawer with zero pinned rail',
       (tester) async {
     final controller = ThemeController(ThemeMode.system);
     await pumpAtSize(tester, const Size(800, 900), controller);
 
-    expect(find.byType(NavigationRail), findsOneWidget);
-    expect(find.byIcon(Icons.menu), findsOneWidget);
-    await tester.tap(find.byIcon(Icons.menu));
+    expect(find.byType(NavigationRail), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('gallery-drawer-btn')));
     await tester.pumpAndSettle();
     expect(find.byType(Drawer), findsOneWidget);
     expect(
@@ -85,35 +119,26 @@ void main() {
     );
   });
 
-  testWidgets('Compact mobile shell renders NavigationBar and 6-space More sheet',
+  testWidgets(
+      'Compact mobile shell launches in fullscreen Gallery with Photos/Folders bottom bar',
       (tester) async {
     final controller = ThemeController(ThemeMode.dark);
     await pumpAtSize(tester, const Size(400, 800), controller);
 
-    expect(find.byType(NavigationBar), findsOneWidget);
-    await tester.tap(find.text('More'));
+    expect(find.byKey(const ValueKey('gallery-compact-bottom-bar')), findsOneWidget);
+    expect(find.byType(NavigationBar), findsNothing);
+    expect(find.byKey(const ValueKey('gallery-drawer-btn')), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('gallery-drawer-btn')));
     await tester.pumpAndSettle();
-    expect(
+    await tester.tap(
       find.descendant(
-        of: find.byType(BottomSheet),
-        matching: find.text('Intelligence'),
+        of: find.byType(Drawer),
+        matching: find.widgetWithText(ListTile, 'Home'),
       ),
-      findsOneWidget,
     );
-    expect(
-      find.descendant(
-        of: find.byType(BottomSheet),
-        matching: find.text('Automation'),
-      ),
-      findsOneWidget,
-    );
-    expect(
-      find.descendant(
-        of: find.byType(BottomSheet),
-        matching: find.text('Settings'),
-      ),
-      findsOneWidget,
-    );
+    await tester.pumpAndSettle();
+    expect(find.byType(NavigationBar), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -122,7 +147,14 @@ void main() {
     final controller = ThemeController(ThemeMode.system);
     await pumpAtSize(tester, const Size(1280, 800), controller);
 
-    await tester.tap(find.widgetWithText(ListTile, 'Settings'));
+    await tester.tap(find.byKey(const ValueKey('gallery-drawer-btn')));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(
+        of: find.byType(Drawer),
+        matching: find.widgetWithText(ListTile, 'Settings'),
+      ),
+    );
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Dark'));

@@ -885,7 +885,14 @@ void main() {
       message: 'Folder access denied by OS.',
       retryable: false,
     );
-    await tester.tap(find.widgetWithText(ListTile, 'Library'));
+    await tester.tap(find.byKey(const ValueKey('gallery-drawer-btn')));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(
+        of: find.byType(Drawer),
+        matching: find.widgetWithText(ListTile, 'Library'),
+      ),
+    );
     await tester.pumpAndSettle();
     expect(find.text('Could not load storage roots'), findsOneWidget);
     expect(find.text('permission_denied'), findsOneWidget);
@@ -1008,8 +1015,15 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // Compact bottom nav pins Library directly (defaults to All / Browse).
-    await tester.tap(find.text('Library').first);
+    // Open slide-out drawer and select Library (defaults to All / Browse).
+    await tester.tap(find.byKey(const ValueKey('gallery-drawer-btn')));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(
+        of: find.byType(Drawer),
+        matching: find.widgetWithText(ListTile, 'Library'),
+      ),
+    );
     await tester.pumpAndSettle();
     expect(find.text('readme.md'), findsOneWidget);
 

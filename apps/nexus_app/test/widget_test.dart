@@ -5,7 +5,8 @@ import 'package:nexus_app/core/theme/theme_controller.dart';
 import 'package:nexus_app/main.dart';
 
 void main() {
-  testWidgets('NexusApp renders honest Home shell in light and dark themes',
+  testWidgets(
+      'NexusApp launches cleanly into Gallery and exposes Home & Settings via drawer / Spotlight',
       (tester) async {
     tester.view.physicalSize = const Size(1280, 800);
     tester.view.devicePixelRatio = 1.0;
@@ -22,12 +23,21 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('NEXUS — Universal File Intelligence'), findsOneWidget);
-      // Developer contract handshake is relocated out of Home into Settings -> System & Licensing.
+      // Launches into edge-to-edge Gallery (no pinned sidebar, no dev handshake leakage).
+      expect(find.byKey(const ValueKey('gallery-hub-header')), findsOneWidget);
       expect(find.text('Engine Contract Handshake'), findsNothing);
       expect(find.text('contract_handshake'), findsNothing);
 
-      // Navigate cleanly via Ctrl/Cmd+K quick jump to avoid scroll offset dependence.
+      // Navigate cleanly via Ctrl/Cmd+K Spotlight to Home -> verifies Home shell.
+      await tester.tap(find.byTooltip('Quick jump (Ctrl/Cmd+K)'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'Home');
+      await tester.pumpAndSettle();
+      await tester.testTextInput.receiveAction(TextInputAction.go);
+      await tester.pumpAndSettle();
+      expect(find.text('NEXUS — Universal File Intelligence'), findsOneWidget);
+
+      // Navigate cleanly via Ctrl/Cmd+K Spotlight to Settings -> System & Licensing.
       await tester.tap(find.byTooltip('Quick jump (Ctrl/Cmd+K)'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField), 'Settings');

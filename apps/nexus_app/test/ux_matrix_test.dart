@@ -23,6 +23,15 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('gallery-drawer-btn')));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(
+        of: find.byType(Drawer),
+        matching: find.widgetWithText(ListTile, 'Home'),
+      ),
+    );
+    await tester.pumpAndSettle();
 
     expect(find.byKey(const ValueKey('onboarding-card')), findsOneWidget);
     expect(find.text('Quick Start — Privacy-First Workflow'), findsOneWidget);

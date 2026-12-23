@@ -31,6 +31,8 @@ class NexusViewBody extends StatefulWidget {
     this.onOpenSpotlight,
     this.onOpenSpaceTab,
     this.selectedAiModel,
+    this.onOpenDrawer,
+    this.hideSpaceTabs = false,
     required this.repository,
     required this.contractInfo,
     required this.contractError,
@@ -45,6 +47,8 @@ class NexusViewBody extends StatefulWidget {
   final VoidCallback? onOpenSpotlight;
   final void Function(NexusSpace space, String tabId)? onOpenSpaceTab;
   final String? selectedAiModel;
+  final VoidCallback? onOpenDrawer;
+  final bool hideSpaceTabs;
   final NexusEngineRepository repository;
   final ContractInfo? contractInfo;
   final Object? contractError;
@@ -112,7 +116,7 @@ class _NexusViewBodyState extends State<NexusViewBody> {
         ? _buildPendingTab(context, activeTab)
         : _buildDestinationBody(context);
 
-    if (spaceTabs.isEmpty || widget.onSelectTab == null) {
+    if (spaceTabs.isEmpty || widget.onSelectTab == null || widget.hideSpaceTabs) {
       return content;
     }
 
@@ -217,6 +221,9 @@ class _NexusViewBodyState extends State<NexusViewBody> {
         ),
       NexusDestination.images => GalleryHubView(
           repository: repository,
+          onOpenDrawer: widget.onOpenDrawer,
+          onOpenSpotlight: widget.onOpenSpotlight,
+          onOpenHome: () => onNavigate(NexusDestination.home),
           onOpenSettings: () => onNavigate(NexusDestination.settings),
           onCompareDuplicates: () => widget.onOpenSpaceTab?.call(
             NexusSpace.storageStudio,

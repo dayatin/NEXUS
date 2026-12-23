@@ -31,6 +31,9 @@ class GalleryHubView extends StatefulWidget {
     this.onOpenBin,
     this.onOpenSettings,
     this.onCompareDuplicates,
+    this.onOpenDrawer,
+    this.onOpenSpotlight,
+    this.onOpenHome,
   });
 
   final NexusEngineRepository repository;
@@ -39,6 +42,9 @@ class GalleryHubView extends StatefulWidget {
   final VoidCallback? onOpenBin;
   final VoidCallback? onOpenSettings;
   final VoidCallback? onCompareDuplicates;
+  final VoidCallback? onOpenDrawer;
+  final VoidCallback? onOpenSpotlight;
+  final VoidCallback? onOpenHome;
 
   @override
   State<GalleryHubView> createState() => _GalleryHubViewState();
@@ -115,6 +121,8 @@ class _GalleryHubViewState extends State<GalleryHubView> {
         }
       case 'settings':
         widget.onOpenSettings?.call();
+      case 'home':
+        widget.onOpenHome?.call();
     }
   }
 
@@ -163,6 +171,16 @@ class _GalleryHubViewState extends State<GalleryHubView> {
                   ),
                   child: Row(
                     children: [
+                      if (widget.onOpenDrawer != null) ...[
+                        IconButton(
+                          key: const ValueKey('gallery-drawer-btn'),
+                          tooltip: 'All spaces & tools',
+                          icon: const Icon(Icons.menu_rounded, size: 22),
+                          visualDensity: VisualDensity.compact,
+                          onPressed: widget.onOpenDrawer,
+                        ),
+                        const SizedBox(width: 4),
+                      ],
                       Container(
                         width: 28,
                         height: 28,
@@ -184,12 +202,17 @@ class _GalleryHubViewState extends State<GalleryHubView> {
                         ),
                       ),
                       const SizedBox(width: 10),
-                      Text(
-                        'Gallery',
-                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.w600,
-                              letterSpacing: -0.2,
-                            ),
+                      Flexible(
+                        child: Text(
+                          'Gallery',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style:
+                              Theme.of(context).textTheme.titleMedium?.copyWith(
+                                    fontWeight: FontWeight.w600,
+                                    letterSpacing: -0.2,
+                                  ),
+                        ),
                       ),
                       if (_activeFolder != null && !_showRawFilter) ...[
                         const SizedBox(width: 10),
@@ -240,6 +263,14 @@ class _GalleryHubViewState extends State<GalleryHubView> {
                         ),
                         const SizedBox(width: 4),
                       ],
+                      if (widget.onOpenSpotlight != null)
+                        IconButton(
+                          key: const ValueKey('gallery-search-btn'),
+                          tooltip: 'Quick jump (Ctrl/Cmd+K)',
+                          icon: const Icon(Icons.search_rounded, size: 21),
+                          visualDensity: VisualDensity.compact,
+                          onPressed: widget.onOpenSpotlight,
+                        ),
                       PopupMenuButton<String>(
                         key: const ValueKey('gallery-overflow-menu'),
                         icon: const Icon(Icons.more_vert_rounded),
@@ -267,6 +298,11 @@ class _GalleryHubViewState extends State<GalleryHubView> {
                             value: 'bin',
                             child: Text('Bin'),
                           ),
+                          if (widget.onOpenHome != null)
+                            const PopupMenuItem(
+                              value: 'home',
+                              child: Text('Home dashboard'),
+                            ),
                           const PopupMenuItem(
                             value: 'settings',
                             child: Text('Settings'),

@@ -31,9 +31,9 @@ class AdaptiveShell extends StatefulWidget {
 }
 
 class _AdaptiveShellState extends State<AdaptiveShell> {
-  NexusDestination _selected = NexusDestination.home;
-  String? _activeTabId;
-  bool _sidebarCollapsed = false;
+  NexusDestination _selected = NexusDestination.images;
+  String? _activeTabId = 'images';
+  bool _pinSidebar = false;
   String? _selectedAiModel;
   late final Future<ContractInfo> _contractFuture;
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
@@ -199,9 +199,10 @@ class _AdaptiveShellState extends State<AdaptiveShell> {
             builder: (context, constraints) {
               final width = constraints.maxWidth;
               final isCompact = width < NexusTokens.compactMax;
-              final isMedium = width >= NexusTokens.compactMax &&
-                  width <= NexusTokens.mediumMax;
               final isExpanded = width > NexusTokens.mediumMax;
+
+              final isGalleryFullscreen =
+                  _selected == NexusDestination.images && !_pinSidebar;
 
               final body = FutureBuilder<ContractInfo>(
                 future: _contractFuture,
@@ -209,6 +210,9 @@ class _AdaptiveShellState extends State<AdaptiveShell> {
                   return NexusViewBody(
                     destination: _selected,
                     activeTab: activeTab,
+                    hideSpaceTabs: isGalleryFullscreen,
+                    onOpenDrawer: () =>
+                        _scaffoldKey.currentState?.openDrawer(),
                     onSelectTab: _selectTab,
                     onOpenSpotlight: _openPalette,
                     selectedAiModel: _selectedAiModel,
@@ -233,78 +237,68 @@ class _AdaptiveShellState extends State<AdaptiveShell> {
 
               return Scaffold(
                 key: _scaffoldKey,
-                appBar: AppBar(
-                  title: Text(appBarTitle),
-                  bottom: PreferredSize(
-                    preferredSize: const Size.fromHeight(1),
-                    child: Divider(height: 1, color: surfaces.hairline),
-                  ),
-                  leading: isMedium
-                      ? IconButton(
-                          tooltip: 'All spaces',
+                appBar: isGalleryFullscreen
+                    ? null
+                    : AppBar(
+                        title: Text(appBarTitle),
+                        bottom: PreferredSize(
+                          preferredSize: const Size.fromHeight(1),
+                          child: Divider(height: 1, color: surfaces.hairline),
+                        ),
+                        leading: IconButton(
+                          key: const ValueKey('shell-drawer-btn'),
+                          tooltip: 'All spaces & tools',
                           icon: const Icon(Icons.menu),
                           onPressed: () =>
                               _scaffoldKey.currentState?.openDrawer(),
-                        )
-                      : isExpanded
-                          ? IconButton(
-                              tooltip: _sidebarCollapsed
-                                  ? 'Expand sidebar'
-                                  : 'Collapse sidebar',
-                              icon: Icon(
-                                _sidebarCollapsed
-                                    ? Icons.menu_open
-                                    : Icons.menu,
-                              ),
-                              onPressed: () => setState(
-                                () => _sidebarCollapsed = !_sidebarCollapsed,
-                              ),
-                            )
-                          : null,
-                  actions: [
-                    IconButton(
-                      tooltip: 'Quick jump (Ctrl/Cmd+K)',
-                      icon: const Icon(Icons.search),
-                      onPressed: _openPalette,
-                    ),
-                    _EngineStatusChip(
-                      isLinked: widget.repository.isEngineLinked,
-                      compact: isCompact,
-                    ),
-                    LocalAiStatusButton(
-                      repository: widget.repository,
-                      selectedModel: _selectedAiModel,
-                      compact: isCompact,
-                      onModelChanged: (m) =>
-                          setState(() => _selectedAiModel = m),
-                    ),
-                    ValueListenableBuilder<ThemeMode>(
-                      valueListenable: widget.themeController,
-                      builder: (context, mode, _) {
-                        final icon = switch (mode) {
-                          ThemeMode.system => Icons.brightness_auto_outlined,
-                          ThemeMode.light => Icons.light_mode_outlined,
-                          ThemeMode.dark => Icons.dark_mode_outlined,
-                        };
-                        return IconButton(
-                          tooltip: 'Theme: ${mode.name} (tap to cycle)',
-                          icon: Icon(icon),
-                          onPressed: widget.themeController.cycle,
-                        );
-                      },
-                    ),
-                    const SizedBox(width: 8),
-                  ],
-                ),
-                drawer: isMedium
-                    ? Drawer(
-                        backgroundColor: surfaces.surface,
-                        child: SafeArea(
-                          child: ListView(
-                            padding: const EdgeInsets.only(bottom: 24),
+                        ),
+                        actions: [
+                          IconButton(
+                            tooltip: 'Quick jump (Ctrl/Cmd+K)',
+                            icon: const Icon(Icons.search),
+                            onPressed: _openPalette,
+                          ),
+                          _EngineStatusChip(
+                            isLinked: widget.repository.isEngineLinked,
+                            compact: isCompact,
+                          ),
+                          LocalAiStatusButton(
+                            repository: widget.repository,
+                            selectedModel: _selectedAiModel,
+                            compact: isCompact,
+                            onModelChanged: (m) =>
+                                setState(() => _selectedAiModel = m),
+                          ),
+                          ValueListenableBuilder<ThemeMode>(
+                            valueListenable: widget.themeController,
+                            builder: (context, mode, _) {
+                              final icon = switch (mode) {
+                                ThemeMode.system =>
+                                  Icons.brightness_auto_outlined,
+                                ThemeMode.light => Icons.light_mode_outlined,
+                                ThemeMode.dark => Icons.dark_mode_outlined,
+                              };
+                              return IconButton(
+                                tooltip: 'Theme: ${mode.name} (tap to cycle)',
+                                icon: Icon(icon),
+                                onPressed: widget.themeController.cycle,
+                              );
+                            },
+                          ),
+                          const SizedBox(width: 8),
+                        ],
+                      ),
+                drawer: Drawer(
+                  backgroundColor: surfaces.surface,
+                  child: SafeArea(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(20, 18, 12, 10),
+                          child: Row(
                             children: [
-                              const Padding(
-                                padding: EdgeInsets.fromLTRB(20, 18, 16, 10),
+                              const Expanded(
                                 child: Text(
                                   'NEXUS',
                                   style: TextStyle(
@@ -314,95 +308,150 @@ class _AdaptiveShellState extends State<AdaptiveShell> {
                                   ),
                                 ),
                               ),
+                              IconButton(
+                                tooltip: 'Quick jump (Ctrl/Cmd+K)',
+                                icon: const Icon(Icons.search, size: 20),
+                                onPressed: () {
+                                  Navigator.of(context).pop();
+                                  _openPalette();
+                                },
+                              ),
+                            ],
+                          ),
+                        ),
+                        Expanded(
+                          child: ListView(
+                            padding: const EdgeInsets.only(bottom: 12),
+                            children: [
                               ..._buildSpaceTiles(
                                 onTap: (space) {
                                   Navigator.of(context).pop();
                                   _selectSpace(space);
                                 },
                               ),
+                              const Divider(height: 20),
+                              ListTile(
+                                dense: true,
+                                leading: const Icon(
+                                  Icons.photo_library_outlined,
+                                  size: 20,
+                                ),
+                                title: const Text('Gallery (Photos & Folders)'),
+                                onTap: () {
+                                  Navigator.of(context).pop();
+                                  _selectDestination(
+                                    NexusDestination.images,
+                                    tabId: 'images',
+                                  );
+                                },
+                              ),
+                              if (isExpanded)
+                                SwitchListTile(
+                                  key: const ValueKey('pin-sidebar-switch'),
+                                  dense: true,
+                                  secondary: const Icon(
+                                    Icons.push_pin_outlined,
+                                    size: 18,
+                                  ),
+                                  title: const Text('Pin sidebar on desktop'),
+                                  value: _pinSidebar,
+                                  onChanged: (v) {
+                                    Navigator.of(context).pop();
+                                    setState(() => _pinSidebar = v);
+                                  },
+                                ),
                             ],
                           ),
                         ),
-                      )
-                    : null,
-                body: Row(
-                  children: [
-                    if (isExpanded && !_sidebarCollapsed)
-                      SizedBox(
-                        width: NexusTokens.sidebarWidth,
-                        child: Material(
-                          color: surfaces.canvas,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
+                          child: Row(
                             children: [
-                              const Padding(
-                                padding: EdgeInsets.fromLTRB(20, 16, 16, 12),
-                                child: Text(
-                                  'NEXUS',
-                                  style: TextStyle(
-                                    fontSize: 18,
-                                    fontWeight: FontWeight.w800,
-                                    letterSpacing: 1.4,
-                                  ),
+                              Expanded(
+                                child: _EngineStatusChip(
+                                  isLinked: widget.repository.isEngineLinked,
+                                  compact: false,
                                 ),
                               ),
-                              Expanded(
-                                child: ListView(
-                                  padding: const EdgeInsets.only(bottom: 24),
-                                  children: _buildSpaceTiles(
-                                    onTap: _selectSpace,
-                                  ),
-                                ),
+                              LocalAiStatusButton(
+                                repository: widget.repository,
+                                selectedModel: _selectedAiModel,
+                                compact: true,
+                                onModelChanged: (m) =>
+                                    setState(() => _selectedAiModel = m),
+                              ),
+                              ValueListenableBuilder<ThemeMode>(
+                                valueListenable: widget.themeController,
+                                builder: (context, mode, _) {
+                                  final icon = switch (mode) {
+                                    ThemeMode.system =>
+                                      Icons.brightness_auto_outlined,
+                                    ThemeMode.light => Icons.light_mode_outlined,
+                                    ThemeMode.dark => Icons.dark_mode_outlined,
+                                  };
+                                  return IconButton(
+                                    tooltip: 'Theme: ${mode.name}',
+                                    icon: Icon(icon, size: 20),
+                                    onPressed: widget.themeController.cycle,
+                                  );
+                                },
                               ),
                             ],
                           ),
                         ),
-                      ),
-                    if (isMedium || (isExpanded && _sidebarCollapsed))
-                      NavigationRail(
-                        backgroundColor: surfaces.canvas,
-                        selectedIndex: compactPinnedSpaces.contains(_activeSpace)
-                            ? compactPinnedSpaces.indexOf(_activeSpace)
-                            : 3,
-                        onDestinationSelected: (idx) {
-                          if (idx < compactPinnedSpaces.length) {
-                            _selectSpace(compactPinnedSpaces[idx]);
-                          } else if (isMedium) {
-                            _scaffoldKey.currentState?.openDrawer();
-                          } else {
-                            setState(() => _sidebarCollapsed = false);
-                          }
-                        },
-                        labelType: NavigationRailLabelType.all,
-                        destinations: [
-                          for (final s in compactPinnedSpaces)
-                            NavigationRailDestination(
-                              icon: Icon(s.icon),
-                              selectedIcon: Icon(s.selectedIcon),
-                              label: Text(
-                                s == NexusSpace.storageStudio
-                                    ? 'Storage'
-                                    : s.label,
+                      ],
+                    ),
+                  ),
+                ),
+                body: isGalleryFullscreen
+                    ? SafeArea(child: body)
+                    : Row(
+                        children: [
+                          if (isExpanded && _pinSidebar) ...[
+                            SizedBox(
+                              width: NexusTokens.sidebarWidth,
+                              child: Material(
+                                color: surfaces.canvas,
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    const Padding(
+                                      padding:
+                                          EdgeInsets.fromLTRB(20, 16, 16, 12),
+                                      child: Text(
+                                        'NEXUS',
+                                        style: TextStyle(
+                                          fontSize: 18,
+                                          fontWeight: FontWeight.w800,
+                                          letterSpacing: 1.4,
+                                        ),
+                                      ),
+                                    ),
+                                    Expanded(
+                                      child: ListView(
+                                        padding:
+                                            const EdgeInsets.only(bottom: 24),
+                                        children: _buildSpaceTiles(
+                                          onTap: _selectSpace,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
                             ),
-                          const NavigationRailDestination(
-                            icon: Icon(Icons.apps_outlined),
-                            selectedIcon: Icon(Icons.apps),
-                            label: Text('More'),
-                          ),
+                            VerticalDivider(width: 1, color: surfaces.hairline),
+                          ],
+                          Expanded(child: body),
                         ],
                       ),
-                    if (!isCompact)
-                      VerticalDivider(width: 1, color: surfaces.hairline),
-                    Expanded(child: body),
-                  ],
-                ),
-                bottomNavigationBar: isCompact
+                bottomNavigationBar: (isCompact && !isGalleryFullscreen)
                     ? NavigationBar(
                         backgroundColor: surfaces.surface,
-                        selectedIndex: compactPinnedSpaces.contains(_activeSpace)
-                            ? compactPinnedSpaces.indexOf(_activeSpace)
-                            : 3,
+                        selectedIndex:
+                            compactPinnedSpaces.contains(_activeSpace)
+                                ? compactPinnedSpaces.indexOf(_activeSpace)
+                                : 3,
                         onDestinationSelected: (idx) {
                           if (idx < compactPinnedSpaces.length) {
                             _selectSpace(compactPinnedSpaces[idx]);

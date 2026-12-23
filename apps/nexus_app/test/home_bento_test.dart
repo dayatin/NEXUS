@@ -83,6 +83,15 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('gallery-drawer-btn')));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(
+        of: find.byType(Drawer),
+        matching: find.widgetWithText(ListTile, 'Home'),
+      ),
+    );
+    await tester.pumpAndSettle();
 
     expect(find.byKey(const ValueKey('hero-intent-bar')), findsOneWidget);
     expect(
@@ -124,6 +133,15 @@ void main() {
       NexusApp(
         repository: _HomeFakeRepo(),
         themeController: ThemeController(ThemeMode.dark),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('gallery-drawer-btn')));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(
+        of: find.byType(Drawer),
+        matching: find.widgetWithText(ListTile, 'Home'),
       ),
     );
     await tester.pumpAndSettle();
