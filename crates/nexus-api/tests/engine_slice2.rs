@@ -670,3 +670,95 @@ fn engine_zero_move_favourites_toggle_and_root_filter() {
 
     let _ = fs::remove_dir_all(&base);
 }
+
+#[test]
+fn engine_slice2_timeline_paginates_past_500_and_search_matches_substrings() {
+    let base = temp_dir("paginate-substring");
+    let root = base.join("media");
+    let games = root.join("Games");
+    fs::create_dir_all(&games).expect("mkdir games");
+
+    // Seed 520 filler files so Games/shot.png lands past MAX_PAGE_LIMIT (500).
+    for i in 0..520 {
+        fs::write(root.join(format!("filler_{i:04}.txt")), "x").expect("write filler");
+    }
+    fs::write(games.join("shot.png"), b"\x89PNG\r\n\x1a\n").expect("write png");
+    fs::write(root.join("Mersal_2017_1080p.mp4"), b"fake").expect("write mp4");
+    fs::write(
+        root.join("photos-Passport_(35x45).png"),
+        b"\x89PNG\r\n\x1a\n",
+    )
+    .expect("write passport");
+
+    let mut engine = EngineSession::open(base.join("db.sqlite")).expect("open");
+    engine
+        .open_search_dir(base.join("tantivy"))
+        .expect("open search");
+    engine.add_root("r1", "Media", &root).expect("add root");
+    engine.index_root("r1", false, None).expect("index");
+    engine.sync_search_outbox(500).expect("sync 1");
+    engine.sync_search_outbox(500).expect("sync 2");
+
+    // Timeline MUST include Games/shot.png past row #500.
+    let timeline = engine
+        .list_media_timeline(&["r1".to_owned()], "images")
+        .expect("timeline");
+    let names: Vec<&str> = timeline
+        .iter()
+        .flat_map(|b| b.items.iter().map(|i| i.display_name.as_str()))
+        .collect();
+    assert!(
+        names.contains(&"shot.png"),
+        "expected shot.png past 500-row cap, got {names:?}"
+    );
+
+    // Substring search MUST match underscored/bracketed filenames & folder paths cleanly.
+    let cancel = nexus_kernel::CancelToken::new();
+    let res_mersal = engine
+        .scoped_search(
+            &nexus_api::ScopedSearchQuery {
+                query: "Mersal (2017)".to_owned(),
+                limit: 10,
+                ..nexus_api::ScopedSearchQuery::default()
+            },
+            &cancel,
+        )
+        .expect("search mersal");
+    assert!(
+        res_mersal
+            .hits
+            .iter()
+            .any(|h| h.display_name == "Mersal_2017_1080p.mp4")
+    );
+
+    let res_pass = engine
+        .scoped_search(
+            &nexus_api::ScopedSearchQuery {
+                query: "passport".to_owned(),
+                limit: 10,
+                ..nexus_api::ScopedSearchQuery::default()
+            },
+            &cancel,
+        )
+        .expect("search passport");
+    assert!(
+        res_pass
+            .hits
+            .iter()
+            .any(|h| h.display_name == "photos-Passport_(35x45).png")
+    );
+
+    let res_folder = engine
+        .scoped_search(
+            &nexus_api::ScopedSearchQuery {
+                query: "games".to_owned(),
+                limit: 10,
+                ..nexus_api::ScopedSearchQuery::default()
+            },
+            &cancel,
+        )
+        .expect("search folder");
+    assert!(res_folder.hits.iter().any(|h| h.display_name == "shot.png"));
+
+    let _ = fs::remove_dir_all(&base);
+}

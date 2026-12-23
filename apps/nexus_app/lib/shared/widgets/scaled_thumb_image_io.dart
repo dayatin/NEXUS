@@ -11,10 +11,8 @@ Widget buildScaledThumbImage({
   required int cacheWidth,
   required Widget fallback,
 }) {
-  final file = File(path);
-  if (!file.existsSync()) return fallback;
   return Image.file(
-    file,
+    File(path),
     fit: BoxFit.cover,
     cacheWidth: cacheWidth,
     filterQuality: FilterQuality.medium,

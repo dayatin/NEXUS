@@ -660,13 +660,31 @@ impl NexusSearchIndex {
                 vec![self.fields.display_name, self.fields.body],
             );
             parser.set_field_boost(self.fields.display_name, 3.0);
-            let parsed = parser.parse_query(trimmed).map_err(|e| {
-                NexusError::new(
-                    NexusErrorCode::InvalidArgument,
-                    format!("invalid scoped search query: {e}"),
-                    false,
-                )
-            })?;
+            let parsed = match parser.parse_query(trimmed) {
+                Ok(q) => q,
+                Err(_) => {
+                    // Sanitize Tantivy syntax characters (`(`, `)`, `[`, `]`, `:`, `-`, etc.)
+                    // so raw filenames like `Mersal (2017) [1080p]` search safely.
+                    let safe_tokens: Vec<String> = trimmed
+                        .split(|c: char| !c.is_alphanumeric())
+                        .filter(|t| !t.is_empty())
+                        .map(|t| t.to_lowercase())
+                        .collect();
+                    if safe_tokens.is_empty() {
+                        return Ok(Box::new(BooleanQuery::new(vec![(
+                            Occur::MustNot,
+                            Box::new(AllQuery) as Box<dyn Query>,
+                        )])));
+                    }
+                    parser.parse_query(&safe_tokens.join(" ")).map_err(|e| {
+                        NexusError::new(
+                            NexusErrorCode::InvalidArgument,
+                            format!("invalid scoped search query: {e}"),
+                            false,
+                        )
+                    })?
+                }
+            };
             clauses.push((Occur::Must, parsed));
         }
 

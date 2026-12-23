@@ -451,11 +451,16 @@ impl EngineSession {
     }
 
     /// Execute a multi-root, modality, size, and modified-date scoped search (`Subphase 2.1.1`).
+    ///
+    /// Runs Tantivy BM25/full-text search first and merges fast SQLite substring matches
+    /// on `display_name`, `rel_path`, and `ext` so filenames with underscores/dots/hyphens
+    /// (e.g. `IMG_20261219`, `Mersal_2017`, `photos-Passport`) and folder names always match.
     pub fn scoped_search(
         &self,
         req: &ScopedSearchQuery,
         cancel: &CancelToken,
     ) -> NexusResult<SearchPageDto> {
+        let clamped_limit = req.limit.clamp(1, MAX_PAGE_LIMIT);
         let q = SearchScopedQuery {
             query: req.query.clone(),
             root_ids: req.root_ids.clone(),
@@ -463,13 +468,152 @@ impl EngineSession {
             min_bytes: req.min_bytes,
             max_bytes: req.max_bytes,
             modified_after_epoch: req.modified_after_epoch,
-            limit: req.limit.clamp(1, MAX_PAGE_LIMIT),
+            limit: clamped_limit,
             offset: req.offset,
         };
-        Ok(SearchPageDto::from(
-            self.require_search()?
-                .scoped_search_page(&q, &self.store, cancel)?,
-        ))
+        let mut page = match self.require_search() {
+            Ok(idx) => SearchPageDto::from(idx.scoped_search_page(&q, &self.store, cancel)?),
+            Err(_) => SearchPageDto {
+                hits: Vec::new(),
+                total_hits: 0,
+                facets: SearchFacetsDto::default(),
+                cancelled: false,
+            },
+        };
+
+        let raw_query = req.query.trim();
+        if cancel.is_cancelled() || raw_query.is_empty() || page.hits.len() >= clamped_limit {
+            return Ok(page);
+        }
+
+        let tokens: Vec<String> = raw_query
+            .split_whitespace()
+            .map(|t| t.to_ascii_lowercase())
+            .filter(|t| !t.is_empty())
+            .collect();
+        if tokens.is_empty() {
+            return Ok(page);
+        }
+
+        let allow_roots: std::collections::HashSet<&str> = req
+            .root_ids
+            .iter()
+            .map(|r| r.trim())
+            .filter(|r| !r.is_empty())
+            .collect();
+        let mut allow_exts: std::collections::HashSet<String> = std::collections::HashSet::new();
+        for m in &req.modalities {
+            let expanded = nexus_search::modality_extensions(m);
+            if !expanded.is_empty() {
+                for ext in expanded {
+                    allow_exts.insert((*ext).to_owned());
+                }
+            } else {
+                let clean = m.trim().trim_start_matches('.').to_ascii_lowercase();
+                if !clean.is_empty() {
+                    allow_exts.insert(clean);
+                }
+            }
+        }
+        let cutoff_ms = req.modified_after_epoch.map(|s| s.saturating_mul(1000));
+        let mut seen: std::collections::HashSet<u64> =
+            page.hits.iter().map(|h| h.file_id).collect();
+        let single_root = if req.root_ids.len() == 1 {
+            let trimmed = req.root_ids[0].trim();
+            if trimmed.is_empty() {
+                None
+            } else {
+                Some(RootId(trimmed.to_owned()))
+            }
+        } else {
+            None
+        };
+
+        const MAX_SCAN: usize = 10_000;
+        let mut offset = 0usize;
+        let mut scanned = 0usize;
+        let mut fallback_hits: Vec<RichSearchHitDto> = Vec::new();
+        while scanned < MAX_SCAN && page.hits.len() + fallback_hits.len() < clamped_limit {
+            if cancel.is_cancelled() {
+                page.cancelled = true;
+                break;
+            }
+            let batch = self.store.browse_files(&BrowseFilter {
+                root_id: single_root.clone(),
+                min_size_bytes: req.min_bytes,
+                limit: MAX_PAGE_LIMIT,
+                offset,
+                ..BrowseFilter::default()
+            })?;
+            if batch.is_empty() {
+                break;
+            }
+            let batch_len = batch.len();
+            for f in batch {
+                scanned += 1;
+                if seen.contains(&f.id.0) {
+                    continue;
+                }
+                if !allow_roots.is_empty() && !allow_roots.contains(f.root_id.0.as_str()) {
+                    continue;
+                }
+                let ext_lower = f.ext.to_ascii_lowercase();
+                if !allow_exts.is_empty() && !allow_exts.contains(&ext_lower) {
+                    continue;
+                }
+                if let Some(max_b) = req.max_bytes
+                    && f.size_bytes > max_b
+                {
+                    continue;
+                }
+                if let Some(min_ms) = cutoff_ms
+                    && f.mtime_ms < min_ms
+                {
+                    continue;
+                }
+                let name_lower = f.display_name.to_ascii_lowercase();
+                let path_lower = f.rel_path.replace('\\', "/").to_ascii_lowercase();
+                if !tokens.iter().all(|t| {
+                    name_lower.contains(t) || path_lower.contains(t) || ext_lower.contains(t)
+                }) {
+                    continue;
+                }
+                let matched_name = tokens
+                    .iter()
+                    .any(|t| name_lower.contains(t) || ext_lower.contains(t));
+                seen.insert(f.id.0);
+                fallback_hits.push(RichSearchHitDto {
+                    file_id: f.id.0,
+                    display_name: f.display_name,
+                    rel_path: f.rel_path,
+                    root_id: f.root_id.0,
+                    ext: ext_lower,
+                    size_bytes: f.size_bytes,
+                    mtime_ms: f.mtime_ms,
+                    snippet: None,
+                    matched_timestamp_ms: None,
+                    matched_page_number: None,
+                    match_reason: if matched_name {
+                        "Filename".to_owned()
+                    } else {
+                        "Folder Path".to_owned()
+                    },
+                    score: if matched_name { 0.8 } else { 0.5 },
+                });
+                if page.hits.len() + fallback_hits.len() >= clamped_limit {
+                    break;
+                }
+            }
+            if batch_len < MAX_PAGE_LIMIT {
+                break;
+            }
+            offset += batch_len;
+        }
+        if !fallback_hits.is_empty() {
+            page.total_hits = page.total_hits.max(page.hits.len() + fallback_hits.len());
+            page.hits.extend(fallback_hits);
+        }
+        Ok(page)
     }
 
     /// Fuse Tantivy BM25 + optional multi-shard `NXV1` vector hits via RRF (`Subphase 6.2.4`).
@@ -1038,66 +1182,94 @@ impl EngineSession {
     }
 
     /// Group indexed media items chronologically by `YYYY-MM` (UTC `mtime` fallback when EXIF is absent).
+    ///
+    /// Paginates across up to `10,000` indexed files (matching `list_folder_summaries`) so folders
+    /// beyond row #500 never appear empty, and bounds synchronous image header probes so large mobile
+    /// libraries load rapidly.
     pub fn list_media_timeline(
         &self,
         root_ids: &[String],
         media_type: &str,
     ) -> NexusResult<Vec<MediaTimelineBucketDto>> {
+        const MAX_SCAN: usize = 10_000;
         let exts = nexus_search::modality_extensions(media_type);
         let filter_roots: std::collections::HashSet<&str> = root_ids
             .iter()
             .map(|r| r.trim())
             .filter(|r| !r.is_empty())
             .collect();
-        let files = self
-            .store
-            .browse_files(&nexus_storage::collections::BrowseFilter {
-                limit: MAX_PAGE_LIMIT,
-                offset: 0,
-                ..nexus_storage::collections::BrowseFilter::default()
-            })?;
+        let single_root = if filter_roots.len() == 1 {
+            filter_roots.iter().next().map(|r| RootId((*r).to_owned()))
+        } else {
+            None
+        };
+        // Bound synchronous disk header reads so opening Gallery with 2,000+ photos stays snappy.
+        let max_header_probes = if single_root.is_some() { 250 } else { 150 };
+        let mut header_probes = 0usize;
 
         let mut by_month: std::collections::BTreeMap<String, Vec<MediaTimelineItemDto>> =
             std::collections::BTreeMap::new();
         let lim = nexus_media::MediaLimits::default();
-
-        for f in files {
-            if !filter_roots.is_empty() && !filter_roots.contains(f.root_id.0.as_str()) {
-                continue;
+        let mut offset = 0usize;
+        let mut scanned = 0usize;
+        while scanned < MAX_SCAN {
+            let files = self
+                .store
+                .browse_files(&nexus_storage::collections::BrowseFilter {
+                    root_id: single_root.clone(),
+                    limit: MAX_PAGE_LIMIT,
+                    offset,
+                    ..nexus_storage::collections::BrowseFilter::default()
+                })?;
+            if files.is_empty() {
+                break;
             }
-            let ext_lower = f.ext.to_ascii_lowercase();
-            if !exts.is_empty() && !exts.contains(&ext_lower.as_str()) {
-                continue;
+            let page_len = files.len();
+            for f in files {
+                scanned += 1;
+                if !filter_roots.is_empty() && !filter_roots.contains(f.root_id.0.as_str()) {
+                    continue;
+                }
+                let ext_lower = f.ext.to_ascii_lowercase();
+                if !exts.is_empty() && !exts.contains(&ext_lower.as_str()) {
+                    continue;
+                }
+                let (width, height) = if header_probes < max_header_probes
+                    && matches!(
+                        ext_lower.as_str(),
+                        "png" | "jpg" | "jpeg" | "webp" | "gif" | "bmp"
+                    ) {
+                    header_probes += 1;
+                    self.canonical_root_path(&f.root_id.0)
+                        .ok()
+                        .and_then(|rp| nexus_filesystem::resolve_within_root(&rp, &f.rel_path).ok())
+                        .and_then(|abs| nexus_media::inspect_image_file_header(&abs, &lim).ok())
+                        .map(|h| (Some(h.width), Some(h.height)))
+                        .unwrap_or((None, None))
+                } else {
+                    (None, None)
+                };
+                let month_key = epoch_ms_to_year_month(f.mtime_ms);
+                by_month
+                    .entry(month_key)
+                    .or_default()
+                    .push(MediaTimelineItemDto {
+                        file_id: f.id.0,
+                        display_name: f.display_name,
+                        rel_path: f.rel_path,
+                        root_id: f.root_id.0,
+                        ext: ext_lower,
+                        size_bytes: f.size_bytes,
+                        mtime_ms: f.mtime_ms,
+                        width,
+                        height,
+                        date_source: "mtime".to_owned(),
+                    });
             }
-            let (width, height) = if matches!(
-                ext_lower.as_str(),
-                "png" | "jpg" | "jpeg" | "webp" | "gif" | "bmp"
-            ) {
-                self.canonical_root_path(&f.root_id.0)
-                    .ok()
-                    .and_then(|rp| nexus_filesystem::resolve_within_root(&rp, &f.rel_path).ok())
-                    .and_then(|abs| nexus_media::inspect_image_file_header(&abs, &lim).ok())
-                    .map(|h| (Some(h.width), Some(h.height)))
-                    .unwrap_or((None, None))
-            } else {
-                (None, None)
-            };
-            let month_key = epoch_ms_to_year_month(f.mtime_ms);
-            by_month
-                .entry(month_key)
-                .or_default()
-                .push(MediaTimelineItemDto {
-                    file_id: f.id.0,
-                    display_name: f.display_name,
-                    rel_path: f.rel_path,
-                    root_id: f.root_id.0,
-                    ext: ext_lower,
-                    size_bytes: f.size_bytes,
-                    mtime_ms: f.mtime_ms,
-                    width,
-                    height,
-                    date_source: "mtime".to_owned(),
-                });
+            if page_len < MAX_PAGE_LIMIT {
+                break;
+            }
+            offset += page_len;
         }
 
         let mut buckets: Vec<MediaTimelineBucketDto> = by_month

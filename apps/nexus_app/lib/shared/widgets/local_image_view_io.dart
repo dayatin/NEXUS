@@ -9,17 +9,16 @@ class LocalImagePreview extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final file = File(absPath);
-    if (!file.existsSync()) {
-      return const Center(child: Text('Image file not found on disk.'));
-    }
     return InteractiveViewer(
       minScale: 0.5,
       maxScale: 5.0,
       child: Center(
         child: Image.file(
-          file,
+          File(absPath),
           fit: BoxFit.contain,
+          cacheWidth: 2048,
+          filterQuality: FilterQuality.medium,
+          gaplessPlayback: true,
           errorBuilder: (_, error, _) => Center(
             child: Padding(
               padding: const EdgeInsets.all(16),

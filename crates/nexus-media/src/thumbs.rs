@@ -267,9 +267,17 @@ pub fn plan_or_lookup_thumbnail(
     }
 
     match clean_ext.as_str() {
-        "png" | "jpg" | "jpeg" | "webp" | "gif" | "bmp" => {
+        "png" | "jpg" | "jpeg" | "webp" | "gif" | "bmp" | "heic" | "heif" | "tiff" | "tif"
+        | "avif" | "svg" => {
             let lim = MediaLimits::default();
-            let header = inspect_image_file_header(source_path, &lim)?;
+            let (width, height, note) = match inspect_image_file_header(source_path, &lim) {
+                Ok(header) => (Some(header.width), Some(header.height), None),
+                Err(_) => (
+                    None,
+                    None,
+                    Some("Header skipped; delegating decode to platform codec.".to_owned()),
+                ),
+            };
             Ok(ThumbnailDescriptor {
                 file_id,
                 cache_key,
@@ -278,10 +286,10 @@ pub fn plan_or_lookup_thumbnail(
                 kind: ThumbnailKind::ImageSource,
                 ext: clean_ext,
                 max_px: clamped,
-                width: Some(header.width),
-                height: Some(header.height),
+                width,
+                height,
                 duration_ms: None,
-                note: None,
+                note,
             })
         }
         "pdf" => Ok(ThumbnailDescriptor {
@@ -439,6 +447,25 @@ mod tests {
         let txt_desc = plan_or_lookup_thumbnail(9, &txt_path, "txt", 5, 100, None, &cache_dir, 320)
             .expect("txt plan");
         assert_eq!(txt_desc.kind, ThumbnailKind::Unavailable);
+
+        // Corrupt/unrecognized image header still delegates cleanly to platform codec
+        // so modern camera JPEGs (>256 KiB EXIF/MPF) and HEIC remain visible.
+        let weird_jpg = base.join("large_exif.jpg");
+        fs::write(&weird_jpg, b"not-standard-jpeg-header").expect("write jpg");
+        let jpg_desc =
+            plan_or_lookup_thumbnail(10, &weird_jpg, "jpg", 24, 100, None, &cache_dir, 320)
+                .expect("fallback image plan");
+        assert_eq!(jpg_desc.kind, ThumbnailKind::ImageSource);
+        assert_eq!((jpg_desc.width, jpg_desc.height), (None, None));
+        assert!(jpg_desc.note.is_some());
+
+        // HEIC/HEIF photos delegate to platform codecs (Android/iOS/macOS).
+        let heic_path = base.join("shot.heic");
+        fs::write(&heic_path, b"ftypheic").expect("write heic");
+        let heic_desc =
+            plan_or_lookup_thumbnail(11, &heic_path, "heic", 8, 100, None, &cache_dir, 320)
+                .expect("heic plan");
+        assert_eq!(heic_desc.kind, ThumbnailKind::ImageSource);
 
         let _ = fs::remove_dir_all(&base);
     }

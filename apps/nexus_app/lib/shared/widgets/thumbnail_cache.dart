@@ -1,6 +1,8 @@
+import 'dart:async';
 import 'dart:collection';
 import '../../core/contracts/nexus_repository.dart';
 import '../../core/contracts/nexus_service_dtos.dart';
+import 'video_thumb_bridge.dart';
 
 /// Bounded in-memory memoization cache for [ThumbnailDto] lookups.
 ///
@@ -24,12 +26,18 @@ class ThumbnailLookupCache {
       _cache[key] = existing;
       return existing;
     }
-    final future = repository.getOrGenerateThumbnail(fileId, maxPx: maxPx);
-    // Evict failed lookups so transient errors can retry.
-    future.catchError((Object _) {
-      _cache.remove(key);
-      throw StateError('thumbnail fetch failed');
-    });
+    final future = repository
+        .getOrGenerateThumbnail(fileId, maxPx: maxPx)
+        .then(hydrateVideoThumbnailIfSupported);
+    // Evict failed lookups without spawning an unhandled derived error.
+    unawaited(
+      future.then<void>(
+        (_) {},
+        onError: (Object _) {
+          _cache.remove(key);
+        },
+      ),
+    );
     _cache[key] = future;
     if (_cache.length > _maxEntries) {
       _cache.remove(_cache.keys.first);
