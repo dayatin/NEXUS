@@ -29,8 +29,8 @@
 | 13 | Real Offline On-Device Android AI (OCR & ML Labeling) & Unified Search | 2 | 3 | 3 / 3 | `[x] VALIDATED` |
 | 14 | Zero-GPL Native Video Posters, 4-Keyframe Storyboards & Chapter Scrubbing | 1 | 2 | 2 / 2 | `[x] VALIDATED` |
 | 15 | Actionable Smart Cleanup & Zero-Move Privacy Folder Lock | 2 | 3 | 3 / 3 | `[x] VALIDATED` |
-| 16 | Offline External Drives, Cross-OS Quality & Final Delivery | 2 | 3 | 0 / 3 | `[ ] NOT STARTED` |
-| **Total** | | **34** | **69** | **66 / 69** | **`[~] IN PROGRESS`** |
+| 16 | Offline External Drives, Cross-OS Quality & Final Delivery | 2 | 3 | 1 / 3 | `[~] IN PROGRESS` |
+| **Total** | | **34** | **69** | **67 / 69** | **`[~] IN PROGRESS`** |
 
 ---
 
@@ -265,7 +265,7 @@
 #### Phase 15.2: Zero-Move Privacy Folder Lock
 | Subphase | Status | Tasks | Dependencies | Blockers | Validation Criteria | Git Commit |
 |---|---|---|---|---|---|---|
-| **15.2.1** — PIN / Biometric Folder Locking (Zero File Moves) | `[x] VALIDATED` | (1) Added SQLite migration v4 (`0004_locked_folders.sql`, `21` tables) + `crates/nexus-storage/src/locked_folders.rs` (salted Argon2id via `nexus-crypto`, constant-time compare, zero plaintext); (2) Added `unlocked_folders` session set + `lock_folder`/`unlock_folder_session`/`relock_folder`/`remove_folder_lock`/`list_locked_folders` gating Folders, Gallery Timeline & Search (zero file moves, `audit_log` without PIN); (3) Exposed 5 FRB `2.13.0` exports (`97` total), Android `BiometricPrompt` (`FlutterFragmentActivity` + `androidx.biometric:biometric:1.1.0`), `FoldersView` long-press **Lock folder with PIN**, and `LockedFoldersSettingsCard` | `11.2.1` | Real biometric hardware test requires physical Android device & CI Gradle build | Verified: `cargo fmt`, `clippy -D warnings`, `nexus-storage` (`8/8`), `engine_slice1` (`5/5`), `engine_slice2` (`8/8`), `nexus-frb-glue` check, `flutter analyze` `0` issues, `locked_folders_test.dart` + `folders_view_test.dart` + `connected_views_test.dart` (`17/17`) | See git log (`15.2.1`) |
+| **15.2.1** — PIN / Biometric Folder Locking (Zero File Moves) | `[x] VALIDATED` | (1) Added SQLite migration v4 (`0004_locked_folders.sql`, `21` tables) + `crates/nexus-storage/src/locked_folders.rs` (salted Argon2id via `nexus-crypto`, constant-time compare, zero plaintext); (2) Added `unlocked_folders` session set + `lock_folder`/`unlock_folder_session`/`relock_folder`/`remove_folder_lock`/`list_locked_folders` gating Folders, Gallery Timeline & Search (zero file moves, `audit_log` without PIN); (3) Exposed 5 FRB `2.13.0` exports (`97` total), Android `BiometricPrompt` (`FlutterFragmentActivity` + `androidx.biometric:biometric:1.1.0`), `FoldersView` long-press **Lock folder with PIN**, and `LockedFoldersSettingsCard` | `11.2.1` | Real biometric hardware test requires physical Android device & CI Gradle build | Verified: `cargo fmt`, `clippy -D warnings`, `nexus-storage` (`9/9`), `engine_slice1` (`5/5`), `engine_slice2` (`8/8`), `nexus-frb-glue` check, `flutter analyze` `0` issues, `locked_folders_test.dart` + `folders_view_test.dart` + `connected_views_test.dart` (`17/17`) | `6fe8cb4` |
 
 ---
 
@@ -274,7 +274,7 @@
 #### Phase 16.1: Cold-Drive Ghost Catalog & Cleanup Audit
 | Subphase | Status | Tasks | Dependencies | Blockers | Validation Criteria | Git Commit |
 |---|---|---|---|---|---|---|
-| **16.1.1** — Offline External Drive Ghost Catalog & Reconnect Refresh | `[ ] NOT STARTED` | (1) Verify unplugged drives retain searchable thumbnails, folders & `media_metadata` with `"Offline · Plug in [Drive]"` badges; (2) Add reconnect detection & 1-click **Refresh Drives** rescan syncing availability status back to `Online` | `12.1.2`, `13.2.1` | Real USB plug/unplug test requires desktop/OTG device | Automated `engine_slice1.rs` cold-storage + Flutter ghost badge & disabled `Open External` tests pass | — |
+| **16.1.1** — Offline External Drive Ghost Catalog & Reconnect Refresh | `[x] VALIDATED` | (1) Exposed `refresh_root_availability_json` in `nexus-frb-glue` (`98` exports) + FRB `2.13.0` bindings + `NexusEngineRepository.refreshRootAvailability()`; (2) Upgraded `DrivesView` **Refresh Drives** button to call `refreshRootAvailability()` w/ reconnect/offline SnackBar feedback; (3) Strengthened `engine_cold_storage_retains_metadata_and_search_when_drive_offline` to assert offline folder summaries remain intact; (4) Added `drives_view_test.dart` verifying `"Offline · Plug in ..."` badge, reconnect transition, and disabled `Open External` in preview | `12.1.2`, `13.2.1` | Real USB plug/unplug test requires desktop/OTG device | Verified: `cargo fmt`, `nexus-frb-glue` check, `engine_slice1` (`5/5`), `flutter analyze` `0` issues, `drives_view_test.dart` + `connected_views_test.dart` (`16/16`) | See git log (`16.1.1`) |
 | **16.1.2** — Remove Mock/Duplicate Paths & Real-Data Cross-OS Audit | `[ ] NOT STARTED` | (1) Audit & remove any dead/duplicate/mock code paths across `apps/nexus_app` and `crates/`; (2) Run full Rust workspace (`fmt`, `clippy -D warnings`, `test`, `cargo deny check`) + Flutter (`analyze`, full `test -r expanded`); (3) Document real-data test notes honestly | `11.2.1`, `12.2.1`, `13.2.1`, `14.1.2`, `15.1.2`, `15.2.1`, `16.1.1` | None | `0` analyzer issues, `0` clippy warnings, `cargo deny check` green, zero mock data shown on live screens | — |
 
 #### Phase 16.2: Cross-Platform Build Matrix & Release Delivery

@@ -39,7 +39,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueNom,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -1762289903;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 1480731605;
 
 // Section: executor
 
@@ -1689,6 +1689,25 @@ fn wire__crate__api__redo_edit_json_impl(
         },
     )
 }
+fn wire__crate__api__refresh_root_availability_json_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::DcoCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "refresh_root_availability_json",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            move |context| {
+                transform_result_dco::<_, _, String>((move || {
+                    let output_ok = crate::api::refresh_root_availability_json()?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
 fn wire__crate__api__reject_tag_suggestion_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     file_id: impl CstDecode<u64>,
@@ -3179,6 +3198,13 @@ mod io {
         session_id: *mut wire_cst_list_prim_u_8_strict,
     ) {
         wire__crate__api__redo_edit_json_impl(port_, session_id)
+    }
+
+    #[unsafe(no_mangle)]
+    pub extern "C" fn frbgen_nexus_app_wire__crate__api__refresh_root_availability_json(
+        port_: i64,
+    ) {
+        wire__crate__api__refresh_root_availability_json_impl(port_)
     }
 
     #[unsafe(no_mangle)]

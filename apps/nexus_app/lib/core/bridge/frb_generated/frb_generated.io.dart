@@ -1841,6 +1841,18 @@ class RustLibWire implements BaseWire {
             void Function(int, ffi.Pointer<wire_cst_list_prim_u_8_strict>)
           >();
 
+  void wire__crate__api__refresh_root_availability_json(int port_) {
+    return _wire__crate__api__refresh_root_availability_json(port_);
+  }
+
+  late final _wire__crate__api__refresh_root_availability_jsonPtr =
+      _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Int64)>>(
+        'frbgen_nexus_app_wire__crate__api__refresh_root_availability_json',
+      );
+  late final _wire__crate__api__refresh_root_availability_json =
+      _wire__crate__api__refresh_root_availability_jsonPtr
+          .asFunction<void Function(int)>();
+
   void wire__crate__api__reject_tag_suggestion(
     int port_,
     int file_id,

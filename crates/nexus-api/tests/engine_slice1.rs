@@ -195,7 +195,7 @@ fn engine_cold_storage_retains_metadata_and_search_when_drive_offline() {
     let refreshed = engine.refresh_root_availability().expect("refresh offline");
     assert_eq!(refreshed[0].availability, Availability::OfflineDrive);
 
-    // SQLite metadata AND Tantivy search remain completely intact!
+    // SQLite metadata, folder summaries, media timeline, AND Tantivy search remain intact!
     let stat = engine.stat_file(fid).expect("stat").expect("file retained");
     assert_eq!(stat.availability, Availability::OfflineDrive);
     assert_eq!(
@@ -204,6 +204,10 @@ fn engine_cold_storage_retains_metadata_and_search_when_drive_offline() {
             .expect("still searchable"),
         Some(fid)
     );
+    let folders_offline = engine
+        .list_folder_summaries(&[], false, "recent")
+        .expect("folders offline");
+    assert!(folders_offline.iter().any(|f| f.root_id == "usb-cold"));
 
     // Reconnect drive -> availability restores to Online cleanly.
     fs::create_dir_all(&root).expect("remount");

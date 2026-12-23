@@ -64,7 +64,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => -1762289903;
+  int get rustContentHash => 1480731605;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -340,6 +340,8 @@ abstract class RustLibApi extends BaseApi {
   });
 
   Future<String> crateApiRedoEditJson({required String sessionId});
+
+  Future<String> crateApiRefreshRootAvailabilityJson();
 
   Future<void> crateApiRejectTagSuggestion({
     required BigInt fileId,
@@ -2457,6 +2459,30 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   TaskConstMeta get kCrateApiRedoEditJsonConstMeta =>
       const TaskConstMeta(debugName: "redo_edit_json", argNames: ["sessionId"]);
+
+  @override
+  Future<String> crateApiRefreshRootAvailabilityJson() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          return wire.wire__crate__api__refresh_root_availability_json(port_);
+        },
+        codec: DcoCodec(
+          decodeSuccessData: dco_decode_String,
+          decodeErrorData: dco_decode_String,
+        ),
+        constMeta: kCrateApiRefreshRootAvailabilityJsonConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiRefreshRootAvailabilityJsonConstMeta =>
+      const TaskConstMeta(
+        debugName: "refresh_root_availability_json",
+        argNames: [],
+      );
 
   @override
   Future<void> crateApiRejectTagSuggestion({

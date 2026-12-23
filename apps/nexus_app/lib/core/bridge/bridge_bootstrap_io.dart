@@ -40,6 +40,11 @@ class RustBridgeEngineRepository implements NexusEngineRepository {
       _guard(() async => decodeRootsJson(await frb.listRootsJson()));
 
   @override
+  Future<List<RootDto>> refreshRootAvailability() => _guard(
+        () async => decodeRootsJson(await frb.refreshRootAvailabilityJson()),
+      );
+
+  @override
   Future<RootDto> addRoot(String rootId, String label, String path) =>
       _guard(() async => decodeRootJson(await frb.addRootJson(
             rootId: rootId,

@@ -139,6 +139,11 @@ pub fn list_roots_json() -> Result<String, String> {
     with_engine(|e| to_json_res(&e.list_roots().map_err(err_json)?))
 }
 
+/// Re-probe every registered storage root on disk and update `online`/`offline_drive`/`missing` availability (`Subphase 16.1.1`).
+pub fn refresh_root_availability_json() -> Result<String, String> {
+    with_engine(|e| to_json_res(&e.refresh_root_availability().map_err(err_json)?))
+}
+
 /// Register a local directory as a storage root without modifying user originals.
 pub fn add_root_json(root_id: String, label: String, path: String) -> Result<String, String> {
     with_engine(|e| {

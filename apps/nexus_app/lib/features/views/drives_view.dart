@@ -34,7 +34,10 @@ class _DrivesViewState extends State<DrivesView> {
     }
   }
 
-  Future<void> _load() async {
+  Future<void> _load({bool rescanAvailability = false}) async {
+    final prevAvailability = {
+      for (final r in _roots) r.id: r.availability,
+    };
     setState(() {
       _loading = true;
       _error = null;
@@ -42,14 +45,41 @@ class _DrivesViewState extends State<DrivesView> {
     try {
       final results = await Future.wait([
         widget.repository.listVolumes().catchError((_) => const <VolumeDto>[]),
-        widget.repository.listRoots(),
+        rescanAvailability
+            ? widget.repository.refreshRootAvailability()
+            : widget.repository.listRoots(),
       ]);
       if (!mounted) return;
+      final nextRoots = results[1] as List<RootDto>;
+      var reconnected = 0;
+      var wentOffline = 0;
+      if (rescanAvailability && prevAvailability.isNotEmpty) {
+        for (final r in nextRoots) {
+          final prev = prevAvailability[r.id];
+          if (prev == null || prev == r.availability) continue;
+          if (r.availability == Availability.online) {
+            reconnected++;
+          } else if (r.availability == Availability.offlineDrive ||
+              r.availability == Availability.missing) {
+            wentOffline++;
+          }
+        }
+      }
       setState(() {
         _volumes = results[0] as List<VolumeDto>;
-        _roots = results[1] as List<RootDto>;
+        _roots = nextRoots;
         _loading = false;
       });
+      if (rescanAvailability) {
+        final msg = reconnected > 0
+            ? '$reconnected drive${reconnected == 1 ? '' : 's'} reconnected and back Online.'
+            : wentOffline > 0
+                ? '$wentOffline drive${wentOffline == 1 ? '' : 's'} marked Offline — cached catalog kept searchable.'
+                : 'Drive availability refreshed (${nextRoots.length} root${nextRoots.length == 1 ? '' : 's'}).';
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(msg)),
+        );
+      }
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -125,10 +155,13 @@ class _DrivesViewState extends State<DrivesView> {
               spacing: 8,
               runSpacing: 8,
               children: [
-                IconButton(
-                  tooltip: 'Refresh drives',
-                  onPressed: _loading ? null : _load,
-                  icon: const Icon(Icons.refresh),
+                FilledButton.tonalIcon(
+                  key: const ValueKey('drives-refresh-btn'),
+                  onPressed: _loading
+                      ? null
+                      : () => _load(rescanAvailability: true),
+                  icon: const Icon(Icons.refresh, size: 18),
+                  label: const Text('Refresh Drives'),
                 ),
                 FilledButton.tonalIcon(
                   onPressed: () async {

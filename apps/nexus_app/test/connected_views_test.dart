@@ -86,6 +86,9 @@ class _FakeLinkedRepository implements NexusEngineRepository {
   }
 
   @override
+  Future<List<RootDto>> refreshRootAvailability() async => listRoots();
+
+  @override
   Future<RootDto> addRoot(String rootId, String label, String path) async {
     final added = RootDto(
       id: rootId,

@@ -12,6 +12,7 @@ abstract interface class NexusEngineRepository {
 
   Future<List<VolumeDto>> listVolumes();
   Future<List<RootDto>> listRoots();
+  Future<List<RootDto>> refreshRootAvailability();
   Future<RootDto> addRoot(String rootId, String label, String path);
   Future<bool> removeRoot(String rootId);
   Future<DirPageDto> listDirectory(String rootId, String relDir, PageRequest page);
@@ -215,6 +216,9 @@ class UnlinkedEngineRepository implements NexusEngineRepository {
 
   @override
   Future<List<RootDto>> listRoots() async => throw _unlinkedError;
+
+  @override
+  Future<List<RootDto>> refreshRootAvailability() async => throw _unlinkedError;
 
   @override
   Future<RootDto> addRoot(String rootId, String label, String path) async =>

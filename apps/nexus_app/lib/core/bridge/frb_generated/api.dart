@@ -36,6 +36,10 @@ Future<String> listVolumesJson() =>
 /// List registered storage roots as JSON (`Vec<RootDto>`).
 Future<String> listRootsJson() => RustLib.instance.api.crateApiListRootsJson();
 
+/// Re-probe every registered storage root on disk and update `online`/`offline_drive`/`missing` availability (`Subphase 16.1.1`).
+Future<String> refreshRootAvailabilityJson() =>
+    RustLib.instance.api.crateApiRefreshRootAvailabilityJson();
+
 /// Register a local directory as a storage root without modifying user originals.
 Future<String> addRootJson({
   required String rootId,
