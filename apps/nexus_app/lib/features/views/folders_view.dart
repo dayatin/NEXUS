@@ -55,6 +55,8 @@ class _FoldersViewState extends State<FoldersView> {
   List<RootDto> _roots = const [];
   _FolderSort _sort = _FolderSort.recent;
   bool _loading = false;
+  bool _scanning = false;
+  String _scanLabel = '';
   Object? _error;
 
   @override
@@ -106,6 +108,33 @@ class _FoldersViewState extends State<FoldersView> {
         _loading = false;
       });
     }
+  }
+
+  Future<void> _pullToRefresh() async {
+    if (!widget.repository.isEngineLinked) return;
+    final online = _roots.where((r) => r.availability.name == 'online').toList();
+    if (online.isNotEmpty) {
+      setState(() {
+        _scanning = true;
+        _scanLabel = 'Scanning ${online.first.label} (1/${online.length})…';
+      });
+      for (var i = 0; i < online.length; i++) {
+        if (!mounted) return;
+        setState(() {
+          _scanLabel = 'Scanning ${online[i].label} (${i + 1}/${online.length})…';
+        });
+        try {
+          await widget.repository.indexRoot(online[i].id, computeHashes: false);
+        } catch (_) {}
+      }
+      if (mounted) {
+        setState(() {
+          _scanning = false;
+          _scanLabel = '';
+        });
+      }
+    }
+    await _load();
   }
 
   void _cycleSort() {
@@ -290,6 +319,30 @@ class _FoldersViewState extends State<FoldersView> {
             ],
           ),
         ),
+        if (_scanning)
+          Container(
+            key: const ValueKey('folders-scan-banner'),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+            color: surfaces.elevated,
+            child: Row(
+              children: [
+                const SizedBox(
+                  width: 14,
+                  height: 14,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    _scanLabel,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.labelMedium,
+                  ),
+                ),
+              ],
+            ),
+          ),
         if (_loading) const LinearProgressIndicator(minHeight: 2),
         Expanded(
           child: _error != null
@@ -328,8 +381,11 @@ class _FoldersViewState extends State<FoldersView> {
                               }
                             },
                     )
-                  : GridView.builder(
-                      padding: const EdgeInsets.all(NexusTokens.spaceLg),
+                  : RefreshIndicator(
+                      onRefresh: _pullToRefresh,
+                      child: GridView.builder(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        padding: const EdgeInsets.all(NexusTokens.spaceLg),
                       gridDelegate:
                           const SliverGridDelegateWithMaxCrossAxisExtent(
                         maxCrossAxisExtent: 260,
@@ -382,6 +438,7 @@ class _FoldersViewState extends State<FoldersView> {
                           ),
                         );
                       },
+                      ),
                     ),
         ),
       ],

@@ -88,7 +88,8 @@ class MediaInfoPanel extends StatelessWidget {
     final displayPath = (resolvedAbsPath != null && resolvedAbsPath!.isNotEmpty)
         ? resolvedAbsPath!
         : formatFriendlyPath('${item.rootId}/${item.relPath}', roots);
-    final timeStr = _formatTimeLine(item.mtimeMs);
+    final effectiveMs = item.effectiveDateMs;
+    final timeStr = _formatTimeLine(effectiveMs);
 
     return Container(
       key: const ValueKey('mv-info-panel'),
@@ -201,9 +202,11 @@ class MediaInfoPanel extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 12),
-                // Date and time.
+                // Date and time (EXIF capture timestamp when available).
                 Text(
-                  'Date and time',
+                  item.dateSource == 'exif'
+                      ? 'Captured (EXIF)'
+                      : 'Date and time',
                   style: Theme.of(context)
                       .textTheme
                       .labelMedium
@@ -211,7 +214,7 @@ class MediaInfoPanel extends StatelessWidget {
                 ),
                 const SizedBox(height: 3),
                 Text(
-                  _formatDateLine(item.mtimeMs),
+                  _formatDateLine(effectiveMs),
                   style: Theme.of(context)
                       .textTheme
                       .bodySmall
@@ -225,6 +228,61 @@ class MediaInfoPanel extends StatelessWidget {
                         .bodySmall
                         ?.copyWith(color: scheme.onSurfaceVariant),
                   ),
+                if (item.cameraModel != null ||
+                    item.cameraMake != null ||
+                    item.lensModel != null) ...[
+                  const SizedBox(height: 14),
+                  Text(
+                    'Camera & Lens',
+                    style: Theme.of(context)
+                        .textTheme
+                        .labelMedium
+                        ?.copyWith(fontWeight: FontWeight.w600),
+                  ),
+                  const SizedBox(height: 3),
+                  if (item.cameraMake != null || item.cameraModel != null)
+                    Text(
+                      [
+                        if (item.cameraMake != null &&
+                            item.cameraMake!.isNotEmpty)
+                          item.cameraMake!,
+                        if (item.cameraModel != null &&
+                            item.cameraModel!.isNotEmpty)
+                          item.cameraModel!,
+                      ].join(' '),
+                      style: Theme.of(context)
+                          .textTheme
+                          .bodySmall
+                          ?.copyWith(color: scheme.onSurfaceVariant),
+                    ),
+                  if (item.lensModel != null && item.lensModel!.isNotEmpty)
+                    Text(
+                      item.lensModel!,
+                      style: Theme.of(context)
+                          .textTheme
+                          .bodySmall
+                          ?.copyWith(color: scheme.onSurfaceVariant),
+                    ),
+                ],
+                if (item.hasGps) ...[
+                  const SizedBox(height: 14),
+                  Text(
+                    'Location (GPS)',
+                    style: Theme.of(context)
+                        .textTheme
+                        .labelMedium
+                        ?.copyWith(fontWeight: FontWeight.w600),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    '${item.gpsLat!.toStringAsFixed(5)}, ${item.gpsLon!.toStringAsFixed(5)}',
+                    key: const ValueKey('mv-info-gps'),
+                    style: Theme.of(context)
+                        .textTheme
+                        .bodySmall
+                        ?.copyWith(color: scheme.onSurfaceVariant),
+                  ),
+                ],
                 const SizedBox(height: 14),
                 // Size info (strictly real metadata).
                 Text(

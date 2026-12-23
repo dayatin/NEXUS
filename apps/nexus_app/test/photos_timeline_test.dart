@@ -4,6 +4,8 @@ import 'package:nexus_app/core/contracts/nexus_repository.dart';
 import 'package:nexus_app/core/contracts/nexus_service_dtos.dart';
 import 'package:nexus_app/core/theme/nexus_theme.dart';
 import 'package:nexus_app/features/views/photos_timeline_view.dart';
+import 'package:nexus_app/shared/widgets/media_info_panel.dart';
+import 'package:nexus_app/shared/widgets/media_viewer_overlay.dart';
 
 class _TimelineFakeRepo extends UnlinkedEngineRepository {
   @override
@@ -43,6 +45,13 @@ class _TimelineFakeRepo extends UnlinkedEngineRepository {
               mtimeMs: 1797897600000,
               width: 3840,
               height: 2160,
+              capturedAtMs: 1797897600000,
+              cameraMake: 'Google',
+              cameraModel: 'Pixel 9 Pro',
+              lensModel: '24mm f/1.7',
+              gpsLat: 12.97159,
+              gpsLon: 77.59456,
+              dateSource: 'exif',
             ),
             MediaTimelineItemDto(
               fileId: 2,
@@ -128,5 +137,60 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Cards'), findsOneWidget);
     expect(find.text('sunset_wide.jpg'), findsOneWidget);
+
+    // Real EXIF filters: Has GPS, Camera EXIF & dynamic Camera model chip.
+    await tester.tap(find.byKey(const ValueKey('timeline-filter-gps')));
+    await tester.pumpAndSettle();
+    expect(find.text('sunset_wide.jpg'), findsOneWidget);
+    expect(find.text('portrait_selfie.jpg'), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('timeline-filter-gps')));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('timeline-filter-camera-Pixel 9 Pro')));
+    await tester.pumpAndSettle();
+    expect(find.text('sunset_wide.jpg'), findsOneWidget);
+    expect(find.text('square_icon.png'), findsNothing);
+
+    // RefreshIndicator is present for pull-to-refresh.
+    expect(find.byType(RefreshIndicator), findsOneWidget);
+  });
+
+  testWidgets('MediaInfoPanel displays real EXIF camera, lens, and GPS metadata',
+      (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: NexusTheme.dark(),
+        home: Scaffold(
+          body: MediaInfoPanel(
+            repository: _TimelineFakeRepo(),
+            roots: const [],
+            item: const MediaViewerItem(
+              fileId: 1,
+              rootId: 'r1',
+              relPath: 'Camera/IMG_1.jpg',
+              displayName: 'IMG_1.jpg',
+              ext: 'jpg',
+              sizeBytes: 204800,
+              mtimeMs: 1797897600000,
+              capturedAtMs: 1780000000000,
+              cameraMake: 'Google',
+              cameraModel: 'Pixel 9 Pro',
+              lensModel: '24mm f/1.7',
+              gpsLat: 12.97159,
+              gpsLon: 77.59456,
+              dateSource: 'exif',
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Captured (EXIF)'), findsOneWidget);
+    expect(find.text('Google Pixel 9 Pro'), findsOneWidget);
+    expect(find.text('24mm f/1.7'), findsOneWidget);
+    expect(find.byKey(const ValueKey('mv-info-gps')), findsOneWidget);
+    expect(find.text('12.97159, 77.59456'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }

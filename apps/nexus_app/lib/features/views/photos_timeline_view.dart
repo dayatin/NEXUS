@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/contracts/nexus_contracts.dart';
 import '../../core/contracts/nexus_repository.dart';
 import '../../core/contracts/nexus_service_dtos.dart';
 import '../../core/theme/nexus_theme.dart';
@@ -99,6 +100,11 @@ class _PhotosTimelineViewState extends State<PhotosTimelineView> {
   Object? _error;
   _OrientationFilter _orientation = _OrientationFilter.all;
   _ResolutionFilter _resolution = _ResolutionFilter.any;
+  bool _hasGpsOnly = false;
+  bool _exifOnly = false;
+  String? _selectedCamera;
+  bool _scanning = false;
+  String _scanLabel = '';
   bool _denseMode = true;
   bool _filtersExpanded = false;
   double _scrollFraction = 0.0;
@@ -258,7 +264,44 @@ class _PhotosTimelineViewState extends State<PhotosTimelineView> {
     }
   }
 
+  Future<void> _pullToRefresh() async {
+    if (!widget.repository.isEngineLinked) return;
+    final targets = widget.rootIds.isNotEmpty
+        ? _roots.where((r) => widget.rootIds.contains(r.id)).toList()
+        : _roots.where((r) => r.availability == Availability.online).toList();
+    if (targets.isNotEmpty) {
+      setState(() {
+        _scanning = true;
+        _scanLabel = 'Scanning ${targets.first.label} (1/${targets.length})…';
+      });
+      for (var i = 0; i < targets.length; i++) {
+        final root = targets[i];
+        if (!mounted) return;
+        setState(() {
+          _scanLabel = 'Scanning ${root.label} (${i + 1}/${targets.length})…';
+        });
+        try {
+          await widget.repository.indexRoot(root.id, computeHashes: false);
+        } catch (_) {
+          // Non-fatal: still reload cached SQLite timeline.
+        }
+      }
+      if (mounted) {
+        setState(() {
+          _scanning = false;
+          _scanLabel = '';
+        });
+      }
+    }
+    await _load();
+  }
+
   bool _matchesFilters(MediaTimelineItemDto item) {
+    if (_hasGpsOnly && !item.hasGps) return false;
+    if (_exifOnly && item.dateSource != 'exif') return false;
+    if (_selectedCamera != null && item.cameraModel != _selectedCamera) {
+      return false;
+    }
     final orientOk = switch (_orientation) {
       _OrientationFilter.all => true,
       _OrientationFilter.landscape => item.isLandscape,
@@ -298,8 +341,21 @@ class _PhotosTimelineViewState extends State<PhotosTimelineView> {
     ];
 
     final hasAnyPhotos = _buckets.any((b) => b.items.isNotEmpty);
+    final anyGps = _buckets.any((b) => b.items.any((i) => i.hasGps));
+    final anyExifDate =
+        _buckets.any((b) => b.items.any((i) => i.dateSource == 'exif'));
+    final cameraModels = <String>{
+      for (final b in _buckets)
+        for (final i in b.items)
+          if (i.cameraModel != null && i.cameraModel!.trim().isNotEmpty)
+            i.cameraModel!.trim(),
+    }.toList()
+      ..sort();
     final hasActiveFilter = _orientation != _OrientationFilter.all ||
-        _resolution != _ResolutionFilter.any;
+        _resolution != _ResolutionFilter.any ||
+        _hasGpsOnly ||
+        _exifOnly ||
+        _selectedCamera != null;
 
     return LayoutBuilder(
       builder: (context, viewConstraints) {
@@ -380,6 +436,34 @@ class _PhotosTimelineViewState extends State<PhotosTimelineView> {
                           selected: _resolution == val,
                           onSelected: (_) => setState(() => _resolution = val),
                         ),
+                      if (anyExifDate || _exifOnly)
+                        FilterChip(
+                          key: const ValueKey('timeline-filter-exif'),
+                          avatar: const Icon(Icons.camera_outlined, size: 15),
+                          label: const Text('Camera EXIF'),
+                          visualDensity: VisualDensity.compact,
+                          selected: _exifOnly,
+                          onSelected: (v) => setState(() => _exifOnly = v),
+                        ),
+                      if (anyGps || _hasGpsOnly)
+                        FilterChip(
+                          key: const ValueKey('timeline-filter-gps'),
+                          avatar: const Icon(Icons.location_on_outlined, size: 15),
+                          label: const Text('Has GPS'),
+                          visualDensity: VisualDensity.compact,
+                          selected: _hasGpsOnly,
+                          onSelected: (v) => setState(() => _hasGpsOnly = v),
+                        ),
+                      for (final cam in cameraModels)
+                        FilterChip(
+                          key: ValueKey('timeline-filter-camera-$cam'),
+                          label: Text(cam),
+                          visualDensity: VisualDensity.compact,
+                          selected: _selectedCamera == cam,
+                          onSelected: (v) => setState(
+                            () => _selectedCamera = v ? cam : null,
+                          ),
+                        ),
                       if (!isCompact) ...[
                         const SizedBox(width: 6),
                         ActionChip(
@@ -399,6 +483,30 @@ class _PhotosTimelineViewState extends State<PhotosTimelineView> {
                     ],
                   ),
                 ],
+              ],
+            ),
+          ),
+        if (_scanning)
+          Container(
+            key: const ValueKey('timeline-scan-banner'),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+            color: surfaces.elevated,
+            child: Row(
+              children: [
+                const SizedBox(
+                  width: 14,
+                  height: 14,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    _scanLabel,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.labelMedium,
+                  ),
+                ),
               ],
             ),
           ),
@@ -460,6 +568,9 @@ class _PhotosTimelineViewState extends State<PhotosTimelineView> {
                           setState(() {
                             _orientation = _OrientationFilter.all;
                             _resolution = _ResolutionFilter.any;
+                            _hasGpsOnly = false;
+                            _exifOnly = false;
+                            _selectedCamera = null;
                           });
                           return;
                         }
@@ -488,8 +599,11 @@ class _PhotosTimelineViewState extends State<PhotosTimelineView> {
                         final monthBubble = _activeMonthLabel(filteredBuckets);
                         return Stack(
                           children: [
-                            CustomScrollView(
-                              controller: _scrollController,
+                            RefreshIndicator(
+                              onRefresh: _pullToRefresh,
+                              child: CustomScrollView(
+                                physics: const AlwaysScrollableScrollPhysics(),
+                                controller: _scrollController,
                               slivers: [
                                 for (final bucket in filteredBuckets)
                                   SliverMainAxisGroup(
@@ -641,6 +755,7 @@ class _PhotosTimelineViewState extends State<PhotosTimelineView> {
                                     ],
                                   ),
                               ],
+                              ),
                             ),
                             Positioned(
                               right: 4,

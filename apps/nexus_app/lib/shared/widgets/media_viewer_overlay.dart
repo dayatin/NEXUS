@@ -27,6 +27,14 @@ class MediaViewerItem {
     this.mtimeMs = 0,
     this.width,
     this.height,
+    this.capturedAtMs,
+    this.cameraMake,
+    this.cameraModel,
+    this.lensModel,
+    this.gpsLat,
+    this.gpsLon,
+    this.orientation,
+    this.dateSource = 'mtime',
     this.absPath,
   });
 
@@ -39,7 +47,18 @@ class MediaViewerItem {
   final int mtimeMs;
   final int? width;
   final int? height;
+  final int? capturedAtMs;
+  final String? cameraMake;
+  final String? cameraModel;
+  final String? lensModel;
+  final double? gpsLat;
+  final double? gpsLon;
+  final int? orientation;
+  final String dateSource;
   final String? absPath;
+
+  int get effectiveDateMs => capturedAtMs ?? mtimeMs;
+  bool get hasGps => gpsLat != null && gpsLon != null;
 
   factory MediaViewerItem.fromTimelineItem(
     MediaTimelineItemDto dto, {
@@ -55,6 +74,14 @@ class MediaViewerItem {
         mtimeMs: dto.mtimeMs,
         width: dto.width,
         height: dto.height,
+        capturedAtMs: dto.capturedAtMs,
+        cameraMake: dto.cameraMake,
+        cameraModel: dto.cameraModel,
+        lensModel: dto.lensModel,
+        gpsLat: dto.gpsLat,
+        gpsLon: dto.gpsLon,
+        orientation: dto.orientation,
+        dateSource: dto.dateSource,
         absPath: absPath,
       );
 }
