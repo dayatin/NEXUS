@@ -942,3 +942,24 @@ pub fn unhide_folder_json(root_id: String, rel_path: String) -> Result<bool, Str
 pub fn list_hidden_folders_json() -> Result<String, String> {
     with_engine(|e| to_json_res(&e.list_hidden_folders().map_err(err_json)?))
 }
+
+/// Persist untrusted on-device OCR text and ML labels for a photo into SQLite + Tantivy (`Subphase 13.1.2`).
+pub fn persist_media_annotations_json(
+    file_id: u64,
+    ocr_text: String,
+    labels_json: String,
+) -> Result<String, String> {
+    let labels: Vec<String> = serde_json::from_str(&labels_json).map_err(|e| {
+        err_json(NexusError::new(
+            NexusErrorCode::InvalidArgument,
+            format!("invalid labels JSON: {e}"),
+            false,
+        ))
+    })?;
+    with_engine(|e| {
+        to_json_res(
+            &e.persist_media_annotations(file_id, &ocr_text, &labels)
+                .map_err(err_json)?,
+        )
+    })
+}

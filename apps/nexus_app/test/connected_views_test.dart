@@ -668,6 +668,14 @@ class _FakeLinkedRepository implements NexusEngineRepository {
   Future<List<HiddenFolderDto>> listHiddenFolders() async => const [];
 
   @override
+  Future<MediaAnnotationResultDto> persistMediaAnnotations(
+    int fileId, {
+    required String ocrText,
+    required List<String> labels,
+  }) async =>
+      MediaAnnotationResultDto(fileId: fileId);
+
+  @override
   Future<List<AuditDto>> listAuditLog({int limit = 50}) async => const [];
 
   @override

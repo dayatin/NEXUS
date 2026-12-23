@@ -1257,6 +1257,111 @@ impl EngineSession {
         Ok(buckets)
     }
 
+    /// Persist untrusted (`FR-AI-07`) on-device OCR text and ML object labels into canonical
+    /// SQLite `chunks` and immediately update Tantivy so queries like `"red car"` or `"invoice"`
+    /// return real hits with `On-Device Label` / `OCR Text` badges (`Subphase 13.1.2`).
+    pub fn persist_media_annotations(
+        &mut self,
+        file_id: u64,
+        ocr_text: &str,
+        labels: &[String],
+    ) -> NexusResult<MediaAnnotationResultDto> {
+        let mut file_ref = self.store.get_file(FileId(file_id))?.ok_or_else(|| {
+            NexusError::new(
+                NexusErrorCode::NotFound,
+                format!("file not found: {file_id}"),
+                false,
+            )
+        })?;
+        let existing_hashes: std::collections::HashSet<Vec<u8>> = self
+            .store
+            .list_chunks_for_file(FileId(file_id))?
+            .into_iter()
+            .map(|c| c.span_hash)
+            .collect();
+
+        let mut ocr_chunks_added = 0usize;
+        let mut label_chunks_added = 0usize;
+
+        let clean_ocr: String = ocr_text
+            .trim()
+            .chars()
+            .filter(|c| *c == '\n' || *c == '\t' || !c.is_control())
+            .take(64 * 1024)
+            .collect();
+        if !clean_ocr.trim().is_empty() {
+            let trimmed = clean_ocr.trim();
+            let span_hash = nexus_crypto::sha256_bytes(trimmed.as_bytes());
+            if !existing_hashes.contains(span_hash.as_slice()) {
+                self.store.insert_chunk(
+                    FileId(file_id),
+                    "ocr",
+                    r#"{"kind":"on_device_ocr","untrusted":true}"#,
+                    Some(trimmed),
+                    &span_hash,
+                    1,
+                )?;
+                ocr_chunks_added = 1;
+            }
+        }
+
+        let mut seen_labels = std::collections::HashSet::new();
+        let mut clean_labels = Vec::new();
+        for raw in labels {
+            let cleaned: String = raw
+                .trim()
+                .chars()
+                .filter(|c| !c.is_control())
+                .take(48)
+                .collect();
+            let trimmed = cleaned.trim();
+            if !trimmed.is_empty() && seen_labels.insert(trimmed.to_ascii_lowercase()) {
+                clean_labels.push(trimmed.to_owned());
+            }
+            if clean_labels.len() >= 32 {
+                break;
+            }
+        }
+        if !clean_labels.is_empty() {
+            let joined = clean_labels.join(", ");
+            let span_hash = nexus_crypto::sha256_bytes(format!("label:{joined}").as_bytes());
+            if !existing_hashes.contains(span_hash.as_slice()) {
+                self.store.insert_chunk(
+                    FileId(file_id),
+                    "image",
+                    r#"{"kind":"on_device_label","untrusted":true}"#,
+                    Some(&joined),
+                    &span_hash,
+                    1,
+                )?;
+                label_chunks_added = 1;
+            }
+        }
+
+        let mut search_updated = false;
+        if (ocr_chunks_added > 0 || label_chunks_added > 0)
+            && let Some(idx_ref) = &self.search_index
+        {
+            file_ref.tags = self.store.list_tags_for_file(FileId(file_id))?;
+            let combined_body = self
+                .store
+                .list_chunks_for_file(FileId(file_id))?
+                .into_iter()
+                .filter_map(|c| c.text_excerpt)
+                .collect::<Vec<_>>()
+                .join("\n");
+            idx_ref.upsert_document(&file_ref, &combined_body)?;
+            search_updated = true;
+        }
+
+        Ok(MediaAnnotationResultDto {
+            file_id,
+            ocr_chunks_added,
+            label_chunks_added,
+            search_updated,
+        })
+    }
+
     /// Inspect audio/video header metadata, PCM16 WAV waveform peaks, and scene boundaries (`Subphase 3.2.2`).
     pub fn get_media_intelligence(&self, file_id: u64) -> NexusResult<MediaIntelligenceDto> {
         let file = self.store.get_file(FileId(file_id))?.ok_or_else(|| {
@@ -1350,6 +1455,19 @@ pub struct MediaTimelineItemDto {
     pub orientation: Option<u16>,
     /// Source of the timeline date (`"exif"` or `"mtime"`).
     pub date_source: String,
+}
+
+/// Summary returned by `persist_media_annotations` (`Subphase 13.1.2`).
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MediaAnnotationResultDto {
+    /// Canonical file ID.
+    pub file_id: u64,
+    /// Number of newly inserted `"ocr"` chunks (0 if empty or duplicate).
+    pub ocr_chunks_added: usize,
+    /// Number of newly inserted `"label"` chunks (0 if empty or duplicate).
+    pub label_chunks_added: usize,
+    /// True when the Tantivy document was updated immediately.
+    pub search_updated: bool,
 }
 
 /// Chronological `YYYY-MM` media bucket (`Subphase 3.2.1`).

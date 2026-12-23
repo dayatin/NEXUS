@@ -1592,6 +1592,42 @@ class RustLibWire implements BaseWire {
             void Function(int, ffi.Pointer<wire_cst_list_prim_u_8_strict>)
           >();
 
+  void wire__crate__api__persist_media_annotations_json(
+    int port_,
+    int file_id,
+    ffi.Pointer<wire_cst_list_prim_u_8_strict> ocr_text,
+    ffi.Pointer<wire_cst_list_prim_u_8_strict> labels_json,
+  ) {
+    return _wire__crate__api__persist_media_annotations_json(
+      port_,
+      file_id,
+      ocr_text,
+      labels_json,
+    );
+  }
+
+  late final _wire__crate__api__persist_media_annotations_jsonPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.Void Function(
+            ffi.Int64,
+            ffi.Uint64,
+            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+          )
+        >
+      >('frbgen_nexus_app_wire__crate__api__persist_media_annotations_json');
+  late final _wire__crate__api__persist_media_annotations_json =
+      _wire__crate__api__persist_media_annotations_jsonPtr
+          .asFunction<
+            void Function(
+              int,
+              int,
+              ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+              ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+            )
+          >();
+
   void wire__crate__api__plan_tag_organization_json(int port_, int file_id) {
     return _wire__crate__api__plan_tag_organization_json(port_, file_id);
   }

@@ -64,7 +64,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => -612367649;
+  int get rustContentHash => 1918911061;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -294,6 +294,12 @@ abstract class RustLibApi extends BaseApi {
   });
 
   Future<String> crateApiParseNlVirtualViewJson({required String prompt});
+
+  Future<String> crateApiPersistMediaAnnotationsJson({
+    required BigInt fileId,
+    required String ocrText,
+    required String labelsJson,
+  });
 
   Future<String> crateApiPlanTagOrganizationJson({required BigInt fileId});
 
@@ -2101,6 +2107,42 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(
         debugName: "parse_nl_virtual_view_json",
         argNames: ["prompt"],
+      );
+
+  @override
+  Future<String> crateApiPersistMediaAnnotationsJson({
+    required BigInt fileId,
+    required String ocrText,
+    required String labelsJson,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          var arg0 = cst_encode_u_64(fileId);
+          var arg1 = cst_encode_String(ocrText);
+          var arg2 = cst_encode_String(labelsJson);
+          return wire.wire__crate__api__persist_media_annotations_json(
+            port_,
+            arg0,
+            arg1,
+            arg2,
+          );
+        },
+        codec: DcoCodec(
+          decodeSuccessData: dco_decode_String,
+          decodeErrorData: dco_decode_String,
+        ),
+        constMeta: kCrateApiPersistMediaAnnotationsJsonConstMeta,
+        argValues: [fileId, ocrText, labelsJson],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiPersistMediaAnnotationsJsonConstMeta =>
+      const TaskConstMeta(
+        debugName: "persist_media_annotations_json",
+        argNames: ["fileId", "ocrText", "labelsJson"],
       );
 
   @override

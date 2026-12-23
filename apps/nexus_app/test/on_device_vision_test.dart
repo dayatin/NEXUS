@@ -50,7 +50,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('on-device-ai-switch')));
     await tester.pumpAndSettle();
     expect(enabled, isTrue);
-    expect(find.textContaining('Enabled — ready'), findsOneWidget);
+    expect(find.textContaining('Enabled — tap Scan Photos Now'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

@@ -241,3 +241,6 @@ List<HiddenFolderDto> decodeHiddenFoldersJson(String raw) =>
     (jsonDecode(raw) as List<dynamic>)
         .map((e) => HiddenFolderDto.fromJson(e as Map<String, dynamic>))
         .toList(growable: false);
+
+MediaAnnotationResultDto decodeMediaAnnotationResultJson(String raw) =>
+    MediaAnnotationResultDto.fromJson(jsonDecode(raw) as Map<String, dynamic>);

@@ -389,6 +389,7 @@ class _NexusViewBodyState extends State<NexusViewBody> {
         if (PlatformCapabilityProfile.current().isMobile) ...[
           OnDeviceAiSettingsCard(
             enabled: _onDeviceAiEnabled,
+            repository: repository,
             onChanged: (v) => setState(() => _onDeviceAiEnabled = v),
           ),
           const SizedBox(height: NexusTokens.spaceMd),

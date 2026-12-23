@@ -620,6 +620,22 @@ class RustBridgeEngineRepository implements NexusEngineRepository {
   Future<List<HiddenFolderDto>> listHiddenFolders() => _guard(
         () async => decodeHiddenFoldersJson(await frb.listHiddenFoldersJson()),
       );
+
+  @override
+  Future<MediaAnnotationResultDto> persistMediaAnnotations(
+    int fileId, {
+    required String ocrText,
+    required List<String> labels,
+  }) =>
+      _guard(
+        () async => decodeMediaAnnotationResultJson(
+          await frb.persistMediaAnnotationsJson(
+            fileId: BigInt.from(fileId),
+            ocrText: ocrText,
+            labelsJson: jsonEncode(labels),
+          ),
+        ),
+      );
 }
 
 const MethodChannel _platformChannel =

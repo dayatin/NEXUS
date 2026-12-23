@@ -26,11 +26,11 @@
 | 10 | Non-Destructive Edit, Scan Text (OCR) & Cross-Platform Print / Share | 2 | 3 | 3 / 3 | `[x] VALIDATED` |
 | 11 | Android Declutter, Consolidation & Folder Hygiene (`.nomedia` / Hide) | 2 | 3 | 3 / 3 | `[x] VALIDATED` |
 | 12 | SQLite Media Metadata Cache, Real EXIF & `<50 ms` Gallery Performance | 2 | 3 | 3 / 3 | `[x] VALIDATED` |
-| 13 | Real Offline On-Device Android AI (OCR & ML Labeling) & Unified Search | 2 | 3 | 1 / 3 | `[~] IN PROGRESS` |
+| 13 | Real Offline On-Device Android AI (OCR & ML Labeling) & Unified Search | 2 | 3 | 2 / 3 | `[~] IN PROGRESS` |
 | 14 | Zero-GPL Native Video Posters, 4-Keyframe Storyboards & Chapter Scrubbing | 1 | 2 | 0 / 2 | `[ ] NOT STARTED` |
 | 15 | Actionable Smart Cleanup & Zero-Move Privacy Folder Lock | 2 | 3 | 0 / 3 | `[ ] NOT STARTED` |
 | 16 | Offline External Drives, Cross-OS Quality & Final Delivery | 2 | 3 | 0 / 3 | `[ ] NOT STARTED` |
-| **Total** | | **34** | **69** | **59 / 69** | **`[~] IN PROGRESS`** |
+| **Total** | | **34** | **69** | **60 / 69** | **`[~] IN PROGRESS`** |
 
 ---
 
@@ -234,8 +234,8 @@
 #### Phase 13.1: Android On-Device ML Kit OCR & Image Labeling
 | Subphase | Status | Tasks | Dependencies | Blockers | Validation Criteria | Git Commit |
 |---|---|---|---|---|---|---|
-| **13.1.1** — Opt-In Android ML Kit OCR & Image Labeling Bridge | `[x] VALIDATED` | (1) Add bundled offline ML Kit deps (`text-recognition:16.0.1`, `image-labeling:17.0.9`) in `build.gradle.kts`; (2) Expose `analyzeImageOnDevice` on `MethodChannel` in `MainActivity.kt` (bounded 1024px decode, single-thread executor); (3) Cross-platform Dart wrapper (`on_device_vision_bridge*.dart`) + default-OFF `OnDeviceAiSettingsCard` | `11.1.1`, `12.1.2` | Real APK Gradle build & physical device test pending GitHub Actions run | Verified: `flutter analyze` 0 issues; `on_device_vision_test.dart` + `platform_gating_test.dart` (`8/8`); honest `available: false` on non-Android hosts | See git log (`13.1.1`) |
-| **13.1.2** — Persist OCR & Image Labels in SQLite + Tantivy | `[ ] NOT STARTED` | (1) Add `persist_media_annotations_json` FRB API storing OCR text & ML labels into SQLite (`file_chunks` + `file_tags`/annotations table) and queuing Tantivy outbox; (2) Tag hits honestly with `OCR Text` or `On-Device Label` provenance badges; (3) Test `"red car"`, `"receipt"`, `"invoice"`, `"screenshot"` lexical retrieval after annotation persistence | `13.1.1` | None | Rust integration tests verify persistence, Tantivy searchability, outbox sync, and strict `FR-AI-07` untrusted escaping | — |
+| **13.1.1** — Opt-In Android ML Kit OCR & Image Labeling Bridge | `[x] VALIDATED` | (1) Add bundled offline ML Kit deps (`text-recognition:16.0.1`, `image-labeling:17.0.9`) in `build.gradle.kts`; (2) Expose `analyzeImageOnDevice` on `MethodChannel` in `MainActivity.kt` (bounded 1024px decode, single-thread executor); (3) Cross-platform Dart wrapper (`on_device_vision_bridge*.dart`) + default-OFF `OnDeviceAiSettingsCard` | `11.1.1`, `12.1.2` | Real APK Gradle build & physical device test pending GitHub Actions run | Verified: `flutter analyze` 0 issues; `on_device_vision_test.dart` + `platform_gating_test.dart` (`8/8`); honest `available: false` on non-Android hosts | `d4c73fd` |
+| **13.1.2** — Persist OCR & Image Labels in SQLite + Tantivy | `[x] VALIDATED` | (1) Add `persist_media_annotations` (`slice2.rs`) + FRB `2.13.0` `persist_media_annotations_json` (reuses `chunks.modality='ocr'|'image'` w/ `untrusted:true` provenance, zero schema migration); (2) Add `On-Device Label` badge in `nexus-search`; (3) Wire cancellable `Scan Photos Now` batch runner in `OnDeviceAiSettingsCard` | `13.1.1` | None | Verified: `cargo fmt`, `clippy -D warnings`, `nexus-search` (`8/8`), `engine_slice2` (`7/7`, `"red car"`→`On-Device Label`, `"invoice"`→`OCR Text`), FRB `2.13.0` regenerated, `flutter analyze` 0 issues, Flutter tests (`15/15`) | See git log (`13.1.2`) |
 
 #### Phase 13.2: Unified Cross-Modality Search Experience
 | Subphase | Status | Tasks | Dependencies | Blockers | Validation Criteria | Git Commit |

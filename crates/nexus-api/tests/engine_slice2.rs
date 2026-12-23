@@ -885,3 +885,82 @@ fn engine_slice2_caches_exif_and_benchmarks_2000_row_sqlite_timeline() {
 
     let _ = fs::remove_dir_all(&base);
 }
+
+#[test]
+fn engine_slice2_persists_on_device_ocr_and_labels_with_honest_badges() {
+    let base = temp_dir("on-device-annotations");
+    let root = base.join("photos");
+    fs::create_dir_all(&root).expect("mkdir");
+    fs::write(root.join("IMG_9999.jpg"), b"\xff\xd8\xff\xe0").expect("write jpg");
+    fs::write(root.join("Screenshot_01.png"), b"\x89PNG\r\n\x1a\n").expect("write png");
+
+    let mut engine = EngineSession::open(base.join("db.sqlite")).expect("open");
+    engine
+        .open_search_dir(base.join("tantivy"))
+        .expect("open search");
+    engine.add_root("r1", "Photos", &root).expect("add root");
+    engine.index_root("r1", false, None).expect("index");
+    engine.sync_search_outbox(50).expect("sync");
+
+    let car_id = engine.exact_path_lookup("IMG_9999.jpg").unwrap().unwrap();
+    let rec_id = engine
+        .exact_path_lookup("Screenshot_01.png")
+        .unwrap()
+        .unwrap();
+
+    // Persist ML labels on IMG_9999.jpg (filename contains zero mention of "car").
+    let ann_car = engine
+        .persist_media_annotations(
+            car_id,
+            "",
+            &["Red".to_owned(), "Car".to_owned(), "Car".to_owned()],
+        )
+        .expect("persist car labels");
+    assert_eq!(ann_car.label_chunks_added, 1);
+    assert_eq!(ann_car.ocr_chunks_added, 0);
+    assert!(ann_car.search_updated);
+
+    // Re-calling with identical payload is idempotent.
+    let ann_dup = engine
+        .persist_media_annotations(car_id, "", &["Red".to_owned(), "Car".to_owned()])
+        .expect("persist dup");
+    assert_eq!(ann_dup.label_chunks_added, 0);
+
+    // Persist OCR text on Screenshot_01.png.
+    let ann_ocr = engine
+        .persist_media_annotations(rec_id, "Invoice #4092 Total $120.00", &[])
+        .expect("persist ocr");
+    assert_eq!(ann_ocr.ocr_chunks_added, 1);
+    assert!(ann_ocr.search_updated);
+
+    let cancel = nexus_kernel::CancelToken::new();
+    let hit_car = engine
+        .scoped_search(
+            &nexus_api::ScopedSearchQuery {
+                query: "red car".to_owned(),
+                limit: 10,
+                ..nexus_api::ScopedSearchQuery::default()
+            },
+            &cancel,
+        )
+        .expect("search red car");
+    assert_eq!(hit_car.hits.len(), 1);
+    assert_eq!(hit_car.hits[0].display_name, "IMG_9999.jpg");
+    assert_eq!(hit_car.hits[0].match_reason, "On-Device Label");
+
+    let hit_inv = engine
+        .scoped_search(
+            &nexus_api::ScopedSearchQuery {
+                query: "invoice".to_owned(),
+                limit: 10,
+                ..nexus_api::ScopedSearchQuery::default()
+            },
+            &cancel,
+        )
+        .expect("search invoice");
+    assert_eq!(hit_inv.hits.len(), 1);
+    assert_eq!(hit_inv.hits[0].display_name, "Screenshot_01.png");
+    assert_eq!(hit_inv.hits[0].match_reason, "OCR Text");
+
+    let _ = fs::remove_dir_all(&base);
+}

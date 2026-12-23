@@ -39,7 +39,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueNom,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -612367649;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 1918911061;
 
 // Section: executor
 
@@ -1429,6 +1429,35 @@ fn wire__crate__api__parse_nl_virtual_view_json_impl(
             move |context| {
                 transform_result_dco::<_, _, String>((move || {
                     let output_ok = crate::api::parse_nl_virtual_view_json(api_prompt)?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
+fn wire__crate__api__persist_media_annotations_json_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    file_id: impl CstDecode<u64>,
+    ocr_text: impl CstDecode<String>,
+    labels_json: impl CstDecode<String>,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::DcoCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "persist_media_annotations_json",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let api_file_id = file_id.cst_decode();
+            let api_ocr_text = ocr_text.cst_decode();
+            let api_labels_json = labels_json.cst_decode();
+            move |context| {
+                transform_result_dco::<_, _, String>((move || {
+                    let output_ok = crate::api::persist_media_annotations_json(
+                        api_file_id,
+                        api_ocr_text,
+                        api_labels_json,
+                    )?;
                     std::result::Result::Ok(output_ok)
                 })())
             }
@@ -2908,6 +2937,16 @@ mod io {
         prompt: *mut wire_cst_list_prim_u_8_strict,
     ) {
         wire__crate__api__parse_nl_virtual_view_json_impl(port_, prompt)
+    }
+
+    #[unsafe(no_mangle)]
+    pub extern "C" fn frbgen_nexus_app_wire__crate__api__persist_media_annotations_json(
+        port_: i64,
+        file_id: u64,
+        ocr_text: *mut wire_cst_list_prim_u_8_strict,
+        labels_json: *mut wire_cst_list_prim_u_8_strict,
+    ) {
+        wire__crate__api__persist_media_annotations_json_impl(port_, file_id, ocr_text, labels_json)
     }
 
     #[unsafe(no_mangle)]

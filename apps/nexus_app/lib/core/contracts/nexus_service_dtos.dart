@@ -1786,3 +1786,26 @@ class HiddenFolderDto {
         createdAtMs: json['created_at_ms'] as int? ?? 0,
       );
 }
+
+/// Summary returned by `persistMediaAnnotations` (`Subphase 13.1.2`).
+class MediaAnnotationResultDto {
+  const MediaAnnotationResultDto({
+    required this.fileId,
+    this.ocrChunksAdded = 0,
+    this.labelChunksAdded = 0,
+    this.searchUpdated = false,
+  });
+
+  final int fileId;
+  final int ocrChunksAdded;
+  final int labelChunksAdded;
+  final bool searchUpdated;
+
+  factory MediaAnnotationResultDto.fromJson(Map<String, dynamic> json) =>
+      MediaAnnotationResultDto(
+        fileId: json['file_id'] as int? ?? 0,
+        ocrChunksAdded: json['ocr_chunks_added'] as int? ?? 0,
+        labelChunksAdded: json['label_chunks_added'] as int? ?? 0,
+        searchUpdated: json['search_updated'] as bool? ?? false,
+      );
+}

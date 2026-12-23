@@ -992,6 +992,7 @@ fn find_matched_chunk_locator(
     let chunks = store.list_chunks_for_file(file_id)?;
     let mut best_ts: Option<(u64, String)> = None;
     let mut best_ocr: Option<String> = None;
+    let mut best_label: Option<String> = None;
     let mut best_text: Option<(Option<u32>, String)> = None;
     for chunk in chunks {
         let Some(excerpt) = chunk.text_excerpt else {
@@ -1014,6 +1015,11 @@ fn find_matched_chunk_locator(
                     best_ocr = Some(excerpt);
                 }
             }
+            "image" if chunk.locator_json.contains("on_device_label") => {
+                if best_label.is_none() {
+                    best_label = Some(excerpt);
+                }
+            }
             _ => {
                 if best_text.is_none() {
                     best_text = Some((parse_page_number(&chunk.locator_json), excerpt));
@@ -1034,6 +1040,14 @@ fn find_matched_chunk_locator(
             timestamp_ms: None,
             page_number: None,
             reason: "OCR Text",
+            excerpt,
+        }));
+    }
+    if let Some(excerpt) = best_label {
+        return Ok(Some(MatchedChunkLocator {
+            timestamp_ms: None,
+            page_number: None,
+            reason: "On-Device Label",
             excerpt,
         }));
     }

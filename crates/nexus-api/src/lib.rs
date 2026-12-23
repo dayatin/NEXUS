@@ -19,9 +19,10 @@ pub use engine::{
 };
 pub use slice2::{
     ArchiveEntryDto, CollectionDto, DuplicateGroupDto, FAVOURITE_TAG, FacetBucketDto,
-    FilePreviewDto, MediaIntelligenceDto, MediaTimelineBucketDto, MediaTimelineItemDto,
-    OutboxSyncDto, PreviewChunkDto, RichSearchHitDto, SceneBoundaryDto, ScopedSearchQuery,
-    SearchFacetsDto, SearchHitDto, SearchPageDto, SearchRequestDto, TextPreviewDto, ThumbnailDto,
+    FilePreviewDto, MediaAnnotationResultDto, MediaIntelligenceDto, MediaTimelineBucketDto,
+    MediaTimelineItemDto, OutboxSyncDto, PreviewChunkDto, RichSearchHitDto, SceneBoundaryDto,
+    ScopedSearchQuery, SearchFacetsDto, SearchHitDto, SearchPageDto, SearchRequestDto,
+    TextPreviewDto, ThumbnailDto,
 };
 pub use slice3::{
     AudioIndexResultDto, BinItemDto, CleanupFailureDto, CleanupMode, CleanupRecDto,

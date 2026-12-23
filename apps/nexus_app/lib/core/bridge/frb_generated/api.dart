@@ -610,3 +610,14 @@ Future<bool> unhideFolderJson({
 /// List all user-hidden and `.nomedia`-excluded folders as JSON (`Subphase 11.2.1`).
 Future<String> listHiddenFoldersJson() =>
     RustLib.instance.api.crateApiListHiddenFoldersJson();
+
+/// Persist untrusted on-device OCR text and ML labels for a photo into SQLite + Tantivy (`Subphase 13.1.2`).
+Future<String> persistMediaAnnotationsJson({
+  required BigInt fileId,
+  required String ocrText,
+  required String labelsJson,
+}) => RustLib.instance.api.crateApiPersistMediaAnnotationsJson(
+  fileId: fileId,
+  ocrText: ocrText,
+  labelsJson: labelsJson,
+);
