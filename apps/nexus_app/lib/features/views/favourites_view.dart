@@ -4,6 +4,7 @@ import '../../core/contracts/nexus_repository.dart';
 import '../../core/contracts/nexus_service_dtos.dart';
 import '../../core/contracts/path_formatter.dart';
 import '../../core/theme/nexus_theme.dart';
+import '../../shared/widgets/media_viewer_overlay.dart';
 import '../../shared/widgets/nexus_empty_state.dart';
 import '../../shared/widgets/nexus_preview_sheet.dart';
 import '../../shared/widgets/scaled_thumb_image.dart';
@@ -91,7 +92,37 @@ class _FavouritesViewState extends State<FavouritesView> {
     }
   }
 
+  static const Set<String> _imageExts = {
+    'png', 'jpg', 'jpeg', 'webp', 'gif', 'bmp', 'tif', 'tiff',
+  };
+
   void _openPreview(FileRef file) {
+    if (_imageExts.contains(file.ext.toLowerCase())) {
+      final imageItems = _items
+          .where((f) => _imageExts.contains(f.ext.toLowerCase()))
+          .map(
+            (f) => MediaViewerItem(
+              fileId: f.id,
+              rootId: f.rootId,
+              relPath: f.relPath,
+              displayName: f.displayName,
+              ext: f.ext,
+              sizeBytes: f.sizeBytes,
+              mtimeMs: f.mtimeMs,
+            ),
+          )
+          .toList(growable: false);
+      final idx = imageItems.indexWhere((e) => e.fileId == file.id);
+      showMediaViewerOverlay(
+        context,
+        repository: widget.repository,
+        items: imageItems,
+        initialIndex: idx >= 0 ? idx : 0,
+        roots: _roots,
+        onItemDeleted: (_) => _load(),
+      );
+      return;
+    }
     showNexusFilePreview(
       context,
       repository: widget.repository,

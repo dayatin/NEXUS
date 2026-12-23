@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import '../../core/contracts/nexus_repository.dart';
 import '../../core/contracts/nexus_service_dtos.dart';
 import '../../core/theme/nexus_theme.dart';
+import '../../shared/widgets/media_viewer_overlay.dart';
 import '../../shared/widgets/multi_select_controller.dart';
 import '../../shared/widgets/nexus_empty_state.dart';
-import '../../shared/widgets/nexus_preview_sheet.dart';
 import '../../shared/widgets/scaled_thumb_image.dart';
 import '../../shared/widgets/smart_category_carousel.dart';
 import '../../shared/widgets/visual_file_card.dart';
@@ -353,18 +353,30 @@ class _PhotosTimelineViewState extends State<PhotosTimelineView> {
                                                   _selection.isSelected(
                                                 item.fileId,
                                               );
-                                              void openItem() =>
-                                                  showNexusFilePreview(
-                                                    context,
-                                                    repository:
-                                                        widget.repository,
-                                                    fileId: item.fileId,
-                                                    displayName:
-                                                        item.displayName,
-                                                    relPath: item.relPath,
-                                                    rootId: item.rootId,
-                                                    ext: item.ext,
-                                                  );
+                                              void openItem() {
+                                                final allItems = [
+                                                  for (final b
+                                                      in filteredBuckets)
+                                                    for (final it in b.items)
+                                                      MediaViewerItem
+                                                          .fromTimelineItem(it),
+                                                ];
+                                                final startIdx =
+                                                    allItems.indexWhere(
+                                                  (e) =>
+                                                      e.fileId == item.fileId,
+                                                );
+                                                showMediaViewerOverlay(
+                                                  context,
+                                                  repository: widget.repository,
+                                                  items: allItems,
+                                                  initialIndex: startIdx >= 0
+                                                      ? startIdx
+                                                      : 0,
+                                                  roots: _roots,
+                                                  onItemDeleted: (_) => _load(),
+                                                );
+                                              }
                                               if (_denseMode) {
                                                 return _DensePhotoTile(
                                                   key: ValueKey(

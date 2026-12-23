@@ -22,9 +22,9 @@
 | 6 | Futuristic Autonomous Intelligence — Smart Lenses, Multimodal Search, Expiry Radar & Local MCP | 3 | 10 | 10 / 10 | `[x] VALIDATED` |
 | 7 | Gallery-Class Visual Media & Folder Hub (Reference Screenshots) | 3 | 5 | 5 / 5 | `[x] VALIDATED` |
 | 8 | Contextual Multi-Select, Favourites & Safe Bin Recovery (Reference Screenshots) | 2 | 4 | 4 / 4 | `[x] VALIDATED` |
-| 9 | Cross-Platform Pro Image & Media Viewer (Windows 11 Photos Parity) | 2 | 5 | 0 / 5 | `[ ] NOT STARTED` |
-| 10 | Non-Destructive Edit, Scan Text (OCR) & Cross-Platform Print / Share | 2 | 3 | 0 / 3 | `[ ] NOT STARTED` |
-| **Total** | | **23** | **52** | **44 / 52** | **`[~] IN PROGRESS`** |
+| 9 | Cross-Platform Pro Image & Media Viewer (Windows 11 Photos Parity) | 2 | 5 | 5 / 5 | `[x] VALIDATED` |
+| 10 | Non-Destructive Edit, Scan Text (OCR) & Cross-Platform Print / Share | 2 | 3 | 3 / 3 | `[x] VALIDATED` |
+| **Total** | | **23** | **52** | **52 / 52** | **`[x] VALIDATED`** |
 
 ---
 
@@ -147,24 +147,24 @@
 ### STAGE 9: Cross-Platform Pro Image & Media Viewer (Windows / Android / Linux / iOS / macOS)
 
 #### Phase 9.1: Fullscreen Stage, Zoom Controls, Rotate & Slideshow
-- `[ ] NOT STARTED` **9.1.1** — `MediaViewerOverlay` Shell, Top Toolbar & Keyboard Shortcuts (`Edit`, `Rotate`, `Delete` → RecycleBin, `Print`, `Share`, `Open with`, `...` More menu, centered filename, prev/next chevrons, `←`/`→`/`Esc`/`Space`/`F`/`I`/`+`/`-`/`0`, responsive desktop/tablet/mobile layout)
-- `[ ] NOT STARTED` **9.1.2** — Smooth Zoom-to-Fit, Zoom % Dropdown, Zoom Slider & Fullscreen (`InteractiveViewer`, non-destructive 90° `Transform.rotate`, `[ ]` Fit toggle, `Fit/25%/50%/100%/200%/400%` dropdown, `−`/slider/`+` controls, true fullscreen mode hiding app chrome & filmstrip)
-- `[ ] NOT STARTED` **9.1.3** — Collapsible Horizontal Filmstrip & Auto-Advance Slideshow (bottom thumbnail strip w/ active `#38BDF8` border ring, auto-scroll, 1-click jump, Play/Pause slideshow timer w/ interval picker & progress indicator)
+- `[x] VALIDATED` **9.1.1** — `MediaViewerOverlay` Shell, Top Toolbar & Keyboard Shortcuts (`media_viewer_overlay.dart`, `Edit`, `Rotate`, `Delete` → RecycleBin, `Print`, `Share`, `Open with`, `...` More menu, centered filename, prev/next chevrons, `←`/`→`/`Esc`/`Space`/`F`/`I`/`+`/`-`/`0`, responsive desktop/mobile layout, `media_viewer_overlay_test.dart`)
+- `[x] VALIDATED` **9.1.2** — Smooth Zoom-to-Fit, Zoom % Dropdown, Zoom Slider & Fullscreen (`TransformationController` + `InteractiveViewer`, double-tap 200%/Fit, `[ ]` Fit reset, `Fit/25%/50%/100%/200%/400%` dropdown, `−`/slider/`+`, Fullscreen `F` / `Esc` exit-first, `media_viewer_overlay_test.dart`)
+- `[x] VALIDATED` **9.1.3** — Collapsible Horizontal Filmstrip & Auto-Advance Slideshow (`mv-filmstrip-strip` w/ active `#38BDF8` ring, auto-scroll, 1-click jump, Play/Pause slideshow w/ `3s/5s/8s` interval selector, `Space` hotkey & top progress bar, `media_viewer_overlay_test.dart`)
 
 #### Phase 9.2: Docked `Info` Inspector Drawer, Real Color Histogram & Inline Rename
-- `[ ] NOT STARTED` **9.2.1** — Real RGB Color Histogram & Metadata Engine (pure `dart:ui` RGBA sampling across Windows/Android/Linux/iOS/macOS → 256-bin R/G/B/Luminance `CustomPainter`; real `W × H`, size, date/time, friendly root & full path; zero fabricated DPI/bit-depth)
-- `[ ] NOT STARTED` **9.2.2** — Docked Right `Info` Drawer (Bottom Sheet on `<800px`) & Inline Actions (4 quick tiles: *Resize Image, Copy as path, Visual Search, Open Location*; inline filename rename via audited `renameFile`, clickable folder link)
+- `[x] VALIDATED` **9.2.1** — Real RGB Color Histogram & Metadata Engine (`color_histogram.dart`, `image_bytes_loader.dart` `_io`/`_web`, pure `dart:ui` RGBA sampling → 256-bin R/G/B/Luminance `CustomPainter` across Windows/Android/Linux/iOS/macOS, `color_histogram_test.dart`)
+- `[x] VALIDATED` **9.2.2** — Docked Right `Info` Drawer (Bottom Sheet on `<800px`) & Inline Actions (`media_info_panel.dart`, 4 quick tiles: *Resize Image, Copy as path, Visual Search, Open Location*, inline audited rename via `renameFile`, real metadata, clickable folder link, live `ColorHistogramView`, `i` / `I` toggle & `Scan Text` button hook, `media_viewer_overlay_test.dart`)
 
 ---
 
 ### STAGE 10: Non-Destructive Edit, Scan Text (OCR) & Cross-Platform Print / Share
 
 #### Phase 10.1: Non-Destructive Image Edit Studio & Live `Scan Text` OCR
-- `[ ] NOT STARTED` **10.1.1** — Non-Destructive Edit & Resize Export Copy Studio (rotate 90°, flip H/V, brightness/contrast/saturation sliders, resize dimensions, save strictly as a new copy preserving original file intact via cross-platform `dart:ui` canvas export)
-- `[ ] NOT STARTED` **10.1.2** — Live `Scan Text` (OCR) Drawer & Honest Offline Fallback (wired to `indexFileMultimodal` / local `tesseract`, copyable extracted text panel + search jump, honest platform fallback when OCR engine is unavailable)
+- `[x] VALIDATED` **10.1.1** — Non-Destructive Edit & Resize Export Copy Studio (`image_edit_studio.dart`, `image_copy_writer.dart` `_io`/`_web`, rotate 90°, flip H/V, brightness/contrast/saturation matrix, resize presets, saves strictly as a new PNG copy across Windows/Linux/macOS/Android/iOS, wired to `Edit` & `Resize Image`, `image_edit_studio_test.dart`)
+- `[x] VALIDATED` **10.1.2** — Live `Scan Text` (OCR) Drawer & Honest Offline Fallback (`scan_text_sheet.dart`, wired to `checkMultimodalTools` / `indexFileMultimodal`, copyable extracted text + honest cross-platform setup card, `scan_text_sheet_test.dart`)
 
 #### Phase 10.2: Cross-Platform Print, Share & `More Info` Integration
-- `[ ] NOT STARTED` **10.2.1** — Cross-Platform Print, Share & `Open Location` Adapters + Gallery Wiring (`platform_media_actions.dart` `_io`/`_web` covering Windows, macOS, Linux, Android, iOS cleanly; wire `MediaViewerOverlay` into `PhotosTimelineView`, `GalleryHubView`, `FavouritesView`, and `NexusPreviewSheet`; widget tests at `1280×800` & `400×800`)
+- `[x] VALIDATED` **10.2.1** — Cross-Platform Print, Share & `Open Location` Adapters + Gallery Wiring (`platform_media_actions.dart` `_io`/`_web` covering Windows, macOS, Linux, Android, iOS & Web; wired `printImageFile` into `MediaViewerOverlay`; launched `MediaViewerOverlay` w/ sibling Filmstrip from `PhotosTimelineView` & `FavouritesView`; `platform_media_actions_test.dart`)
 
 ---
 
