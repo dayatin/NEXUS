@@ -1,8 +1,8 @@
-# NEXUS — Transformation Execution Status (Stages 1–6)
+# NEXUS — Transformation Execution Status (Stages 1–16)
 
-**Initialized**: 2026-12-22  
-**Baseline Commit**: `a5c5fd2` (`main`, 121 commits; uncommitted edit in `docs/PROJECT_WALKTHROUGH.md`)  
-**Execution Rule**: Exactly **ONE** subphase per turn. Verify Rust + Flutter gates before marking `[x] VALIDATED`, update this file, and **STOP** for explicit user approval (`Proceed` / `Approved`).
+**Initialized**: 2026-12-22 · **Expanded**: 2026-12-23 (`HEAD = ca1d335`, pushed to `origin/main`)  
+**Baseline Commit**: `a5c5fd2` (Stages 1–10) · `ca1d335` (Android bug-fix baseline before Stages 11–16)  
+**Execution Rule**: Exactly **ONE** subphase per turn. Verify Rust + Flutter gates before marking `[x] VALIDATED`, record status, dependencies, blockers, validation results, and Git commit hash, update this file, and **STOP** for explicit user approval (`Proceed` / `Approved`).
 
 **Status Legend**: `[ ] NOT STARTED` · `[~] IN PROGRESS` · `[x] VALIDATED` · `[!] BLOCKED`
 
@@ -24,7 +24,13 @@
 | 8 | Contextual Multi-Select, Favourites & Safe Bin Recovery (Reference Screenshots) | 2 | 4 | 4 / 4 | `[x] VALIDATED` |
 | 9 | Cross-Platform Pro Image & Media Viewer (Windows 11 Photos Parity) | 2 | 5 | 5 / 5 | `[x] VALIDATED` |
 | 10 | Non-Destructive Edit, Scan Text (OCR) & Cross-Platform Print / Share | 2 | 3 | 3 / 3 | `[x] VALIDATED` |
-| **Total** | | **23** | **52** | **52 / 52** | **`[x] VALIDATED`** |
+| 11 | Android Declutter, Consolidation & Folder Hygiene (`.nomedia` / Hide) | 2 | 3 | 0 / 3 | `[ ] NOT STARTED` |
+| 12 | SQLite Media Metadata Cache, Real EXIF & `<50 ms` Gallery Performance | 2 | 3 | 0 / 3 | `[ ] NOT STARTED` |
+| 13 | Real Offline On-Device Android AI (OCR & ML Labeling) & Unified Search | 2 | 3 | 0 / 3 | `[ ] NOT STARTED` |
+| 14 | Zero-GPL Native Video Posters, 4-Keyframe Storyboards & Chapter Scrubbing | 1 | 2 | 0 / 2 | `[ ] NOT STARTED` |
+| 15 | Actionable Smart Cleanup & Zero-Move Privacy Folder Lock | 2 | 3 | 0 / 3 | `[ ] NOT STARTED` |
+| 16 | Offline External Drives, Cross-OS Quality & Final Delivery | 2 | 3 | 0 / 3 | `[ ] NOT STARTED` |
+| **Total** | | **34** | **69** | **52 / 69** | **`[~] IN PROGRESS`** |
 
 ---
 
@@ -179,3 +185,99 @@
   - `C:\nexus-bench\target`, `C:\nexus-bench\target-msvc`, `C:\Program Files\LLVM\lib\clang\23\include\stdbool.h`: **OK**
   - `pdftotext`, `tesseract`, `gh`: reported `MISSING` in this shell's default `PATH` (check install directories when needed for Stage 6 / CLI checks).
   - `ollama`, `whisper-cli`, `ffmpeg`: **MISSING** locally (relevant for live testing in Stage 5 & 6.2.1; offline fallbacks will be implemented and tested cleanly).
+
+---
+
+## Pre-Stage 11 Android Bug-Fix Baseline (Committed & Pushed)
+
+- `91b2d44` — Subfolder filtering (`folderRelPath` + `includeVideos`), `PopScope` Android Back navigation, right-aligned `⋮` overflow menu, preview `SafeArea`, untrusted UTF-8 `.srt`/`.vtt`/`.log`/config preview, `normalizeSpotlightQuery` filler stripping (`flutter analyze` 0 issues; Rust `fmt` + `clippy` + `engine_slice2` 4/4).
+- `ca1d335` — `list_media_timeline` 10k pagination & bounded header probes, removed blocking `existsSync()` UI calls, `ImageSource` fallback for >256 KiB EXIF JPEGs & HEIC/HEIF/TIFF/AVIF/SVG, `cacheWidth: 2048` on enlarged viewer, zero-GPL Android `MediaMetadataRetriever` video thumbnails, Tantivy syntax sanitization + SQLite substring fallback in `scoped_search` (`flutter analyze` 0 issues; `flutter test` **126/126**; Rust `nexus-media` + `nexus-search` **19/19**; `engine_slice2` **5/5**).
+
+---
+
+## Stages 11–16 Detailed Tracked Ledger
+
+> **Blockers & Dependencies Rule**: Mark `[!] BLOCKED` honestly whenever an external tool, SDK, or physical device test is unavailable locally. Do **not** fake ML labels, OCR, EXIF, or cross-OS build checks.
+
+### STAGE 11: Android Declutter, Consolidation & Folder Hygiene (`.nomedia` / Hide)
+
+#### Phase 11.1: Mobile Declutter & Information Architecture Consolidation
+| Subphase | Status | Tasks | Dependencies | Blockers | Validation Criteria | Git Commit |
+|---|---|---|---|---|---|---|
+| **11.1.1** — Gate Desktop-Only Controls & Move Advanced Tools | `[ ] NOT STARTED` | (1) Hide unsupported desktop CLI/loopback controls (`Tesseract`, `Ollama`, `MCP Server`) on Android/iOS when unavailable; (2) Move `Knowledge Graph` & `Workflows` under an **Advanced** section in Drawer/Settings on compact/mobile; (3) Add platform capability guard helper | `ca1d335` | None | Mobile Drawer/Settings hides Tesseract/Ollama/MCP controls; desktop retains them; `flutter analyze` 0 issues + widget tests pass | — |
+| **11.1.2** — Consolidate Gallery/Library & Remove Placeholder Smart Categories | `[ ] NOT STARTED` | (1) Remove filename-heuristic `SmartCategoryCarousel` placeholder from `PhotosTimelineView`; (2) Merge overlapping mobile `Library` image/video tabs into `Gallery` and expose clean `Files` entry for Docs/Audio/Archives; (3) Update shell navigation tests | `11.1.1` | None | Zero duplicate mobile image/video browsing tabs; no filename-guess category row; all shell & gallery tests pass | — |
+
+#### Phase 11.2: Folder Hide / Ignore & `.nomedia` Hygiene
+| Subphase | Status | Tasks | Dependencies | Blockers | Validation Criteria | Git Commit |
+|---|---|---|---|---|---|---|
+| **11.2.1** — SQLite Hidden Folders & `.nomedia` Respect | `[ ] NOT STARTED` | (1) Add `hidden_folders` table (or root-relative ignore list) in `nexus-storage` + FRB APIs (`hide_folder`, `unhide_folder`, `list_hidden_folders`); (2) Detect `.nomedia` marker files during indexing and exclude `.nomedia`/hidden folders from `list_folder_summaries` & `list_media_timeline` unless `Show Hidden` is toggled; (3) Add long-press **Hide / Ignore folder** action on `FoldersView` + Settings manager | `11.1.2` | None | Rust tests verify `.nomedia` & hidden folder exclusion + restore; Flutter long-press hide/unhide works without moving originals | — |
+
+---
+
+### STAGE 12: SQLite Media Metadata Cache, Real EXIF & `<50 ms` Gallery Performance
+
+#### Phase 12.1: Persistent Media Metadata Cache & Pure-Rust EXIF Parser
+| Subphase | Status | Tasks | Dependencies | Blockers | Validation Criteria | Git Commit |
+|---|---|---|---|---|---|---|
+| **12.1.1** — Pure-Rust EXIF Parser & SQLite `media_meta` Table | `[ ] NOT STARTED` | (1) Add zero-dep pure-Rust EXIF IFD/TIFF parser in `nexus-media` (`DateTimeOriginal`, `Make`, `Model`, `LensModel`, `Orientation`, `GPSLatitude`/`GPSLongitude`); (2) Add `media_metadata` SQLite table (`file_id`, `width`, `height`, `duration_ms`, `captured_at_ms`, `camera_make`, `camera_model`, `lens_model`, `gps_lat`, `gps_lon`, `orientation`, `date_source`, `updated_mtime_ms`); (3) Unit-test with real-shaped JPEG/TIFF EXIF fixtures + corrupt guards | `ca1d335` | None | `nexus-media` & `nexus-storage` unit tests verify EXIF extraction, GPS sign conversion, migration idempotency, zero `unsafe`, `cargo deny check` green | — |
+| **12.1.2** — Incremental Indexing Population & `<50 ms` SQLite Timeline | `[ ] NOT STARTED` | (1) Populate `media_metadata` incrementally during `index_root` only for new/changed `(size_bytes, mtime_ms)` files; (2) Refactor `list_media_timeline` & `list_folder_summaries` to read dimensions, durations & capture dates strictly from SQLite (zero disk header I/O during open!); (3) Benchmark 2,000-row timeline query targeting `<50 ms` | `12.1.1` | None | Benchmark recorded in `docs/TEST_EVIDENCE.md`; `list_media_timeline` returns `date_source: "exif"` when EXIF present and `mtime` fallback otherwise | — |
+
+#### Phase 12.2: Live Incremental Scan UX & Real Metadata Filters
+| Subphase | Status | Tasks | Dependencies | Blockers | Validation Criteria | Git Commit |
+|---|---|---|---|---|---|---|
+| **12.2.1** — Pull-to-Refresh, Live Scan Progress & EXIF/Camera/GPS Filters | `[ ] NOT STARTED` | (1) Add `RefreshIndicator` pull-to-refresh + non-blocking live incremental scan progress banner in `PhotosTimelineView` & `FoldersView`; (2) Group timeline by real `captured_at_ms` (EXIF capture date); (3) Add real filter chips (Camera/Model, Orientation, Resolution, Has GPS, Date range) + display EXIF/GPS/Lens in `MediaInfoPanel` | `12.1.2` | None | Widget tests cover pull-to-refresh, live progress banner, EXIF date grouping, and camera/GPS/orientation/resolution filters | — |
+
+---
+
+### STAGE 13: Real Offline On-Device Android AI (OCR & ML Labeling) & Unified Search
+
+#### Phase 13.1: Android On-Device ML Kit OCR & Image Labeling
+| Subphase | Status | Tasks | Dependencies | Blockers | Validation Criteria | Git Commit |
+|---|---|---|---|---|---|---|
+| **13.1.1** — Opt-In Android ML Kit OCR & Image Labeling Bridge | `[ ] NOT STARTED` | (1) Add Apache-2.0/Google ML Kit on-device Text Recognition + Image Labeling deps in Android Gradle (bundled/play-services offline models, zero image upload); (2) Expose `analyzeImageOnDevice` on `MethodChannel("dev.nexus.nexus_app/platform")` returning detected labels + OCR text + confidence; (3) Wire opt-in, battery/thermal-bounded background queue in Flutter | `11.1.1`, `12.1.2` | Device/CI verification needed for real ML Kit Gradle download & APK test | Android Gradle build succeeds in CI matrix; zero image bytes leave device; Dart unit/widget tests cover opt-in gating & unavailable desktop fallback | — |
+| **13.1.2** — Persist OCR & Image Labels in SQLite + Tantivy | `[ ] NOT STARTED` | (1) Add `persist_media_annotations_json` FRB API storing OCR text & ML labels into SQLite (`file_chunks` + `file_tags`/annotations table) and queuing Tantivy outbox; (2) Tag hits honestly with `OCR Text` or `On-Device Label` provenance badges; (3) Test `"red car"`, `"receipt"`, `"invoice"`, `"screenshot"` lexical retrieval after annotation persistence | `13.1.1` | None | Rust integration tests verify persistence, Tantivy searchability, outbox sync, and strict `FR-AI-07` untrusted escaping | — |
+
+#### Phase 13.2: Unified Cross-Modality Search Experience
+| Subphase | Status | Tasks | Dependencies | Blockers | Validation Criteria | Git Commit |
+|---|---|---|---|---|---|---|
+| **13.2.1** — Unified Search Across Photos, Videos, Frames, PDFs, Invoices, WhatsApp & Offline Drives | `[ ] NOT STARTED` | (1) Merge Tantivy BM25 + SQLite substring + OCR + ML labels + video keyframe/transcript timestamps + PDF page locators + offline-drive ghost entries in `scoped_search`; (2) Add quick scope chips (`Photos`, `Videos`, `Docs & PDFs`, `Invoices`, `WhatsApp`, `Offline Drives`); (3) Jump directly to matching page/timestamp/viewer | `13.1.2` | Real WhatsApp/USB sample verification requires user device | Rust + Flutter integration tests cover every modality & offline-drive badge in one query with zero fake scores | — |
+
+---
+
+### STAGE 14: Zero-GPL Native Video Posters, 4-Keyframe Storyboards & Chapter Scrubbing
+
+#### Phase 14.1: Native Multi-Keyframe Extraction & Video Storyboard UX
+| Subphase | Status | Tasks | Dependencies | Blockers | Validation Criteria | Git Commit |
+|---|---|---|---|---|---|---|
+| **14.1.1** — Zero-GPL 4-Keyframe Storyboard Extractor | `[ ] NOT STARTED` | (1) Extend Android `MainActivity.kt` `MediaMetadataRetriever` to extract 4 keyframes (`10%`, `35%`, `60%`, `85%`) into `thumbs/<key>_f0..3.png` with duration caching; (2) Add honest native-adapter interface for Windows/macOS (zero GPL FFmpeg); (3) Persist frame paths & duration in SQLite `media_metadata` | `12.1.2` | Desktop video frame grab depends on OS API availability (verified per-OS) | Android CI builds cleanly; unit tests cover cache key stability, fallback poster when unavailable, and zero GPL deps (`cargo deny check`) | — |
+| **14.1.2** — Movie Poster Cards, Storyboard Preview Strip & Chapter Scrubbing | `[ ] NOT STARTED` | (1) Upgrade video cards in `FoldersView` & `PhotosTimelineView` to crisp poster cards with duration badge + 4-frame storyboard preview; (2) Add interactive storyboard chapter strip & scrub-to-timestamp inside `MediaPlayerView` | `14.1.1` | None | Widget tests verify poster card, 4-frame strip rendering, duration badge, and tap-to-seek timestamp callbacks | — |
+
+---
+
+### STAGE 15: Actionable Smart Cleanup & Zero-Move Privacy Folder Lock
+
+#### Phase 15.1: Unified "Free Up Space" Smart Cleanup Studio
+| Subphase | Status | Tasks | Dependencies | Blockers | Validation Criteria | Git Commit |
+|---|---|---|---|---|---|---|
+| **15.1.1** — Blur Detection, Screenshot Classifier & `>500 MB` Video Finder | `[ ] NOT STARTED` | (1) Add pure-Rust Laplacian-variance blur score estimator on sampled pixel buffers in `nexus-media`; (2) Add deterministic screenshot detector (EXIF absence + folder/name + screen aspect); (3) Add `>500 MB` large-video query and unify with exact SHA-256 + `dHash` near-duplicates in a **Free Up Space** card/view | `12.1.2` | None | Rust tests verify blurry vs sharp synthetic buffers, screenshot classification, `>500 MB` query, and zero false deletions | — |
+| **15.1.2** — Approval-Gated Recycle Bin Cleanup, Audit & Restore | `[ ] NOT STARTED` | (1) Wire all **Free Up Space** buckets to `execute_approved_cleanup` (`RecycleBin` default, explicit approval token, SQLite `audit_log`); (2) Show live reclaimable bytes per category and 1-tap jump to `BinView` restore | `15.1.1` | None | End-to-end Rust + Flutter tests verify Recycle Bin move, `audit_log` entry, and lossless restore to original path | — |
+
+#### Phase 15.2: Zero-Move Privacy Folder Lock
+| Subphase | Status | Tasks | Dependencies | Blockers | Validation Criteria | Git Commit |
+|---|---|---|---|---|---|---|
+| **15.2.1** — PIN / Biometric Folder Locking (Zero File Moves) | `[ ] NOT STARTED` | (1) Add `locked_folders` + salted SHA-256/Argon2 PIN verifier in `nexus-storage` (never plaintext!); (2) Gate locked folders out of Gallery/Timeline/Search until unlocked in-session; (3) Wire Android biometric prompt / cross-platform PIN modal with **zero** moving or modifying original files | `11.2.1` | Real biometric hardware test requires physical device | Rust tests verify locked exclusion, wrong-PIN rejection, unlock, relock; Flutter widget tests verify PIN flow & zero-move guarantee | — |
+
+---
+
+### STAGE 16: Offline External Drives, Cross-OS Quality & Final Delivery
+
+#### Phase 16.1: Cold-Drive Ghost Catalog & Cleanup Audit
+| Subphase | Status | Tasks | Dependencies | Blockers | Validation Criteria | Git Commit |
+|---|---|---|---|---|---|---|
+| **16.1.1** — Offline External Drive Ghost Catalog & Reconnect Refresh | `[ ] NOT STARTED` | (1) Verify unplugged drives retain searchable thumbnails, folders & `media_metadata` with `"Offline · Plug in [Drive]"` badges; (2) Add reconnect detection & 1-click **Refresh Drives** rescan syncing availability status back to `Online` | `12.1.2`, `13.2.1` | Real USB plug/unplug test requires desktop/OTG device | Automated `engine_slice1.rs` cold-storage + Flutter ghost badge & disabled `Open External` tests pass | — |
+| **16.1.2** — Remove Mock/Duplicate Paths & Real-Data Cross-OS Audit | `[ ] NOT STARTED` | (1) Audit & remove any dead/duplicate/mock code paths across `apps/nexus_app` and `crates/`; (2) Run full Rust workspace (`fmt`, `clippy -D warnings`, `test`, `cargo deny check`) + Flutter (`analyze`, full `test -r expanded`); (3) Document real-data test notes honestly | `11.2.1`, `12.2.1`, `13.2.1`, `14.1.2`, `15.1.2`, `15.2.1`, `16.1.1` | None | `0` analyzer issues, `0` clippy warnings, `cargo deny check` green, zero mock data shown on live screens | — |
+
+#### Phase 16.2: Cross-Platform Build Matrix & Release Delivery
+| Subphase | Status | Tasks | Dependencies | Blockers | Validation Criteria | Git Commit |
+|---|---|---|---|---|---|---|
+| **16.2.1** — Release Docs, Matrix CI Verification & Push | `[ ] NOT STARTED` | (1) Rebuild Windows MSVC release `nexus_frb_glue.dll` + verify exports; (2) Update `ROADMAP.md`, `CHANGELOG.md`, `docs/KNOWN_LIMITATIONS.md`, `docs/TEST_EVIDENCE.md`; (3) Commit & push to `origin/main` and confirm Android/Windows/macOS/Linux GitHub Actions matrix status | `16.1.2` | macOS/iOS signing & real device tests require GitHub runners / user hardware | Clean working tree, pushed to `origin/main`, honest CI/build status logged | — |
