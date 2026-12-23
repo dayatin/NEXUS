@@ -676,6 +676,10 @@ class _FakeLinkedRepository implements NexusEngineRepository {
       MediaAnnotationResultDto(fileId: fileId);
 
   @override
+  Future<SmartCleanupSummaryDto> getSmartCleanupSummary() async =>
+      const SmartCleanupSummaryDto();
+
+  @override
   Future<List<AuditDto>> listAuditLog({int limit = 50}) async => const [];
 
   @override
@@ -912,7 +916,7 @@ void main() {
     await tester.tap(
       find.descendant(
         of: find.byType(Drawer),
-        matching: find.widgetWithText(ListTile, 'Library'),
+        matching: find.widgetWithText(ListTile, 'Files'),
       ),
     );
     await tester.pumpAndSettle();
@@ -1043,7 +1047,7 @@ void main() {
     await tester.tap(
       find.descendant(
         of: find.byType(Drawer),
-        matching: find.widgetWithText(ListTile, 'Library'),
+        matching: find.widgetWithText(ListTile, 'Files'),
       ),
     );
     await tester.pumpAndSettle();

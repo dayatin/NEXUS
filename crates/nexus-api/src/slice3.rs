@@ -398,6 +398,46 @@ pub struct StorageSummaryDto {
 }
 
 /// Serializable unified exact (SHA-256) or visual (`dHash`) duplicate cluster (`Subphase 4.1.1`).
+/// Size threshold (`500 MiB`) classifying large videos in Smart Cleanup (`Subphase 15.1.1`).
+pub const LARGE_VIDEO_THRESHOLD_BYTES: u64 = 500 * 1024 * 1024;
+
+/// Single reviewable item inside [SmartCleanupSummaryDto] (never auto-deleted).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SmartCleanupItemDto {
+    /// Canonical file ID.
+    pub file_id: u64,
+    /// Owning storage root ID.
+    pub root_id: String,
+    /// Root-relative path.
+    pub rel_path: String,
+    /// Display filename.
+    pub display_name: String,
+    /// Lowercase extension.
+    pub ext: String,
+    /// Canonical byte size.
+    pub size_bytes: u64,
+    /// Human-readable reason (`"Large video (>500 MB)"` or `"Screenshot"`).
+    pub reason: String,
+}
+
+/// Real Smart Cleanup summary returned to Storage Studio (`Subphase 15.1.1`).
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SmartCleanupSummaryDto {
+    /// Bytes reclaimable from exact SHA-256 duplicate copies.
+    pub duplicate_reclaimable_bytes: u64,
+    /// Combined size of videos `>= 500 MiB`.
+    pub large_videos_bytes: u64,
+    /// Combined size of detected screenshots.
+    pub screenshots_bytes: u64,
+    /// Sum of reviewable bytes across buckets.
+    pub total_reviewable_bytes: u64,
+    /// Videos `>= 500 MiB` sorted largest-first.
+    pub large_videos: Vec<SmartCleanupItemDto>,
+    /// Detected screenshots sorted largest-first.
+    pub screenshots: Vec<SmartCleanupItemDto>,
+}
+
+/// Unified duplicate cluster entry (`exact` SHA-256 or `visual` dHash).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DuplicateClusterDto {
     /// Deterministic cluster identifier (`exact:<sha256_prefix>` or `visual:<anchor_id>`).
@@ -2314,6 +2354,74 @@ impl EngineSession {
     pub fn large_files(&self, min_bytes: u64, limit: usize) -> NexusResult<Vec<FileRef>> {
         self.store
             .large_files(min_bytes, limit.clamp(1, MAX_PAGE_LIMIT))
+    }
+
+    /// Compute real Smart Cleanup buckets (`>500 MB` videos, deterministic screenshots,
+    /// exact SHA-256 duplicates — zero auto-deletion, `Subphase 15.1.1`).
+    pub fn get_smart_cleanup_summary(&self) -> NexusResult<SmartCleanupSummaryDto> {
+        const VIDEO_EXTS: &[&str] = &["mp4", "mkv", "mov", "webm", "avi", "m4v"];
+        let duplicate_reclaimable_bytes: u64 = self
+            .store
+            .duplicate_report("sha256")?
+            .into_iter()
+            .filter(|g| g.files.len() >= 2)
+            .map(|g| g.reclaimable_bytes)
+            .sum();
+
+        let rows = self.store.list_media_timeline_rows(&[], &[], 10_000)?;
+        let mut large_videos: Vec<SmartCleanupItemDto> = Vec::new();
+        let mut screenshots: Vec<SmartCleanupItemDto> = Vec::new();
+        for f in rows {
+            let ext_lower = f.ext.to_ascii_lowercase();
+            if VIDEO_EXTS.contains(&ext_lower.as_str())
+                && f.size_bytes >= LARGE_VIDEO_THRESHOLD_BYTES
+            {
+                large_videos.push(SmartCleanupItemDto {
+                    file_id: f.file_id,
+                    root_id: f.root_id.clone(),
+                    rel_path: f.rel_path.clone(),
+                    display_name: f.display_name.clone(),
+                    ext: ext_lower.clone(),
+                    size_bytes: f.size_bytes,
+                    reason: "Large video (>500 MB)".to_owned(),
+                });
+            }
+            let has_camera_exif = f.camera_make.is_some() || f.camera_model.is_some();
+            if nexus_media::is_likely_screenshot(
+                &f.display_name,
+                &f.rel_path,
+                &ext_lower,
+                has_camera_exif,
+                f.width,
+                f.height,
+            ) {
+                screenshots.push(SmartCleanupItemDto {
+                    file_id: f.file_id,
+                    root_id: f.root_id,
+                    rel_path: f.rel_path,
+                    display_name: f.display_name,
+                    ext: ext_lower,
+                    size_bytes: f.size_bytes,
+                    reason: "Screenshot".to_owned(),
+                });
+            }
+        }
+        large_videos.sort_by_key(|i| std::cmp::Reverse(i.size_bytes));
+        screenshots.sort_by_key(|i| std::cmp::Reverse(i.size_bytes));
+        let large_videos_bytes: u64 = large_videos.iter().map(|i| i.size_bytes).sum();
+        let screenshots_bytes: u64 = screenshots.iter().map(|i| i.size_bytes).sum();
+        let total_reviewable_bytes = duplicate_reclaimable_bytes
+            .saturating_add(large_videos_bytes)
+            .saturating_add(screenshots_bytes);
+
+        Ok(SmartCleanupSummaryDto {
+            duplicate_reclaimable_bytes,
+            large_videos_bytes,
+            screenshots_bytes,
+            total_reviewable_bytes,
+            large_videos,
+            screenshots,
+        })
     }
 
     /// Compute exact SHA-256 duplicate groups plus optional visual `dHash` near-duplicate clusters (`Subphase 4.1.1`).

@@ -285,6 +285,10 @@ class _NexusViewBodyState extends State<NexusViewBody> {
           'drives' => DrivesView(repository: repository),
           _ => NexusStorageView(
               repository: repository,
+              onOpenDuplicates: () => widget.onOpenSpaceTab?.call(
+                NexusSpace.storageStudio,
+                'duplicates',
+              ),
               onDrillDown: ({String? rootId, String? ext}) {
                 setState(() {
                   _sizeExplorerRootId = rootId;

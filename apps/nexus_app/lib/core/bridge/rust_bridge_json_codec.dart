@@ -244,3 +244,6 @@ List<HiddenFolderDto> decodeHiddenFoldersJson(String raw) =>
 
 MediaAnnotationResultDto decodeMediaAnnotationResultJson(String raw) =>
     MediaAnnotationResultDto.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+
+SmartCleanupSummaryDto decodeSmartCleanupSummaryJson(String raw) =>
+    SmartCleanupSummaryDto.fromJson(jsonDecode(raw) as Map<String, dynamic>);

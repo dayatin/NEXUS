@@ -64,7 +64,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => 1918911061;
+  int get rustContentHash => -1035160226;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -187,6 +187,8 @@ abstract class RustLibApi extends BaseApi {
     required BigInt fileId,
     required int maxPx,
   });
+
+  Future<String> crateApiGetSmartCleanupSummaryJson();
 
   Future<String> crateApiHandleMcpJsonrpcJson({
     required String allowedRootsJson,
@@ -1285,6 +1287,30 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(
         debugName: "get_or_generate_thumbnail_json",
         argNames: ["fileId", "maxPx"],
+      );
+
+  @override
+  Future<String> crateApiGetSmartCleanupSummaryJson() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          return wire.wire__crate__api__get_smart_cleanup_summary_json(port_);
+        },
+        codec: DcoCodec(
+          decodeSuccessData: dco_decode_String,
+          decodeErrorData: dco_decode_String,
+        ),
+        constMeta: kCrateApiGetSmartCleanupSummaryJsonConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiGetSmartCleanupSummaryJsonConstMeta =>
+      const TaskConstMeta(
+        debugName: "get_smart_cleanup_summary_json",
+        argNames: [],
       );
 
   @override

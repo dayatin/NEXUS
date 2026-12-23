@@ -28,9 +28,9 @@
 | 12 | SQLite Media Metadata Cache, Real EXIF & `<50 ms` Gallery Performance | 2 | 3 | 3 / 3 | `[x] VALIDATED` |
 | 13 | Real Offline On-Device Android AI (OCR & ML Labeling) & Unified Search | 2 | 3 | 3 / 3 | `[x] VALIDATED` |
 | 14 | Zero-GPL Native Video Posters, 4-Keyframe Storyboards & Chapter Scrubbing | 1 | 2 | 2 / 2 | `[x] VALIDATED` |
-| 15 | Actionable Smart Cleanup & Zero-Move Privacy Folder Lock | 2 | 3 | 0 / 3 | `[ ] NOT STARTED` |
+| 15 | Actionable Smart Cleanup & Zero-Move Privacy Folder Lock | 2 | 3 | 1 / 3 | `[~] IN PROGRESS` |
 | 16 | Offline External Drives, Cross-OS Quality & Final Delivery | 2 | 3 | 0 / 3 | `[ ] NOT STARTED` |
-| **Total** | | **34** | **69** | **63 / 69** | **`[~] IN PROGRESS`** |
+| **Total** | | **34** | **69** | **64 / 69** | **`[~] IN PROGRESS`** |
 
 ---
 
@@ -250,7 +250,7 @@
 | Subphase | Status | Tasks | Dependencies | Blockers | Validation Criteria | Git Commit |
 |---|---|---|---|---|---|---|
 | **14.1.1** — Zero-GPL 4-Keyframe Storyboard Extractor | `[x] VALIDATED` | (1) Extend Android `MainActivity.kt` `MediaMetadataRetriever` w/ `getVideoStoryboard` (4 frames at `10%`/`35%`/`60%`/`85%`, cached `<stem>_f0..3.png`, duration extraction); (2) Cross-platform `video_storyboard_bridge*.dart` w/ honest `available: false` off-Android | `12.1.2` | Desktop native frame grab pending OS adapters; Android APK test pending CI run | Verified: `flutter analyze` 0 issues; `video_storyboard_test.dart` (`3/3`), zero GPL deps | `ffb8802` |
-| **14.1.2** — Movie Poster Cards, Storyboard Preview Strip & Chapter Scrubbing | `[x] VALIDATED` | (1) Add `VideoStoryboardStrip` w/ 4 timestamped keyframes & tap-to-seek; (2) Wire `storyboardCachePath` from `nexus_preview_sheet.dart` → `MediaPlayerView` (`ctrl.seekTo`); (3) Show compact formatted duration pills on video tiles in `PhotosTimelineView` | `14.1.1` | None | Verified: `flutter analyze` 0 issues; `video_storyboard_test.dart`, `photos_timeline_test.dart`, `spotlight_search_test.dart` (`12/12`) | See git log (`14.1.2`) |
+| **14.1.2** — Movie Poster Cards, Storyboard Preview Strip & Chapter Scrubbing | `[x] VALIDATED` | (1) Add `VideoStoryboardStrip` w/ 4 timestamped keyframes & tap-to-seek; (2) Wire `storyboardCachePath` from `nexus_preview_sheet.dart` → `MediaPlayerView` (`ctrl.seekTo`); (3) Show compact formatted duration pills on video tiles in `PhotosTimelineView` | `14.1.1` | None | Verified: `flutter analyze` 0 issues; `video_storyboard_test.dart`, `photos_timeline_test.dart`, `spotlight_search_test.dart` (`12/12`) | `46f32fd` |
 
 ---
 
@@ -259,7 +259,7 @@
 #### Phase 15.1: Unified "Free Up Space" Smart Cleanup Studio
 | Subphase | Status | Tasks | Dependencies | Blockers | Validation Criteria | Git Commit |
 |---|---|---|---|---|---|---|
-| **15.1.1** — Blur Detection, Screenshot Classifier & `>500 MB` Video Finder | `[ ] NOT STARTED` | (1) Add pure-Rust Laplacian-variance blur score estimator on sampled pixel buffers in `nexus-media`; (2) Add deterministic screenshot detector (EXIF absence + folder/name + screen aspect); (3) Add `>500 MB` large-video query and unify with exact SHA-256 + `dHash` near-duplicates in a **Free Up Space** card/view | `12.1.2` | None | Rust tests verify blurry vs sharp synthetic buffers, screenshot classification, `>500 MB` query, and zero false deletions | — |
+| **15.1.1** — Blur Detection, Screenshot Classifier & `>500 MB` Video Finder | `[x] VALIDATED` | (1) Pure-Rust Laplacian-variance blur estimator (`compute_laplacian_variance_luma`, `is_likely_blurry`) + deterministic screenshot detector (`is_likely_screenshot`) in `crates/nexus-media/src/cleanup_heuristics.rs`; (2) `get_smart_cleanup_summary` (`>500 MiB` videos, screenshots, exact SHA-256 duplicates) in `nexus-api/src/slice3.rs` + FRB `2.13.0` `get_smart_cleanup_summary_json` (`92` exports); (3) Read-only `SmartCleanupCard` (**Free Up Space**) in `NexusStorageView` w/ preview lists + zero auto-delete | `12.1.2` | None | Verified: `cargo fmt`, `clippy -D warnings`, `nexus-media` (`16/16`), `engine_slice3` (`12/12`), FRB `2.13.0` regenerated, `flutter analyze` `0` issues, `smart_cleanup_card_test.dart` + `connected_views_test.dart` (`16/16`) | See git log (`15.1.1`) |
 | **15.1.2** — Approval-Gated Recycle Bin Cleanup, Audit & Restore | `[ ] NOT STARTED` | (1) Wire all **Free Up Space** buckets to `execute_approved_cleanup` (`RecycleBin` default, explicit approval token, SQLite `audit_log`); (2) Show live reclaimable bytes per category and 1-tap jump to `BinView` restore | `15.1.1` | None | End-to-end Rust + Flutter tests verify Recycle Bin move, `audit_log` entry, and lossless restore to original path | — |
 
 #### Phase 15.2: Zero-Move Privacy Folder Lock

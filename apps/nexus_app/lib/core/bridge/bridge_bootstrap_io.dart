@@ -636,6 +636,13 @@ class RustBridgeEngineRepository implements NexusEngineRepository {
           ),
         ),
       );
+
+  @override
+  Future<SmartCleanupSummaryDto> getSmartCleanupSummary() => _guard(
+        () async => decodeSmartCleanupSummaryJson(
+          await frb.getSmartCleanupSummaryJson(),
+        ),
+      );
 }
 
 const MethodChannel _platformChannel =

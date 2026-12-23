@@ -11,6 +11,7 @@ import '../../shared/widgets/nexus_empty_state.dart';
 import '../../shared/widgets/nexus_glass_card.dart';
 import '../../shared/widgets/nexus_preview_sheet.dart';
 import '../../shared/widgets/nexus_status_pill.dart';
+import '../../shared/widgets/smart_cleanup_card.dart';
 import '../../shared/widgets/storage_treemap.dart';
 import '../onboarding/onboarding_wizard_sheet.dart';
 import 'knowledge_graph_canvas.dart';
@@ -1779,10 +1780,12 @@ class NexusStorageView extends StatefulWidget {
     super.key,
     required this.repository,
     this.onDrillDown,
+    this.onOpenDuplicates,
   });
 
   final NexusEngineRepository repository;
   final void Function({String? rootId, String? ext})? onDrillDown;
+  final VoidCallback? onOpenDuplicates;
 
   @override
   State<NexusStorageView> createState() => _NexusStorageViewState();
@@ -1986,6 +1989,15 @@ class _NexusStorageViewState extends State<NexusStorageView> {
               Icons.file_copy_outlined,
             ),
           ],
+        ),
+        const SizedBox(height: NexusTokens.spaceLg),
+        SmartCleanupCard(
+          repository: widget.repository,
+          formatBytes: formatBytes,
+          onOpenDuplicates: widget.onOpenDuplicates,
+          onOpenSizeExplorer: widget.onDrillDown == null
+              ? null
+              : () => widget.onDrillDown!(),
         ),
         if (summary.byRoot.isNotEmpty || summary.byExtension.isNotEmpty) ...[
           const SizedBox(height: NexusTokens.spaceLg),

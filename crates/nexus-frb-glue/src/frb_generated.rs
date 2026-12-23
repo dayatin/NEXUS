@@ -39,7 +39,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueNom,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 1918911061;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -1035160226;
 
 // Section: executor
 
@@ -753,6 +753,25 @@ fn wire__crate__api__get_or_generate_thumbnail_json_impl(
                 transform_result_dco::<_, _, String>((move || {
                     let output_ok =
                         crate::api::get_or_generate_thumbnail_json(api_file_id, api_max_px)?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
+fn wire__crate__api__get_smart_cleanup_summary_json_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::DcoCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "get_smart_cleanup_summary_json",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            move |context| {
+                transform_result_dco::<_, _, String>((move || {
+                    let output_ok = crate::api::get_smart_cleanup_summary_json()?;
                     std::result::Result::Ok(output_ok)
                 })())
             }
@@ -2695,6 +2714,13 @@ mod io {
         max_px: u32,
     ) {
         wire__crate__api__get_or_generate_thumbnail_json_impl(port_, file_id, max_px)
+    }
+
+    #[unsafe(no_mangle)]
+    pub extern "C" fn frbgen_nexus_app_wire__crate__api__get_smart_cleanup_summary_json(
+        port_: i64,
+    ) {
+        wire__crate__api__get_smart_cleanup_summary_json_impl(port_)
     }
 
     #[unsafe(no_mangle)]

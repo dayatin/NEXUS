@@ -963,6 +963,18 @@ class RustLibWire implements BaseWire {
       _wire__crate__api__get_or_generate_thumbnail_jsonPtr
           .asFunction<void Function(int, int, int)>();
 
+  void wire__crate__api__get_smart_cleanup_summary_json(int port_) {
+    return _wire__crate__api__get_smart_cleanup_summary_json(port_);
+  }
+
+  late final _wire__crate__api__get_smart_cleanup_summary_jsonPtr =
+      _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Int64)>>(
+        'frbgen_nexus_app_wire__crate__api__get_smart_cleanup_summary_json',
+      );
+  late final _wire__crate__api__get_smart_cleanup_summary_json =
+      _wire__crate__api__get_smart_cleanup_summary_jsonPtr
+          .asFunction<void Function(int)>();
+
   void wire__crate__api__handle_mcp_jsonrpc_json(
     int port_,
     ffi.Pointer<wire_cst_list_prim_u_8_strict> allowed_roots_json,

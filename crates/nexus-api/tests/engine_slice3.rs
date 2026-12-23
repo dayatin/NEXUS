@@ -1227,3 +1227,57 @@ fn engine_bin_manifest_restore_and_empty() {
 
     let _ = fs::remove_dir_all(&base);
 }
+
+#[test]
+fn engine_slice3_smart_cleanup_detects_large_videos_screenshots_and_duplicates() {
+    let base = temp_dir("smart-cleanup");
+    let db_path = base.join("db.sqlite");
+    let root_dir = base.join("media");
+    let shots_dir = root_dir.join("Screenshots");
+    fs::create_dir_all(&shots_dir).unwrap();
+    fs::write(shots_dir.join("Screenshot_01.png"), b"\x89PNG\r\n\x1a\n").unwrap();
+    fs::write(root_dir.join("dup_a.txt"), b"same-content-1234").unwrap();
+    fs::write(root_dir.join("dup_b.txt"), b"same-content-1234").unwrap();
+
+    let mut engine = EngineSession::open(&db_path).unwrap();
+    engine.add_root("r1", "Media", &root_dir).unwrap();
+    engine.index_root("r1", true, None).unwrap();
+    drop(engine);
+
+    // Seed a synthetic >500 MiB video metadata row directly in SQLite (avoids writing 600 MB disk file).
+    let mut store = nexus_storage::NexusStore::open(&db_path, 1_000).unwrap();
+    store
+        .upsert_file(
+            &nexus_storage::repo::UpsertFileInput {
+                root_id: nexus_kernel::RootId("r1".into()),
+                rel_path: "Movies/Mersal.mp4".into(),
+                display_name: "Mersal.mp4".into(),
+                ext: "mp4".into(),
+                mime: "video/mp4".into(),
+                size_bytes: 700 * 1024 * 1024,
+                mtime_ms: 1_000,
+                ctime_ms: None,
+                availability: nexus_domain::Availability::Online,
+            },
+            1_000,
+        )
+        .unwrap();
+    drop(store);
+
+    let engine = EngineSession::open(&db_path).unwrap();
+    let summary = engine.get_smart_cleanup_summary().unwrap();
+    assert_eq!(summary.large_videos.len(), 1);
+    assert_eq!(summary.large_videos[0].display_name, "Mersal.mp4");
+    assert_eq!(summary.large_videos_bytes, 700 * 1024 * 1024);
+    assert_eq!(summary.screenshots.len(), 1);
+    assert_eq!(summary.screenshots[0].display_name, "Screenshot_01.png");
+    assert!(summary.duplicate_reclaimable_bytes > 0);
+    assert_eq!(
+        summary.total_reviewable_bytes,
+        summary.duplicate_reclaimable_bytes
+            + summary.large_videos_bytes
+            + summary.screenshots_bytes
+    );
+
+    let _ = fs::remove_dir_all(&base);
+}

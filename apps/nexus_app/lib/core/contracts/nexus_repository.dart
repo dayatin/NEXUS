@@ -164,6 +164,7 @@ abstract interface class NexusEngineRepository {
     required String ocrText,
     required List<String> labels,
   });
+  Future<SmartCleanupSummaryDto> getSmartCleanupSummary();
 }
 
 /// Honest pre-link repository used before `flutter_rust_bridge` 2.13.0 native linking (`S2-P2.1-02`).
@@ -413,6 +414,10 @@ class UnlinkedEngineRepository implements NexusEngineRepository {
     required String ocrText,
     required List<String> labels,
   }) async =>
+      throw _unlinkedError;
+
+  @override
+  Future<SmartCleanupSummaryDto> getSmartCleanupSummary() async =>
       throw _unlinkedError;
 
   @override

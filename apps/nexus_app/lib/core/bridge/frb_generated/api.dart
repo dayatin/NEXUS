@@ -621,3 +621,7 @@ Future<String> persistMediaAnnotationsJson({
   ocrText: ocrText,
   labelsJson: labelsJson,
 );
+
+/// Return real Smart Cleanup buckets (`>500 MB` videos, screenshots, exact duplicates — `Subphase 15.1.1`).
+Future<String> getSmartCleanupSummaryJson() =>
+    RustLib.instance.api.crateApiGetSmartCleanupSummaryJson();

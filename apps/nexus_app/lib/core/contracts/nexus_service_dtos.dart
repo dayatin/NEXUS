@@ -1809,3 +1809,69 @@ class MediaAnnotationResultDto {
         searchUpdated: json['search_updated'] as bool? ?? false,
       );
 }
+
+/// Single reviewable item inside [SmartCleanupSummaryDto] (`Subphase 15.1.1`).
+class SmartCleanupItemDto {
+  const SmartCleanupItemDto({
+    required this.fileId,
+    required this.rootId,
+    required this.relPath,
+    required this.displayName,
+    required this.ext,
+    required this.sizeBytes,
+    required this.reason,
+  });
+
+  final int fileId;
+  final String rootId;
+  final String relPath;
+  final String displayName;
+  final String ext;
+  final int sizeBytes;
+  final String reason;
+
+  factory SmartCleanupItemDto.fromJson(Map<String, dynamic> json) =>
+      SmartCleanupItemDto(
+        fileId: json['file_id'] as int? ?? 0,
+        rootId: json['root_id'] as String? ?? '',
+        relPath: json['rel_path'] as String? ?? '',
+        displayName: json['display_name'] as String? ?? '',
+        ext: json['ext'] as String? ?? '',
+        sizeBytes: json['size_bytes'] as int? ?? 0,
+        reason: json['reason'] as String? ?? '',
+      );
+}
+
+/// Smart Cleanup summary buckets (`>500 MB` videos, screenshots, exact duplicates).
+class SmartCleanupSummaryDto {
+  const SmartCleanupSummaryDto({
+    this.duplicateReclaimableBytes = 0,
+    this.largeVideosBytes = 0,
+    this.screenshotsBytes = 0,
+    this.totalReviewableBytes = 0,
+    this.largeVideos = const [],
+    this.screenshots = const [],
+  });
+
+  final int duplicateReclaimableBytes;
+  final int largeVideosBytes;
+  final int screenshotsBytes;
+  final int totalReviewableBytes;
+  final List<SmartCleanupItemDto> largeVideos;
+  final List<SmartCleanupItemDto> screenshots;
+
+  factory SmartCleanupSummaryDto.fromJson(Map<String, dynamic> json) =>
+      SmartCleanupSummaryDto(
+        duplicateReclaimableBytes:
+            json['duplicate_reclaimable_bytes'] as int? ?? 0,
+        largeVideosBytes: json['large_videos_bytes'] as int? ?? 0,
+        screenshotsBytes: json['screenshots_bytes'] as int? ?? 0,
+        totalReviewableBytes: json['total_reviewable_bytes'] as int? ?? 0,
+        largeVideos: (json['large_videos'] as List<dynamic>? ?? const [])
+            .map((e) => SmartCleanupItemDto.fromJson(e as Map<String, dynamic>))
+            .toList(growable: false),
+        screenshots: (json['screenshots'] as List<dynamic>? ?? const [])
+            .map((e) => SmartCleanupItemDto.fromJson(e as Map<String, dynamic>))
+            .toList(growable: false),
+      );
+}

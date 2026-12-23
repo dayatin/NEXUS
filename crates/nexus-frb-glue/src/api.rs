@@ -963,3 +963,8 @@ pub fn persist_media_annotations_json(
         )
     })
 }
+
+/// Return real Smart Cleanup buckets (`>500 MB` videos, screenshots, exact duplicates — `Subphase 15.1.1`).
+pub fn get_smart_cleanup_summary_json() -> Result<String, String> {
+    with_engine(|e| to_json_res(&e.get_smart_cleanup_summary().map_err(err_json)?))
+}
