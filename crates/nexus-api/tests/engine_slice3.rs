@@ -660,22 +660,42 @@ fn engine_slice3_execute_approved_cleanup_recycle_and_permanent_delete() {
     );
 
     // Verify recoverable file survived intact inside trash dir and clean up test residue.
-    let trash_base = std::env::var_os("LOCALAPPDATA")
-        .or_else(|| std::env::var_os("APPDATA"))
-        .map(|b| PathBuf::from(b).join("NEXUS").join("trash"))
-        .or_else(|| {
-            std::env::var_os("XDG_DATA_HOME").map(|b| PathBuf::from(b).join("NEXUS").join("trash"))
-        })
-        .or_else(|| {
-            std::env::var_os("HOME").map(|h| {
+    // Must mirror `resolve_default_trash_dir()` in `crates/nexus-api/src/slice3.rs`.
+    let trash_base = {
+        #[cfg(target_os = "windows")]
+        {
+            std::env::var_os("LOCALAPPDATA")
+                .or_else(|| std::env::var_os("APPDATA"))
+                .map(|b| PathBuf::from(b).join("NEXUS").join("trash"))
+                .unwrap_or_else(|| std::env::temp_dir().join("nexus_trash"))
+        }
+        #[cfg(target_os = "macos")]
+        {
+            std::env::var_os("HOME")
+                .map(|h| {
+                    PathBuf::from(h)
+                        .join("Library")
+                        .join("Application Support")
+                        .join("NEXUS")
+                        .join("trash")
+                })
+                .unwrap_or_else(|| std::env::temp_dir().join("nexus_trash"))
+        }
+        #[cfg(all(unix, not(target_os = "macos")))]
+        {
+            if let Some(xdg) = std::env::var_os("XDG_DATA_HOME").filter(|s| !s.is_empty()) {
+                PathBuf::from(xdg).join("NEXUS").join("trash")
+            } else if let Some(h) = std::env::var_os("HOME") {
                 PathBuf::from(h)
                     .join(".local")
                     .join("share")
                     .join("NEXUS")
                     .join("trash")
-            })
-        })
-        .unwrap_or_else(|| std::env::temp_dir().join("nexus_trash"));
+            } else {
+                std::env::temp_dir().join("nexus_trash")
+            }
+        }
+    };
     let mut found_trashed = false;
     if let Ok(entries) = fs::read_dir(&trash_base) {
         for entry in entries.flatten() {
@@ -686,6 +706,7 @@ fn engine_slice3_execute_approved_cleanup_recycle_and_permanent_delete() {
                     "duplicate-payload-123"
                 );
                 let _ = fs::remove_file(entry.path());
+                let _ = fs::remove_file(trash_base.join(format!("{name}.meta.json")));
                 found_trashed = true;
             }
         }

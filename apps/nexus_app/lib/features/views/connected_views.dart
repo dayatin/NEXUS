@@ -4156,8 +4156,12 @@ class _NexusHomeViewState extends State<NexusHomeView> {
     final scheme = Theme.of(context).colorScheme;
     final linked = widget.repository.isEngineLinked;
 
+    final isCompactScreen = MediaQuery.of(context).size.width < 600;
+
     return ListView(
-      padding: const EdgeInsets.all(NexusTokens.spaceLg),
+      padding: EdgeInsets.all(
+        isCompactScreen ? NexusTokens.spaceMd : NexusTokens.spaceLg,
+      ),
       children: [
         // Hero Intent Header
         Center(
@@ -4168,7 +4172,9 @@ class _NexusHomeViewState extends State<NexusHomeView> {
                 Text(
                   'NEXUS — Universal File Intelligence',
                   textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.headlineSmall,
+                  style: isCompactScreen
+                      ? Theme.of(context).textTheme.titleLarge
+                      : Theme.of(context).textTheme.headlineSmall,
                 ),
                 const SizedBox(height: 6),
                 Text(
@@ -4183,8 +4189,8 @@ class _NexusHomeViewState extends State<NexusHomeView> {
                   key: const ValueKey('hero-intent-bar'),
                   borderRadius: NexusTokens.radiusXl,
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 18,
-                    vertical: 12,
+                    horizontal: 16,
+                    vertical: 10,
                   ),
                   semanticLabel: 'Search files, media, or ask your library',
                   onTap: _askAiMode ? null : widget.onOpenSpotlight,
@@ -4216,7 +4222,9 @@ class _NexusHomeViewState extends State<NexusHomeView> {
                               ),
                             )
                           : Text(
-                              'Search files, media, or ask your library...',
+                              isCompactScreen
+                                  ? 'Search or ask your library...'
+                                  : 'Search files, media, or ask your library...',
                               style: Theme.of(ctx)
                                   .textTheme
                                   .bodyLarge
@@ -4230,21 +4238,24 @@ class _NexusHomeViewState extends State<NexusHomeView> {
                               icon: const Icon(Icons.send_rounded, size: 16),
                               label: const Text('Ask'),
                             )
-                          : Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 4,
-                              ),
-                              decoration: BoxDecoration(
-                                color: surfaces.elevated,
-                                borderRadius: BorderRadius.circular(8),
-                                border: Border.all(color: surfaces.hairline),
-                              ),
-                              child: Text(
-                                'Ctrl+K',
-                                style: Theme.of(ctx).textTheme.labelSmall,
-                              ),
-                            );
+                          : (isCompactScreen
+                              ? const SizedBox.shrink()
+                              : Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 4,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: surfaces.elevated,
+                                    borderRadius: BorderRadius.circular(8),
+                                    border:
+                                        Border.all(color: surfaces.hairline),
+                                  ),
+                                  child: Text(
+                                    'Ctrl+K',
+                                    style: Theme.of(ctx).textTheme.labelSmall,
+                                  ),
+                                ));
                       final askToggle = FilterChip(
                         key: const ValueKey('hero-ask-ai-toggle'),
                         avatar: Icon(
@@ -4318,7 +4329,48 @@ class _NexusHomeViewState extends State<NexusHomeView> {
             ),
           ),
         ),
-        const SizedBox(height: NexusTokens.spaceLg),
+        const SizedBox(height: NexusTokens.spaceMd),
+
+        // Quick 1-Tap Spaces Grid (makes navigation effortless on mobile & desktop).
+        Wrap(
+          key: const ValueKey('home-quick-spaces'),
+          spacing: 8,
+          runSpacing: 8,
+          alignment: WrapAlignment.center,
+          children: [
+            ActionChip(
+              avatar: const Icon(Icons.photo_library_outlined, size: 16),
+              label: const Text('Gallery'),
+              onPressed: () => widget.onNavigate(NexusDestination.images),
+            ),
+            ActionChip(
+              avatar: const Icon(Icons.description_outlined, size: 16),
+              label: const Text('Docs'),
+              onPressed: () => widget.onNavigate(NexusDestination.documents),
+            ),
+            ActionChip(
+              avatar: const Icon(Icons.videocam_outlined, size: 16),
+              label: const Text('Videos'),
+              onPressed: () => widget.onNavigate(NexusDestination.videos),
+            ),
+            ActionChip(
+              avatar: const Icon(Icons.audio_file_outlined, size: 16),
+              label: const Text('Audio'),
+              onPressed: () => widget.onNavigate(NexusDestination.audio),
+            ),
+            ActionChip(
+              avatar: const Icon(Icons.auto_awesome_outlined, size: 16),
+              label: const Text('Ask AI'),
+              onPressed: () => widget.onNavigate(NexusDestination.aiWorkspace),
+            ),
+            ActionChip(
+              avatar: const Icon(Icons.file_copy_outlined, size: 16),
+              label: const Text('Duplicates'),
+              onPressed: _openDuplicates,
+            ),
+          ],
+        ),
+        const SizedBox(height: NexusTokens.spaceMd),
 
         if (widget.showOnboarding) ...[
           _buildQuickStartCard(context),

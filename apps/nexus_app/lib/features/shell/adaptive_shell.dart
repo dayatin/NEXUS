@@ -240,7 +240,13 @@ class _AdaptiveShellState extends State<AdaptiveShell> {
                 appBar: isGalleryFullscreen
                     ? null
                     : AppBar(
-                        title: Text(appBarTitle),
+                        title: Text(
+                          isCompact && _activeSpace == NexusSpace.storageStudio
+                              ? 'Storage'
+                              : appBarTitle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                         bottom: PreferredSize(
                           preferredSize: const Size.fromHeight(1),
                           child: Divider(height: 1, color: surfaces.hairline),
@@ -253,6 +259,15 @@ class _AdaptiveShellState extends State<AdaptiveShell> {
                               _scaffoldKey.currentState?.openDrawer(),
                         ),
                         actions: [
+                          IconButton(
+                            key: const ValueKey('shell-gallery-btn'),
+                            tooltip: 'Gallery (Photos & Folders)',
+                            icon: const Icon(Icons.photo_library_outlined),
+                            onPressed: () => _selectDestination(
+                              NexusDestination.images,
+                              tabId: 'images',
+                            ),
+                          ),
                           IconButton(
                             tooltip: 'Quick jump (Ctrl/Cmd+K)',
                             icon: const Icon(Icons.search),

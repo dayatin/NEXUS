@@ -191,8 +191,12 @@ jobs:
               echo "WIN_BUILD_DIR=$WIN_DIR" >> "$GITHUB_ENV"
               ;;
             linux)
+              echo "=== Building native Linux libnexus_frb_glue.so (cdylib) ==="
+              cargo rustc --manifest-path ../../Cargo.toml --release -p nexus-frb-glue --lib --crate-type cdylib 2>&1 | tee ../../out/meta/logs/rust-cdylib.log
               flutter build linux "$BT" 2>&1 | tee ../../out/meta/logs/flutter-build.log
               LINUX_DIR="build/linux/x64/${{ inputs.build_type }}/bundle"
+              mkdir -p "$LINUX_DIR/lib"
+              cp "../../target/release/libnexus_frb_glue.so" "$LINUX_DIR/lib/libnexus_frb_glue.so"
               ldd "$LINUX_DIR/nexus_app" 2>&1 | tee ../../out/meta/logs/linux-ldd.log || true
               # Preserve +x executable bits and symlinks inside tar.gz (upload-artifact strips them otherwise).
               tar -czf "../../out/app/${ARTIFACT_NAME}.tar.gz" -C "$LINUX_DIR" .
@@ -204,6 +208,8 @@ jobs:
           RDEOF
               ;;
             macos)
+              echo "=== Building native macOS libnexus_frb_glue.dylib (cdylib) ==="
+              cargo rustc --manifest-path ../../Cargo.toml --release -p nexus-frb-glue --lib --crate-type cdylib 2>&1 | tee ../../out/meta/logs/rust-cdylib.log
               flutter build macos "$BT" 2>&1 | tee ../../out/meta/logs/flutter-build.log
               if [ "${{ inputs.build_type }}" = "release" ]; then
                 MAC_DIR="build/macos/Build/Products/Release"
@@ -215,6 +221,8 @@ jobs:
                 echo "::error::No .app bundle found under $MAC_DIR"
                 exit 1
               fi
+              mkdir -p "$APP_PATH/Contents/Frameworks"
+              cp "../../target/release/libnexus_frb_glue.dylib" "$APP_PATH/Contents/Frameworks/libnexus_frb_glue.dylib"
               # Use Apple's ditto so framework symlinks and executable permissions stay intact.
               ditto -c -k --keepParent "$APP_PATH" "../../out/app/${ARTIFACT_NAME}.zip"
               cat > ../../out/app/LAUNCH_README.txt <<'RDEOF'
@@ -227,9 +235,35 @@ jobs:
             android)
               if [ "${{ matrix.arch }}" = "arm64" ]; then
                 ABI="android-arm64"
+                RUST_TARGET="aarch64-linux-android"
+                JNI_ABI="arm64-v8a"
+                NDK_TRIPLE="aarch64-linux-android21"
               else
                 ABI="android-x64"
+                RUST_TARGET="x86_64-linux-android"
+                JNI_ABI="x86_64"
+                NDK_TRIPLE="x86_64-linux-android21"
               fi
+              echo "=== Building native Android libnexus_frb_glue.so ($RUST_TARGET) ==="
+              rustup target add "$RUST_TARGET"
+              NDK_ROOT="${ANDROID_NDK_HOME:-${ANDROID_NDK_ROOT:-}}"
+              if [ -z "$NDK_ROOT" ] && [ -n "${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}" ]; then
+                SDK_BASE="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+                NDK_ROOT=$(find "$SDK_BASE/ndk" -maxdepth 1 -mindepth 1 -type d | sort -V | tail -n 1)
+              fi
+              if [ -z "$NDK_ROOT" ] || [ ! -d "$NDK_ROOT" ]; then
+                echo "::error::Android NDK not found; cannot cross-compile libnexus_frb_glue.so"
+                exit 1
+              fi
+              NDK_BIN="$NDK_ROOT/toolchains/llvm/prebuilt/linux-x86_64/bin"
+              LINKER_ENV="CARGO_TARGET_$(echo "$RUST_TARGET" | tr 'a-z-' 'A-Z_')_LINKER"
+              export "$LINKER_ENV=$NDK_BIN/${NDK_TRIPLE}-clang"
+              export "CC_$(echo "$RUST_TARGET" | tr '-' '_')=$NDK_BIN/${NDK_TRIPLE}-clang"
+              export "AR_$(echo "$RUST_TARGET" | tr '-' '_')=$NDK_BIN/llvm-ar"
+              cargo rustc --manifest-path ../../Cargo.toml --release --target "$RUST_TARGET" -p nexus-frb-glue --lib --crate-type cdylib 2>&1 | tee ../../out/meta/logs/rust-cdylib.log
+              mkdir -p "android/app/src/main/jniLibs/$JNI_ABI"
+              cp "../../target/$RUST_TARGET/release/libnexus_frb_glue.so" "android/app/src/main/jniLibs/$JNI_ABI/libnexus_frb_glue.so"
+              ls -lh "android/app/src/main/jniLibs/$JNI_ABI/libnexus_frb_glue.so"
               flutter build apk "$BT" --target-platform "$ABI" 2>&1 | tee ../../out/meta/logs/flutter-build.log
               APK_SRC=$(find build/app/outputs/flutter-apk -maxdepth 1 -name '*.apk' | head -n 1)
               if [ -z "$APK_SRC" ]; then

@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import '../contracts/nexus_contracts.dart';
 import '../contracts/nexus_preview_dto.dart';
 import '../contracts/nexus_repository.dart';
@@ -604,10 +605,26 @@ class RustBridgeEngineRepository implements NexusEngineRepository {
       );
 }
 
+const MethodChannel _platformChannel =
+    MethodChannel('dev.nexus.nexus_app/platform');
+
 /// Resolve a private per-user directory for NEXUS canonical SQLite DB & Tantivy index.
 ///
 /// Zero new plugins required; keeps user original files untouched.
 Future<Directory> _resolveAppDataDir() async {
+  if (Platform.isAndroid) {
+    try {
+      final androidFilesDir =
+          await _platformChannel.invokeMethod<String>('getAppDataDir');
+      if (androidFilesDir != null && androidFilesDir.isNotEmpty) {
+        final dir = Directory('$androidFilesDir/NEXUS');
+        await dir.create(recursive: true);
+        return dir;
+      }
+    } catch (e) {
+      debugPrint('Android getAppDataDir fallback: $e');
+    }
+  }
   String? base;
   final env = Platform.environment;
   if (Platform.isWindows) {
@@ -634,11 +651,21 @@ Future<Directory> _resolveAppDataDir() async {
   return dir;
 }
 
+Future<void> _ensureMobilePermissions() async {
+  if (!Platform.isAndroid) return;
+  try {
+    await _platformChannel.invokeMethod<bool>('ensureStoragePermissions');
+  } catch (e) {
+    debugPrint('Android storage permission request skipped: $e');
+  }
+}
+
 /// Initializes the native Rust bridge library and opens the persistent SQLite/Tantivy session.
 ///
 /// Falls back honestly to `UnlinkedEngineRepository` if the native DLL is absent or fails to open.
 Future<NexusEngineRepository> createNexusRepositoryImpl() async {
   try {
+    await _ensureMobilePermissions();
     await RustLib.init();
     final dataDir = await _resolveAppDataDir();
     final sep = Platform.pathSeparator;
