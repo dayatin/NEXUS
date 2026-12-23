@@ -5,8 +5,8 @@
 //! identical across Windows, Linux, macOS, Android, iOS, and Web/WASM.
 
 use nexus_api::{
-    BrowseRequest, CollectionDto, EngineSession, PageRequest, SearchRequestDto, get_contract_info,
-    registered_modules,
+    BrowseRequest, CollectionDto, EngineSession, PageRequest, ScopedSearchQuery, SearchRequestDto,
+    get_contract_info, registered_modules,
 };
 use nexus_kernel::{CancelToken, NexusError, NexusErrorCode};
 use std::panic::{AssertUnwindSafe, catch_unwind};
@@ -129,6 +129,11 @@ pub fn integrity_check() -> Result<bool, String> {
     with_engine(|e| e.integrity_check().map_err(err_json))
 }
 
+/// List detected local and removable storage volumes as JSON (`Vec<VolumeDto>`).
+pub fn list_volumes_json() -> Result<String, String> {
+    with_engine(|e| to_json_res(&e.list_volumes()))
+}
+
 /// List registered storage roots as JSON (`Vec<RootDto>`).
 pub fn list_roots_json() -> Result<String, String> {
     with_engine(|e| to_json_res(&e.list_roots().map_err(err_json)?))
@@ -245,6 +250,23 @@ pub fn search_files_json(req_json: String) -> Result<String, String> {
     with_engine(|e| to_json_res(&e.search_files(&req).map_err(err_json)?))
 }
 
+/// Multi-root, modality, size, and modified-date scoped search (`Subphase 2.1.1`).
+pub fn scoped_search_json(query_json: String) -> Result<String, String> {
+    let req: ScopedSearchQuery = serde_json::from_str(&query_json).map_err(|e| {
+        err_json(NexusError::new(
+            NexusErrorCode::InvalidArgument,
+            format!("invalid ScopedSearchQuery JSON: {e}"),
+            false,
+        ))
+    })?;
+    with_engine(|e| {
+        to_json_res(
+            &e.scoped_search(&req, &CancelToken::new())
+                .map_err(err_json)?,
+        )
+    })
+}
+
 /// Exact untokenized lookup by root-relative path.
 pub fn exact_path_lookup(rel_path: String) -> Result<Option<u64>, String> {
     with_engine(|e| e.exact_path_lookup(&rel_path).map_err(err_json))
@@ -268,6 +290,41 @@ pub fn preview_file_json(file_id: u64, max_bytes: u64) -> Result<String, String>
 /// Resolve root-contained canonical path of an indexed file for read-only native image preview.
 pub fn resolve_file_path(file_id: u64) -> Result<String, String> {
     with_engine(|e| e.resolve_file_abs_path(file_id).map_err(err_json))
+}
+
+/// Look up or plan a cached local thumbnail for an indexed file (`Subphase 3.1.1`).
+pub fn get_or_generate_thumbnail_json(file_id: u64, max_px: u32) -> Result<String, String> {
+    with_engine(|e| {
+        to_json_res(
+            &e.get_or_generate_thumbnail(file_id, max_px)
+                .map_err(err_json)?,
+        )
+    })
+}
+
+/// Group indexed media chronologically by `YYYY-MM` with image dimensions (`Subphase 3.2.1`).
+pub fn list_media_timeline_json(
+    root_ids_json: String,
+    media_type: String,
+) -> Result<String, String> {
+    let root_ids: Vec<String> = serde_json::from_str(&root_ids_json).map_err(|e| {
+        err_json(NexusError::new(
+            NexusErrorCode::InvalidArgument,
+            format!("invalid root_ids JSON: {e}"),
+            false,
+        ))
+    })?;
+    with_engine(|e| {
+        to_json_res(
+            &e.list_media_timeline(&root_ids, &media_type)
+                .map_err(err_json)?,
+        )
+    })
+}
+
+/// Inspect audio/video header, PCM16 WAV waveform peaks, and scene boundaries (`Subphase 3.2.2`).
+pub fn get_media_intelligence_json(file_id: u64) -> Result<String, String> {
+    with_engine(|e| to_json_res(&e.get_media_intelligence(file_id).map_err(err_json)?))
 }
 
 /// Return exact SHA-256 duplicate groups JSON.
@@ -600,5 +657,187 @@ pub fn revoke_consent(provider: String, scope: String) -> Result<u32, String> {
         e.revoke_consent(&provider, &scope)
             .map(|n| n as u32)
             .map_err(err_json)
+    })
+}
+
+/// Return unified exact (SHA-256) and visual (`dHash`) duplicate clusters as JSON (`Subphase 4.1.1`).
+pub fn list_duplicate_clusters_json(
+    include_visual: bool,
+    hamming_threshold: u32,
+) -> Result<String, String> {
+    with_engine(|e| {
+        to_json_res(
+            &e.list_duplicate_clusters(include_visual, hamming_threshold)
+                .map_err(err_json)?,
+        )
+    })
+}
+
+/// Parse a plain-English virtual view query into structured filters as JSON (`Subphase 6.1.2`).
+pub fn parse_nl_virtual_view_json(prompt: String) -> Result<String, String> {
+    with_engine(|e| to_json_res(&e.parse_nl_virtual_view(&prompt)))
+}
+
+/// Parse and persist a natural-language virtual view into SQLite `collections` as JSON (`Subphase 6.1.2`).
+pub fn save_nl_virtual_view_json(name: String, prompt: String) -> Result<String, String> {
+    with_engine(|e| to_json_res(&e.save_nl_virtual_view(&name, &prompt).map_err(err_json)?))
+}
+
+/// Return live ambient Smart Lenses buckets as JSON (`Subphase 6.1.1`).
+pub fn list_smart_lenses_json(max_items_per_lens: u32) -> Result<String, String> {
+    with_engine(|e| {
+        to_json_res(
+            &e.list_smart_lenses(max_items_per_lens as usize)
+                .map_err(err_json)?,
+        )
+    })
+}
+
+/// Return a bounded knowledge graph subgraph (`nodes`, `edges`) as JSON (`Subphase 5.2.1`).
+pub fn get_knowledge_graph_subgraph_json(
+    center_file_id: Option<String>,
+    max_nodes: u32,
+) -> Result<String, String> {
+    with_engine(|e| {
+        to_json_res(
+            &e.get_knowledge_graph_subgraph(center_file_id.as_deref(), max_nodes as usize)
+                .map_err(err_json)?,
+        )
+    })
+}
+
+/// Probe loopback-only Ollama (`127.0.0.1:11434/api/tags`) health and installed models as JSON (`Subphase 5.1.1`).
+pub fn check_local_ai_health_json() -> Result<String, String> {
+    with_engine(|e| to_json_res(&e.check_local_ai_health()))
+}
+
+/// Run grounded hybrid RAG via `rrf_fuse`, `FR-AI-07` XML-nonce firewall, and loopback Ollama (`Subphase 5.1.1`).
+pub fn ask_library_rag_json(
+    prompt: String,
+    root_ids_json: String,
+    model: Option<String>,
+) -> Result<String, String> {
+    let root_ids: Vec<String> = serde_json::from_str(&root_ids_json).map_err(|e| {
+        err_json(NexusError::new(
+            NexusErrorCode::InvalidArgument,
+            format!("invalid root_ids JSON: {e}"),
+            false,
+        ))
+    })?;
+    with_engine(|e| {
+        to_json_res(
+            &e.ask_library_rag(prompt, root_ids, model)
+                .map_err(err_json)?,
+        )
+    })
+}
+
+/// Return consent-gated local MCP server status and copyable configuration snippet (`Subphase 6.3.2`).
+pub fn get_mcp_status_json(allowed_roots_json: String) -> Result<String, String> {
+    let roots: Vec<String> = serde_json::from_str(&allowed_roots_json).map_err(|e| {
+        err_json(NexusError::new(
+            NexusErrorCode::InvalidArgument,
+            format!("invalid allowed_roots JSON: {e}"),
+            false,
+        ))
+    })?;
+    with_engine(|e| to_json_res(&e.mcp_status(roots).map_err(err_json)?))
+}
+
+/// Enable or disable the default-OFF local MCP server via SQLite `consent_grants` (`Subphase 6.3.2`).
+pub fn set_mcp_enabled_json(enabled: bool, allowed_roots_json: String) -> Result<String, String> {
+    let roots: Vec<String> = serde_json::from_str(&allowed_roots_json).map_err(|e| {
+        err_json(NexusError::new(
+            NexusErrorCode::InvalidArgument,
+            format!("invalid allowed_roots JSON: {e}"),
+            false,
+        ))
+    })?;
+    with_engine(|e| to_json_res(&e.set_mcp_enabled(enabled, roots).map_err(err_json)?))
+}
+
+/// Dispatch a single read-only JSON-RPC 2.0 MCP request gated by consent and root allowlist (`Subphase 6.3.2`).
+pub fn handle_mcp_jsonrpc_json(
+    allowed_roots_json: String,
+    request_json: String,
+) -> Result<String, String> {
+    let roots: Vec<String> = serde_json::from_str(&allowed_roots_json).map_err(|e| {
+        err_json(NexusError::new(
+            NexusErrorCode::InvalidArgument,
+            format!("invalid allowed_roots JSON: {e}"),
+            false,
+        ))
+    })?;
+    with_engine(|e| Ok(nexus_api::handle_mcp_jsonrpc(e, &roots, &request_json)))
+}
+
+/// Scan indexed documents for expiry/renewal/action dates and persist findings in SQLite (`Subphase 6.2.2`).
+pub fn scan_expiry_radar_json(max_files: usize, limit: usize) -> Result<String, String> {
+    with_engine(|e| to_json_res(&e.scan_expiry_radar(max_files, limit).map_err(err_json)?))
+}
+
+/// List persisted upcoming document expiry/action findings (`Subphase 6.2.2`).
+pub fn list_expiry_findings_json(limit: usize) -> Result<String, String> {
+    with_engine(|e| to_json_res(&e.list_expiry_findings(limit).map_err(err_json)?))
+}
+
+/// Check local `tesseract` / `whisper-cli` availability and default resource policy state (`Subphase 6.2.1`).
+pub fn check_multimodal_tools_json(whisper_model_path: Option<String>) -> Result<String, String> {
+    with_engine(|e| {
+        let model = whisper_model_path
+            .as_deref()
+            .filter(|s| !s.trim().is_empty())
+            .map(std::path::Path::new);
+        to_json_res(&e.check_multimodal_tools_default(model))
+    })
+}
+
+/// Run policy-governed local OCR (image) or speech transcription (audio/video) on an indexed file (`Subphase 6.2.1`).
+pub fn index_file_multimodal_json(
+    file_id: u64,
+    language: Option<String>,
+    whisper_model_path: Option<String>,
+) -> Result<String, String> {
+    with_engine(|e| {
+        let model = whisper_model_path
+            .as_deref()
+            .filter(|s| !s.trim().is_empty())
+            .map(std::path::Path::new);
+        to_json_res(
+            &e.index_file_multimodal_default(file_id, language.as_deref(), model)
+                .map_err(err_json)?,
+        )
+    })
+}
+
+/// Execute approval-gated cleanup (`recycle_bin` default or `permanent_delete` explicit opt-in) as JSON (`Subphase 4.1.3`).
+pub fn execute_approved_cleanup_json(
+    file_ids_json: String,
+    mode: String,
+    approval_token: String,
+) -> Result<String, String> {
+    let file_ids: Vec<String> = serde_json::from_str(&file_ids_json).map_err(|e| {
+        err_json(NexusError::new(
+            NexusErrorCode::InvalidArgument,
+            format!("invalid file_ids JSON: {e}"),
+            false,
+        ))
+    })?;
+    let parsed_mode = match mode.trim().to_ascii_lowercase().as_str() {
+        "" | "recycle_bin" => nexus_api::CleanupMode::RecycleBin,
+        "permanent_delete" => nexus_api::CleanupMode::PermanentDelete,
+        other => {
+            return Err(err_json(NexusError::new(
+                NexusErrorCode::InvalidArgument,
+                format!("unsupported cleanup mode: '{other}'"),
+                false,
+            )));
+        }
+    };
+    with_engine(|e| {
+        to_json_res(
+            &e.execute_approved_cleanup(file_ids, parsed_mode, approval_token)
+                .map_err(err_json)?,
+        )
     })
 }

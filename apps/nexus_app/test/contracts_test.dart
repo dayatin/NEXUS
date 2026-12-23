@@ -153,6 +153,159 @@ void main() {
         'content': '# Hi',
       });
       expect(sess.content, '# Hi');
+
+      final scoped = const ScopedSearchQueryDto(
+        query: 'docker',
+        rootIds: ['r1', 'r2'],
+        modalities: ['documents'],
+        minBytes: 1024,
+        maxBytes: 1048576,
+        modifiedAfterEpoch: 1700000000,
+        limit: 25,
+        offset: 5,
+      ).toJson();
+      expect(scoped['root_ids'], ['r1', 'r2']);
+      expect(scoped['modalities'], ['documents']);
+      expect(scoped['min_bytes'], 1024);
+      expect(scoped['max_bytes'], 1048576);
+      expect(scoped['modified_after_epoch'], 1700000000);
+
+      final rich = RichSearchHitDto.fromJson({
+        'file_id': 9,
+        'display_name': 'plan.md',
+        'rel_path': 'docs/plan.md',
+        'root_id': 'r1',
+        'ext': 'md',
+        'size_bytes': 2048,
+        'mtime_ms': 1700000000000,
+        'score': 2.5,
+      });
+      expect(rich.sizeBytes, 2048);
+      expect(rich.mtimeMs, 1700000000000);
+
+      final cluster = DuplicateClusterDto.fromJson({
+        'cluster_id': 'visual:7',
+        'match_type': 'visual',
+        'reclaimable_bytes': 4096,
+        'files': [
+          {
+            'id': 7,
+            'root_id': 'r1',
+            'rel_path': 'a.bmp',
+            'display_name': 'a.bmp',
+            'ext': 'bmp',
+            'mime': 'image/bmp',
+            'size_bytes': 4096,
+            'mtime_ms': 1700000000000,
+            'content_hash': null,
+            'availability': 'online',
+            'tags': <String>[],
+          },
+          {
+            'id': 8,
+            'root_id': 'r1',
+            'rel_path': 'b.bmp',
+            'display_name': 'b.bmp',
+            'ext': 'bmp',
+            'mime': 'image/bmp',
+            'size_bytes': 8192,
+            'mtime_ms': 1700000001000,
+            'content_hash': null,
+            'availability': 'online',
+            'tags': <String>['photo'],
+          },
+        ],
+      });
+      expect(cluster.clusterId, 'visual:7');
+      expect(cluster.isVisual, isTrue);
+      expect(cluster.isExact, isFalse);
+      expect(cluster.reclaimableBytes, 4096);
+      expect(cluster.files.length, 2);
+      expect(cluster.files[1].displayName, 'b.bmp');
+
+      final cleanup = CleanupResultDto.fromJson({
+        'mode': 'recycle_bin',
+        'removed_file_ids': [7],
+        'reclaimed_bytes': 4096,
+        'failed': [
+          {'file_id': 'bad', 'reason': 'invalid file ID'},
+        ],
+        'search_outbox_synced': true,
+      });
+      expect(cleanup.mode, CleanupMode.recycleBin.wireValue);
+      expect(cleanup.removedFileIds, [7]);
+      expect(cleanup.reclaimedBytes, 4096);
+      expect(cleanup.failed.single.fileId, 'bad');
+      expect(cleanup.searchOutboxSynced, isTrue);
+
+      final health = LocalAiHealthDto.fromJson({
+        'endpoint': 'http://127.0.0.1:11434',
+        'available': true,
+        'models': ['llama3.2:latest'],
+        'default_model': 'llama3.2:latest',
+        'outbound_network_used': false,
+        'status_message': 'Connected locally',
+      });
+      expect(health.available, isTrue);
+      expect(health.defaultModel, 'llama3.2:latest');
+      expect(health.outboundNetworkUsed, isFalse);
+
+      final rag = RagAnswerDto.fromJson({
+        'answer': 'Budget is 42k [S1].',
+        'model_id': 'llama3.2:latest',
+        'outbound_network_used': false,
+        'citations': [
+          {
+            'marker': 'S1',
+            'file_id': 11,
+            'display_name': 'budget.pdf',
+            'root_id': 'r1',
+            'rel_path': 'finance/budget.pdf',
+            'ext': 'pdf',
+            'span_summary': 'p.12',
+            'page': 12,
+            'excerpt': 'Budget is 42k',
+            'confidence': 0.85,
+            'verified': true,
+          },
+        ],
+        'rejected_markers': ['S99'],
+        'injection_warnings': ['S1: instruction_override'],
+        'has_ungrounded_claims': false,
+        'retrieved_source_count': 1,
+      });
+      expect(rag.citations.single.page, 12);
+      expect(rag.citations.single.verified, isTrue);
+      expect(rag.rejectedMarkers, ['S99']);
+      expect(rag.injectionWarnings.length, 1);
+
+      final sg = KnowledgeGraphSubgraphDto.fromJson({
+        'center_file_id': '1',
+        'nodes': [
+          {
+            'id': '1',
+            'file_id': 1,
+            'label': 'alpha.md',
+            'modality': 'document',
+            'cluster': 'r1',
+            'root_id': 'r1',
+            'rel_path': 'alpha.md',
+            'ext': 'md',
+            'size_bytes': 128,
+          },
+        ],
+        'edges': [
+          {
+            'source': '1',
+            'target': '2',
+            'weight': 0.8,
+            'reason': '2 shared entities',
+          },
+        ],
+      });
+      expect(sg.centerFileId, '1');
+      expect(sg.nodes.single.modality, 'document');
+      expect(sg.edges.single.weight, 0.8);
     });
 
     test('UnlinkedEngineRepository fails honestly without fake data', () async {

@@ -460,6 +460,23 @@ impl NexusStore {
             .map_err(map_sqlite_err)
     }
 
+    /// Update `availability` on all non-deleted files owned by `root_id` without purging metadata
+    /// or enqueuing `search_outbox` deletes (cold-storage ghost index, `Subphase 4.3.1`).
+    pub fn set_root_files_availability(
+        &mut self,
+        root_id: &RootId,
+        availability: Availability,
+    ) -> NexusResult<usize> {
+        let count = self
+            .conn
+            .execute(
+                "UPDATE files SET availability = ?1 WHERE root_id = ?2 AND is_deleted = 0",
+                params![file_avail_to_db(availability)?, &root_id.0],
+            )
+            .map_err(map_sqlite_err)?;
+        Ok(count)
+    }
+
     /// List all non-deleted files for a storage root (used by `nexus-indexer` reconciliation).
     pub fn list_active_files_for_root(
         &self,
@@ -748,4 +765,151 @@ impl NexusStore {
         }
         Ok(groups)
     }
+
+    /// Ensure additive `expiry_findings` table exists (keeps baseline 18-table migration intact).
+    fn ensure_expiry_table(&self) -> NexusResult<()> {
+        self.conn
+            .execute_batch(
+                "CREATE TABLE IF NOT EXISTS expiry_findings (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    file_id INTEGER NOT NULL REFERENCES files(id) ON DELETE CASCADE,
+                    category TEXT NOT NULL,
+                    date_iso TEXT NOT NULL,
+                    excerpt TEXT NOT NULL,
+                    detected_at_ms INTEGER NOT NULL,
+                    UNIQUE(file_id, category, date_iso)
+                );",
+            )
+            .map_err(map_sqlite_err)
+    }
+
+    /// Replace persisted expiry/action findings for a single `file_id` atomically (`Subphase 6.2.2`).
+    pub fn replace_expiry_findings_for_file(
+        &mut self,
+        file_id: FileId,
+        items: &[(String, String, String)],
+        detected_at_ms: i64,
+    ) -> NexusResult<usize> {
+        self.ensure_expiry_table()?;
+        let tx = self.conn.transaction().map_err(map_sqlite_err)?;
+        tx.execute(
+            "DELETE FROM expiry_findings WHERE file_id = ?1",
+            params![file_id.0 as i64],
+        )
+        .map_err(map_sqlite_err)?;
+        let mut count = 0usize;
+        {
+            let mut stmt = tx
+                .prepare(
+                    "INSERT OR IGNORE INTO expiry_findings (file_id, category, date_iso, excerpt, detected_at_ms)
+                     VALUES (?1, ?2, ?3, ?4, ?5)",
+                )
+                .map_err(map_sqlite_err)?;
+            for (category, date_iso, excerpt) in items {
+                count += stmt
+                    .execute(params![
+                        file_id.0 as i64,
+                        category,
+                        date_iso,
+                        excerpt,
+                        detected_at_ms
+                    ])
+                    .map_err(map_sqlite_err)?;
+            }
+        }
+        tx.commit().map_err(map_sqlite_err)?;
+        Ok(count)
+    }
+
+    /// List upcoming persisted expiry/action findings joined with active files (`Subphase 6.2.2`).
+    pub fn list_expiry_findings(&self, limit: usize) -> NexusResult<Vec<StoredExpiryRow>> {
+        self.ensure_expiry_table()?;
+        let cap = limit.clamp(1, 200) as i64;
+        let mut stmt = self
+            .conn
+            .prepare(
+                "SELECT f.id, f.root_id, f.rel_path, f.display_name, f.ext, f.mime,
+                        f.size_bytes, f.mtime_ms, f.availability,
+                        e.category, e.date_iso, e.excerpt, e.detected_at_ms
+                 FROM expiry_findings e
+                 JOIN files f ON f.id = e.file_id
+                 WHERE f.is_deleted = 0
+                 ORDER BY e.date_iso ASC, f.id ASC
+                 LIMIT ?1",
+            )
+            .map_err(map_sqlite_err)?;
+        let rows = stmt
+            .query_map(params![cap], |r| {
+                Ok((
+                    r.get::<_, i64>(0)?,
+                    r.get::<_, String>(1)?,
+                    r.get::<_, String>(2)?,
+                    r.get::<_, String>(3)?,
+                    r.get::<_, String>(4)?,
+                    r.get::<_, String>(5)?,
+                    r.get::<_, i64>(6)?,
+                    r.get::<_, i64>(7)?,
+                    r.get::<_, String>(8)?,
+                    r.get::<_, String>(9)?,
+                    r.get::<_, String>(10)?,
+                    r.get::<_, String>(11)?,
+                    r.get::<_, i64>(12)?,
+                ))
+            })
+            .map_err(map_sqlite_err)?;
+        let mut out = Vec::new();
+        for item in rows {
+            let (
+                id,
+                root_id,
+                rel_path,
+                display_name,
+                ext,
+                mime,
+                size_bytes,
+                mtime_ms,
+                avail_s,
+                category,
+                date_iso,
+                excerpt,
+                detected_at_ms,
+            ) = item.map_err(map_sqlite_err)?;
+            let availability = db_to_avail(&avail_s);
+            out.push(StoredExpiryRow {
+                file: FileRef {
+                    id: FileId(id as u64),
+                    root_id: RootId(root_id),
+                    rel_path,
+                    display_name,
+                    ext,
+                    mime,
+                    size_bytes: size_bytes.max(0) as u64,
+                    mtime_ms,
+                    availability,
+                    content_hash: None,
+                    tags: Vec::new(),
+                },
+                category,
+                date_iso,
+                excerpt,
+                detected_at_ms,
+            });
+        }
+        Ok(out)
+    }
+}
+
+/// Persisted expiry/action radar finding joined with its canonical [`FileRef`] (`Subphase 6.2.2`).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct StoredExpiryRow {
+    /// Canonical active source file.
+    pub file: FileRef,
+    /// Category (`expiry`, `renewal`, `due_date`, `warranty`, `policy`, `invoice`).
+    pub category: String,
+    /// Normalized ISO date (`YYYY-MM-DD`).
+    pub date_iso: String,
+    /// Bounded untrusted line excerpt.
+    pub excerpt: String,
+    /// Detection timestamp (Unix ms).
+    pub detected_at_ms: i64,
 }

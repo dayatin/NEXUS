@@ -16,11 +16,13 @@ class MediaPlayerView extends StatefulWidget {
     required this.absPath,
     required this.isVideo,
     required this.displayName,
+    this.initialPosition,
   });
 
   final String absPath;
   final bool isVideo;
   final String displayName;
+  final Duration? initialPosition;
 
   @override
   State<MediaPlayerView> createState() => _MediaPlayerViewState();
@@ -58,6 +60,14 @@ class _MediaPlayerViewState extends State<MediaPlayerView> {
       await ctrl.initialize();
       await ctrl.setLooping(_looping);
       await ctrl.setVolume(_volume);
+      final initPos = widget.initialPosition;
+      if (initPos != null &&
+          initPos > Duration.zero &&
+          ctrl.value.duration > Duration.zero) {
+        final clampedMs = initPos.inMilliseconds
+            .clamp(0, ctrl.value.duration.inMilliseconds);
+        await ctrl.seekTo(Duration(milliseconds: clampedMs));
+      }
       if (!mounted) {
         ctrl.removeListener(_onTick);
         await ctrl.dispose();

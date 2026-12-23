@@ -39,7 +39,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueNom,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 1866881690;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -1081756566;
 
 // Section: executor
 
@@ -115,6 +115,32 @@ fn wire__crate__api__approve_tag_suggestion_impl(
                 transform_result_dco::<_, _, String>((move || {
                     let output_ok =
                         crate::api::approve_tag_suggestion(api_file_id, api_tag, api_confidence)?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
+fn wire__crate__api__ask_library_rag_json_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    prompt: impl CstDecode<String>,
+    root_ids_json: impl CstDecode<String>,
+    model: impl CstDecode<Option<String>>,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::DcoCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "ask_library_rag_json",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let api_prompt = prompt.cst_decode();
+            let api_root_ids_json = root_ids_json.cst_decode();
+            let api_model = model.cst_decode();
+            move |context| {
+                transform_result_dco::<_, _, String>((move || {
+                    let output_ok =
+                        crate::api::ask_library_rag_json(api_prompt, api_root_ids_json, api_model)?;
                     std::result::Result::Ok(output_ok)
                 })())
             }
@@ -201,6 +227,47 @@ fn wire__crate__api__cancel_op_impl(
             move |context| {
                 transform_result_dco::<_, _, String>((move || {
                     let output_ok = crate::api::cancel_op(api_op_id)?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
+fn wire__crate__api__check_local_ai_health_json_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::DcoCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "check_local_ai_health_json",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            move |context| {
+                transform_result_dco::<_, _, String>((move || {
+                    let output_ok = crate::api::check_local_ai_health_json()?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
+fn wire__crate__api__check_multimodal_tools_json_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    whisper_model_path: impl CstDecode<Option<String>>,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::DcoCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "check_multimodal_tools_json",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let api_whisper_model_path = whisper_model_path.cst_decode();
+            move |context| {
+                transform_result_dco::<_, _, String>((move || {
+                    let output_ok =
+                        crate::api::check_multimodal_tools_json(api_whisper_model_path)?;
                     std::result::Result::Ok(output_ok)
                 })())
             }
@@ -427,6 +494,35 @@ fn wire__crate__api__exact_path_lookup_impl(
         },
     )
 }
+fn wire__crate__api__execute_approved_cleanup_json_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    file_ids_json: impl CstDecode<String>,
+    mode: impl CstDecode<String>,
+    approval_token: impl CstDecode<String>,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::DcoCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "execute_approved_cleanup_json",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let api_file_ids_json = file_ids_json.cst_decode();
+            let api_mode = mode.cst_decode();
+            let api_approval_token = approval_token.cst_decode();
+            move |context| {
+                transform_result_dco::<_, _, String>((move || {
+                    let output_ok = crate::api::execute_approved_cleanup_json(
+                        api_file_ids_json,
+                        api_mode,
+                        api_approval_token,
+                    )?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
 fn wire__crate__api__extract_text_preview_json_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     file_id: impl CstDecode<u64>,
@@ -502,6 +598,153 @@ fn wire__crate__api__get_contract_info_json_impl(
             move |context| {
                 transform_result_dco::<_, _, ()>((move || {
                     let output_ok = Ok::<_, ()>(crate::api::get_contract_info_json())?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
+fn wire__crate__api__get_knowledge_graph_subgraph_json_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    center_file_id: impl CstDecode<Option<String>>,
+    max_nodes: impl CstDecode<u32>,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::DcoCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "get_knowledge_graph_subgraph_json",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let api_center_file_id = center_file_id.cst_decode();
+            let api_max_nodes = max_nodes.cst_decode();
+            move |context| {
+                transform_result_dco::<_, _, String>((move || {
+                    let output_ok = crate::api::get_knowledge_graph_subgraph_json(
+                        api_center_file_id,
+                        api_max_nodes,
+                    )?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
+fn wire__crate__api__get_mcp_status_json_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    allowed_roots_json: impl CstDecode<String>,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::DcoCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "get_mcp_status_json",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let api_allowed_roots_json = allowed_roots_json.cst_decode();
+            move |context| {
+                transform_result_dco::<_, _, String>((move || {
+                    let output_ok = crate::api::get_mcp_status_json(api_allowed_roots_json)?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
+fn wire__crate__api__get_media_intelligence_json_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    file_id: impl CstDecode<u64>,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::DcoCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "get_media_intelligence_json",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let api_file_id = file_id.cst_decode();
+            move |context| {
+                transform_result_dco::<_, _, String>((move || {
+                    let output_ok = crate::api::get_media_intelligence_json(api_file_id)?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
+fn wire__crate__api__get_or_generate_thumbnail_json_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    file_id: impl CstDecode<u64>,
+    max_px: impl CstDecode<u32>,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::DcoCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "get_or_generate_thumbnail_json",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let api_file_id = file_id.cst_decode();
+            let api_max_px = max_px.cst_decode();
+            move |context| {
+                transform_result_dco::<_, _, String>((move || {
+                    let output_ok =
+                        crate::api::get_or_generate_thumbnail_json(api_file_id, api_max_px)?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
+fn wire__crate__api__handle_mcp_jsonrpc_json_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    allowed_roots_json: impl CstDecode<String>,
+    request_json: impl CstDecode<String>,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::DcoCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "handle_mcp_jsonrpc_json",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let api_allowed_roots_json = allowed_roots_json.cst_decode();
+            let api_request_json = request_json.cst_decode();
+            move |context| {
+                transform_result_dco::<_, _, String>((move || {
+                    let output_ok = crate::api::handle_mcp_jsonrpc_json(
+                        api_allowed_roots_json,
+                        api_request_json,
+                    )?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
+fn wire__crate__api__index_file_multimodal_json_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    file_id: impl CstDecode<u64>,
+    language: impl CstDecode<Option<String>>,
+    whisper_model_path: impl CstDecode<Option<String>>,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::DcoCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "index_file_multimodal_json",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let api_file_id = file_id.cst_decode();
+            let api_language = language.cst_decode();
+            let api_whisper_model_path = whisper_model_path.cst_decode();
+            move |context| {
+                transform_result_dco::<_, _, String>((move || {
+                    let output_ok = crate::api::index_file_multimodal_json(
+                        api_file_id,
+                        api_language,
+                        api_whisper_model_path,
+                    )?;
                     std::result::Result::Ok(output_ok)
                 })())
             }
@@ -690,6 +933,77 @@ fn wire__crate__api__list_directory_json_impl(
         },
     )
 }
+fn wire__crate__api__list_duplicate_clusters_json_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    include_visual: impl CstDecode<bool>,
+    hamming_threshold: impl CstDecode<u32>,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::DcoCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "list_duplicate_clusters_json",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let api_include_visual = include_visual.cst_decode();
+            let api_hamming_threshold = hamming_threshold.cst_decode();
+            move |context| {
+                transform_result_dco::<_, _, String>((move || {
+                    let output_ok = crate::api::list_duplicate_clusters_json(
+                        api_include_visual,
+                        api_hamming_threshold,
+                    )?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
+fn wire__crate__api__list_expiry_findings_json_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    limit: impl CstDecode<usize>,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::DcoCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "list_expiry_findings_json",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let api_limit = limit.cst_decode();
+            move |context| {
+                transform_result_dco::<_, _, String>((move || {
+                    let output_ok = crate::api::list_expiry_findings_json(api_limit)?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
+fn wire__crate__api__list_media_timeline_json_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    root_ids_json: impl CstDecode<String>,
+    media_type: impl CstDecode<String>,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::DcoCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "list_media_timeline_json",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let api_root_ids_json = root_ids_json.cst_decode();
+            let api_media_type = media_type.cst_decode();
+            move |context| {
+                transform_result_dco::<_, _, String>((move || {
+                    let output_ok =
+                        crate::api::list_media_timeline_json(api_root_ids_json, api_media_type)?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
 fn wire__crate__api__list_modules_json_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
 ) {
@@ -747,6 +1061,27 @@ fn wire__crate__api__list_roots_json_impl(port_: flutter_rust_bridge::for_genera
         },
     )
 }
+fn wire__crate__api__list_smart_lenses_json_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    max_items_per_lens: impl CstDecode<u32>,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::DcoCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "list_smart_lenses_json",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let api_max_items_per_lens = max_items_per_lens.cst_decode();
+            move |context| {
+                transform_result_dco::<_, _, String>((move || {
+                    let output_ok = crate::api::list_smart_lenses_json(api_max_items_per_lens)?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
 fn wire__crate__api__list_tags_for_file_json_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     file_id: impl CstDecode<u64>,
@@ -762,6 +1097,25 @@ fn wire__crate__api__list_tags_for_file_json_impl(
             move |context| {
                 transform_result_dco::<_, _, String>((move || {
                     let output_ok = crate::api::list_tags_for_file_json(api_file_id)?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
+fn wire__crate__api__list_volumes_json_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::DcoCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "list_volumes_json",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            move |context| {
+                transform_result_dco::<_, _, String>((move || {
+                    let output_ok = crate::api::list_volumes_json()?;
                     std::result::Result::Ok(output_ok)
                 })())
             }
@@ -835,6 +1189,27 @@ fn wire__crate__api__open_engine_impl(
             move |context| {
                 transform_result_dco::<_, _, String>((move || {
                     let output_ok = crate::api::open_engine(api_db_path, api_search_dir)?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
+fn wire__crate__api__parse_nl_virtual_view_json_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    prompt: impl CstDecode<String>,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::DcoCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "parse_nl_virtual_view_json",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let api_prompt = prompt.cst_decode();
+            move |context| {
+                transform_result_dco::<_, _, String>((move || {
+                    let output_ok = crate::api::parse_nl_virtual_view_json(api_prompt)?;
                     std::result::Result::Ok(output_ok)
                 })())
             }
@@ -1172,6 +1547,73 @@ fn wire__crate__api__save_edit_session_json_impl(
         },
     )
 }
+fn wire__crate__api__save_nl_virtual_view_json_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    name: impl CstDecode<String>,
+    prompt: impl CstDecode<String>,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::DcoCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "save_nl_virtual_view_json",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let api_name = name.cst_decode();
+            let api_prompt = prompt.cst_decode();
+            move |context| {
+                transform_result_dco::<_, _, String>((move || {
+                    let output_ok = crate::api::save_nl_virtual_view_json(api_name, api_prompt)?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
+fn wire__crate__api__scan_expiry_radar_json_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    max_files: impl CstDecode<usize>,
+    limit: impl CstDecode<usize>,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::DcoCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "scan_expiry_radar_json",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let api_max_files = max_files.cst_decode();
+            let api_limit = limit.cst_decode();
+            move |context| {
+                transform_result_dco::<_, _, String>((move || {
+                    let output_ok = crate::api::scan_expiry_radar_json(api_max_files, api_limit)?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
+fn wire__crate__api__scoped_search_json_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    query_json: impl CstDecode<String>,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::DcoCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "scoped_search_json",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let api_query_json = query_json.cst_decode();
+            move |context| {
+                transform_result_dco::<_, _, String>((move || {
+                    let output_ok = crate::api::scoped_search_json(api_query_json)?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
 fn wire__crate__api__search_files_json_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     req_json: impl CstDecode<String>,
@@ -1227,6 +1669,30 @@ fn wire__crate__api__security_posture_json_impl(
             move |context| {
                 transform_result_dco::<_, _, String>((move || {
                     let output_ok = crate::api::security_posture_json()?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
+fn wire__crate__api__set_mcp_enabled_json_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    enabled: impl CstDecode<bool>,
+    allowed_roots_json: impl CstDecode<String>,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::DcoCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "set_mcp_enabled_json",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let api_enabled = enabled.cst_decode();
+            let api_allowed_roots_json = allowed_roots_json.cst_decode();
+            move |context| {
+                transform_result_dco::<_, _, String>((move || {
+                    let output_ok =
+                        crate::api::set_mcp_enabled_json(api_enabled, api_allowed_roots_json)?;
                     std::result::Result::Ok(output_ok)
                 })())
             }
@@ -1369,6 +1835,12 @@ impl CstDecode<u8> for u8 {
         self
     }
 }
+impl CstDecode<usize> for usize {
+    // Codec=Cst (C-struct based), see doc to use other codecs
+    fn cst_decode(self) -> usize {
+        self
+    }
+}
 impl SseDecode for String {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -1456,6 +1928,13 @@ impl SseDecode for u8 {
 impl SseDecode for () {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {}
+}
+
+impl SseDecode for usize {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        deserializer.cursor.read_u64::<NativeEndian>().unwrap() as _
+    }
 }
 
 impl SseDecode for i32 {
@@ -1576,6 +2055,16 @@ impl SseEncode for () {
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {}
 }
 
+impl SseEncode for usize {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        serializer
+            .cursor
+            .write_u64::<NativeEndian>(self as _)
+            .unwrap();
+    }
+}
+
 impl SseEncode for i32 {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -1656,6 +2145,16 @@ mod io {
     }
 
     #[unsafe(no_mangle)]
+    pub extern "C" fn frbgen_nexus_app_wire__crate__api__ask_library_rag_json(
+        port_: i64,
+        prompt: *mut wire_cst_list_prim_u_8_strict,
+        root_ids_json: *mut wire_cst_list_prim_u_8_strict,
+        model: *mut wire_cst_list_prim_u_8_strict,
+    ) {
+        wire__crate__api__ask_library_rag_json_impl(port_, prompt, root_ids_json, model)
+    }
+
+    #[unsafe(no_mangle)]
     pub extern "C" fn frbgen_nexus_app_wire__crate__api__ask_rag_honest(
         port_: i64,
         question: *mut wire_cst_list_prim_u_8_strict,
@@ -1686,6 +2185,19 @@ mod io {
         op_id: *mut wire_cst_list_prim_u_8_strict,
     ) {
         wire__crate__api__cancel_op_impl(port_, op_id)
+    }
+
+    #[unsafe(no_mangle)]
+    pub extern "C" fn frbgen_nexus_app_wire__crate__api__check_local_ai_health_json(port_: i64) {
+        wire__crate__api__check_local_ai_health_json_impl(port_)
+    }
+
+    #[unsafe(no_mangle)]
+    pub extern "C" fn frbgen_nexus_app_wire__crate__api__check_multimodal_tools_json(
+        port_: i64,
+        whisper_model_path: *mut wire_cst_list_prim_u_8_strict,
+    ) {
+        wire__crate__api__check_multimodal_tools_json_impl(port_, whisper_model_path)
     }
 
     #[unsafe(no_mangle)]
@@ -1774,6 +2286,21 @@ mod io {
     }
 
     #[unsafe(no_mangle)]
+    pub extern "C" fn frbgen_nexus_app_wire__crate__api__execute_approved_cleanup_json(
+        port_: i64,
+        file_ids_json: *mut wire_cst_list_prim_u_8_strict,
+        mode: *mut wire_cst_list_prim_u_8_strict,
+        approval_token: *mut wire_cst_list_prim_u_8_strict,
+    ) {
+        wire__crate__api__execute_approved_cleanup_json_impl(
+            port_,
+            file_ids_json,
+            mode,
+            approval_token,
+        )
+    }
+
+    #[unsafe(no_mangle)]
     pub extern "C" fn frbgen_nexus_app_wire__crate__api__extract_text_preview_json(
         port_: i64,
         file_id: u64,
@@ -1795,6 +2322,64 @@ mod io {
     #[unsafe(no_mangle)]
     pub extern "C" fn frbgen_nexus_app_wire__crate__api__get_contract_info_json(port_: i64) {
         wire__crate__api__get_contract_info_json_impl(port_)
+    }
+
+    #[unsafe(no_mangle)]
+    pub extern "C" fn frbgen_nexus_app_wire__crate__api__get_knowledge_graph_subgraph_json(
+        port_: i64,
+        center_file_id: *mut wire_cst_list_prim_u_8_strict,
+        max_nodes: u32,
+    ) {
+        wire__crate__api__get_knowledge_graph_subgraph_json_impl(port_, center_file_id, max_nodes)
+    }
+
+    #[unsafe(no_mangle)]
+    pub extern "C" fn frbgen_nexus_app_wire__crate__api__get_mcp_status_json(
+        port_: i64,
+        allowed_roots_json: *mut wire_cst_list_prim_u_8_strict,
+    ) {
+        wire__crate__api__get_mcp_status_json_impl(port_, allowed_roots_json)
+    }
+
+    #[unsafe(no_mangle)]
+    pub extern "C" fn frbgen_nexus_app_wire__crate__api__get_media_intelligence_json(
+        port_: i64,
+        file_id: u64,
+    ) {
+        wire__crate__api__get_media_intelligence_json_impl(port_, file_id)
+    }
+
+    #[unsafe(no_mangle)]
+    pub extern "C" fn frbgen_nexus_app_wire__crate__api__get_or_generate_thumbnail_json(
+        port_: i64,
+        file_id: u64,
+        max_px: u32,
+    ) {
+        wire__crate__api__get_or_generate_thumbnail_json_impl(port_, file_id, max_px)
+    }
+
+    #[unsafe(no_mangle)]
+    pub extern "C" fn frbgen_nexus_app_wire__crate__api__handle_mcp_jsonrpc_json(
+        port_: i64,
+        allowed_roots_json: *mut wire_cst_list_prim_u_8_strict,
+        request_json: *mut wire_cst_list_prim_u_8_strict,
+    ) {
+        wire__crate__api__handle_mcp_jsonrpc_json_impl(port_, allowed_roots_json, request_json)
+    }
+
+    #[unsafe(no_mangle)]
+    pub extern "C" fn frbgen_nexus_app_wire__crate__api__index_file_multimodal_json(
+        port_: i64,
+        file_id: u64,
+        language: *mut wire_cst_list_prim_u_8_strict,
+        whisper_model_path: *mut wire_cst_list_prim_u_8_strict,
+    ) {
+        wire__crate__api__index_file_multimodal_json_impl(
+            port_,
+            file_id,
+            language,
+            whisper_model_path,
+        )
     }
 
     #[unsafe(no_mangle)]
@@ -1859,6 +2444,36 @@ mod io {
     }
 
     #[unsafe(no_mangle)]
+    pub extern "C" fn frbgen_nexus_app_wire__crate__api__list_duplicate_clusters_json(
+        port_: i64,
+        include_visual: bool,
+        hamming_threshold: u32,
+    ) {
+        wire__crate__api__list_duplicate_clusters_json_impl(
+            port_,
+            include_visual,
+            hamming_threshold,
+        )
+    }
+
+    #[unsafe(no_mangle)]
+    pub extern "C" fn frbgen_nexus_app_wire__crate__api__list_expiry_findings_json(
+        port_: i64,
+        limit: usize,
+    ) {
+        wire__crate__api__list_expiry_findings_json_impl(port_, limit)
+    }
+
+    #[unsafe(no_mangle)]
+    pub extern "C" fn frbgen_nexus_app_wire__crate__api__list_media_timeline_json(
+        port_: i64,
+        root_ids_json: *mut wire_cst_list_prim_u_8_strict,
+        media_type: *mut wire_cst_list_prim_u_8_strict,
+    ) {
+        wire__crate__api__list_media_timeline_json_impl(port_, root_ids_json, media_type)
+    }
+
+    #[unsafe(no_mangle)]
     pub extern "C" fn frbgen_nexus_app_wire__crate__api__list_modules_json(port_: i64) {
         wire__crate__api__list_modules_json_impl(port_)
     }
@@ -1877,11 +2492,24 @@ mod io {
     }
 
     #[unsafe(no_mangle)]
+    pub extern "C" fn frbgen_nexus_app_wire__crate__api__list_smart_lenses_json(
+        port_: i64,
+        max_items_per_lens: u32,
+    ) {
+        wire__crate__api__list_smart_lenses_json_impl(port_, max_items_per_lens)
+    }
+
+    #[unsafe(no_mangle)]
     pub extern "C" fn frbgen_nexus_app_wire__crate__api__list_tags_for_file_json(
         port_: i64,
         file_id: u64,
     ) {
         wire__crate__api__list_tags_for_file_json_impl(port_, file_id)
+    }
+
+    #[unsafe(no_mangle)]
+    pub extern "C" fn frbgen_nexus_app_wire__crate__api__list_volumes_json(port_: i64) {
+        wire__crate__api__list_volumes_json_impl(port_)
     }
 
     #[unsafe(no_mangle)]
@@ -1910,6 +2538,14 @@ mod io {
         search_dir: *mut wire_cst_list_prim_u_8_strict,
     ) {
         wire__crate__api__open_engine_impl(port_, db_path, search_dir)
+    }
+
+    #[unsafe(no_mangle)]
+    pub extern "C" fn frbgen_nexus_app_wire__crate__api__parse_nl_virtual_view_json(
+        port_: i64,
+        prompt: *mut wire_cst_list_prim_u_8_strict,
+    ) {
+        wire__crate__api__parse_nl_virtual_view_json_impl(port_, prompt)
     }
 
     #[unsafe(no_mangle)]
@@ -2048,6 +2684,32 @@ mod io {
     }
 
     #[unsafe(no_mangle)]
+    pub extern "C" fn frbgen_nexus_app_wire__crate__api__save_nl_virtual_view_json(
+        port_: i64,
+        name: *mut wire_cst_list_prim_u_8_strict,
+        prompt: *mut wire_cst_list_prim_u_8_strict,
+    ) {
+        wire__crate__api__save_nl_virtual_view_json_impl(port_, name, prompt)
+    }
+
+    #[unsafe(no_mangle)]
+    pub extern "C" fn frbgen_nexus_app_wire__crate__api__scan_expiry_radar_json(
+        port_: i64,
+        max_files: usize,
+        limit: usize,
+    ) {
+        wire__crate__api__scan_expiry_radar_json_impl(port_, max_files, limit)
+    }
+
+    #[unsafe(no_mangle)]
+    pub extern "C" fn frbgen_nexus_app_wire__crate__api__scoped_search_json(
+        port_: i64,
+        query_json: *mut wire_cst_list_prim_u_8_strict,
+    ) {
+        wire__crate__api__scoped_search_json_impl(port_, query_json)
+    }
+
+    #[unsafe(no_mangle)]
     pub extern "C" fn frbgen_nexus_app_wire__crate__api__search_files_json(
         port_: i64,
         req_json: *mut wire_cst_list_prim_u_8_strict,
@@ -2066,6 +2728,15 @@ mod io {
     #[unsafe(no_mangle)]
     pub extern "C" fn frbgen_nexus_app_wire__crate__api__security_posture_json(port_: i64) {
         wire__crate__api__security_posture_json_impl(port_)
+    }
+
+    #[unsafe(no_mangle)]
+    pub extern "C" fn frbgen_nexus_app_wire__crate__api__set_mcp_enabled_json(
+        port_: i64,
+        enabled: bool,
+        allowed_roots_json: *mut wire_cst_list_prim_u_8_strict,
+    ) {
+        wire__crate__api__set_mcp_enabled_json_impl(port_, enabled, allowed_roots_json)
     }
 
     #[unsafe(no_mangle)]

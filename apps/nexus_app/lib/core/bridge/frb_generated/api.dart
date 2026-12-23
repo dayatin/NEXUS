@@ -6,181 +6,523 @@
 import 'frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
+// These functions are ignored because they are not marked as `pub`: `engine_slot`, `err_json`, `not_open_err`, `panic_err`, `to_json_res`, `with_engine`
 
-            // These functions are ignored because they are not marked as `pub`: `engine_slot`, `err_json`, `not_open_err`, `panic_err`, `to_json_res`, `with_engine`
-
-
-            /// Panic-contained JSON handshake exposing [`nexus_api::get_contract_info`].
-Future<String>  getContractInfoJson() => RustLib.instance.api.crateApiGetContractInfoJson();
+/// Panic-contained JSON handshake exposing [`nexus_api::get_contract_info`].
+Future<String> getContractInfoJson() =>
+    RustLib.instance.api.crateApiGetContractInfoJson();
 
 /// Panic-contained JSON listing of all 20 registered DAG modules and layers.
-Future<String>  listModulesJson() => RustLib.instance.api.crateApiListModulesJson();
+Future<String> listModulesJson() =>
+    RustLib.instance.api.crateApiListModulesJson();
 
 /// Open a persistent SQLite WAL engine session (and optional Tantivy search directory).
-Future<String>  openEngine({required String dbPath , String? searchDir }) => RustLib.instance.api.crateApiOpenEngine(dbPath: dbPath, searchDir: searchDir);
+Future<String> openEngine({required String dbPath, String? searchDir}) =>
+    RustLib.instance.api.crateApiOpenEngine(
+      dbPath: dbPath,
+      searchDir: searchDir,
+    );
 
 /// Close and release the active engine session cleanly.
-Future<void>  closeEngine() => RustLib.instance.api.crateApiCloseEngine();
+Future<void> closeEngine() => RustLib.instance.api.crateApiCloseEngine();
 
 /// Run SQLite `PRAGMA integrity_check;`.
-Future<bool>  integrityCheck() => RustLib.instance.api.crateApiIntegrityCheck();
+Future<bool> integrityCheck() => RustLib.instance.api.crateApiIntegrityCheck();
+
+/// List detected local and removable storage volumes as JSON (`Vec<VolumeDto>`).
+Future<String> listVolumesJson() =>
+    RustLib.instance.api.crateApiListVolumesJson();
 
 /// List registered storage roots as JSON (`Vec<RootDto>`).
-Future<String>  listRootsJson() => RustLib.instance.api.crateApiListRootsJson();
+Future<String> listRootsJson() => RustLib.instance.api.crateApiListRootsJson();
 
 /// Register a local directory as a storage root without modifying user originals.
-Future<String>  addRootJson({required String rootId , required String label , required String path }) => RustLib.instance.api.crateApiAddRootJson(rootId: rootId, label: label, path: path);
+Future<String> addRootJson({
+  required String rootId,
+  required String label,
+  required String path,
+}) => RustLib.instance.api.crateApiAddRootJson(
+  rootId: rootId,
+  label: label,
+  path: path,
+);
 
 /// Remove a storage root record (never deletes files on disk).
-Future<bool>  removeRoot({required String rootId }) => RustLib.instance.api.crateApiRemoveRoot(rootId: rootId);
+Future<bool> removeRoot({required String rootId}) =>
+    RustLib.instance.api.crateApiRemoveRoot(rootId: rootId);
 
 /// Incrementally index a registered storage root, flush `search_outbox` to Tantivy,
 /// and ingest factual file metadata into the SQLite Knowledge Graph (bounded).
-Future<String>  indexRootJson({required String rootId , required bool computeHashes , String? opId }) => RustLib.instance.api.crateApiIndexRootJson(rootId: rootId, computeHashes: computeHashes, opId: opId);
+Future<String> indexRootJson({
+  required String rootId,
+  required bool computeHashes,
+  String? opId,
+}) => RustLib.instance.api.crateApiIndexRootJson(
+  rootId: rootId,
+  computeHashes: computeHashes,
+  opId: opId,
+);
 
 /// List immediate entries of a root-relative directory (safe & paginated).
-Future<String>  listDirectoryJson({required String rootId , required String relDir , required int limit , required int offset }) => RustLib.instance.api.crateApiListDirectoryJson(rootId: rootId, relDir: relDir, limit: limit, offset: offset);
+Future<String> listDirectoryJson({
+  required String rootId,
+  required String relDir,
+  required int limit,
+  required int offset,
+}) => RustLib.instance.api.crateApiListDirectoryJson(
+  rootId: rootId,
+  relDir: relDir,
+  limit: limit,
+  offset: offset,
+);
 
 /// Browse indexed files matching a JSON `BrowseRequest`.
-Future<String>  browseFilesJson({required String reqJson }) => RustLib.instance.api.crateApiBrowseFilesJson(reqJson: reqJson);
+Future<String> browseFilesJson({required String reqJson}) =>
+    RustLib.instance.api.crateApiBrowseFilesJson(reqJson: reqJson);
 
 /// Drain pending `search_outbox` entries into Tantivy.
-Future<String>  syncSearchOutboxJson({required int batchLimit }) => RustLib.instance.api.crateApiSyncSearchOutboxJson(batchLimit: batchLimit);
+Future<String> syncSearchOutboxJson({required int batchLimit}) =>
+    RustLib.instance.api.crateApiSyncSearchOutboxJson(batchLimit: batchLimit);
 
 /// Search indexed files using a JSON `SearchRequestDto`.
-Future<String>  searchFilesJson({required String reqJson }) => RustLib.instance.api.crateApiSearchFilesJson(reqJson: reqJson);
+Future<String> searchFilesJson({required String reqJson}) =>
+    RustLib.instance.api.crateApiSearchFilesJson(reqJson: reqJson);
+
+/// Multi-root, modality, size, and modified-date scoped search (`Subphase 2.1.1`).
+Future<String> scopedSearchJson({required String queryJson}) =>
+    RustLib.instance.api.crateApiScopedSearchJson(queryJson: queryJson);
 
 /// Exact untokenized lookup by root-relative path.
-Future<BigInt?>  exactPathLookup({required String relPath }) => RustLib.instance.api.crateApiExactPathLookup(relPath: relPath);
+Future<BigInt?> exactPathLookup({required String relPath}) =>
+    RustLib.instance.api.crateApiExactPathLookup(relPath: relPath);
 
 /// Extract bounded UTF-8 text preview (honestly returns `ModelUnavailable` for binary formats).
-Future<String>  extractTextPreviewJson({required BigInt fileId , required BigInt maxBytes }) => RustLib.instance.api.crateApiExtractTextPreviewJson(fileId: fileId, maxBytes: maxBytes);
+Future<String> extractTextPreviewJson({
+  required BigInt fileId,
+  required BigInt maxBytes,
+}) => RustLib.instance.api.crateApiExtractTextPreviewJson(
+  fileId: fileId,
+  maxBytes: maxBytes,
+);
 
 /// Unified safe file preview JSON (`FilePreviewDto`: text/PDF/Office/image/AV/ZIP).
-Future<String>  previewFileJson({required BigInt fileId , required BigInt maxBytes }) => RustLib.instance.api.crateApiPreviewFileJson(fileId: fileId, maxBytes: maxBytes);
+Future<String> previewFileJson({
+  required BigInt fileId,
+  required BigInt maxBytes,
+}) => RustLib.instance.api.crateApiPreviewFileJson(
+  fileId: fileId,
+  maxBytes: maxBytes,
+);
 
 /// Resolve root-contained canonical path of an indexed file for read-only native image preview.
-Future<String>  resolveFilePath({required BigInt fileId }) => RustLib.instance.api.crateApiResolveFilePath(fileId: fileId);
+Future<String> resolveFilePath({required BigInt fileId}) =>
+    RustLib.instance.api.crateApiResolveFilePath(fileId: fileId);
+
+/// Look up or plan a cached local thumbnail for an indexed file (`Subphase 3.1.1`).
+Future<String> getOrGenerateThumbnailJson({
+  required BigInt fileId,
+  required int maxPx,
+}) => RustLib.instance.api.crateApiGetOrGenerateThumbnailJson(
+  fileId: fileId,
+  maxPx: maxPx,
+);
+
+/// Group indexed media chronologically by `YYYY-MM` with image dimensions (`Subphase 3.2.1`).
+Future<String> listMediaTimelineJson({
+  required String rootIdsJson,
+  required String mediaType,
+}) => RustLib.instance.api.crateApiListMediaTimelineJson(
+  rootIdsJson: rootIdsJson,
+  mediaType: mediaType,
+);
+
+/// Inspect audio/video header, PCM16 WAV waveform peaks, and scene boundaries (`Subphase 3.2.2`).
+Future<String> getMediaIntelligenceJson({required BigInt fileId}) =>
+    RustLib.instance.api.crateApiGetMediaIntelligenceJson(fileId: fileId);
 
 /// Return exact SHA-256 duplicate groups JSON.
-Future<String>  findDuplicatesJson() => RustLib.instance.api.crateApiFindDuplicatesJson();
+Future<String> findDuplicatesJson() =>
+    RustLib.instance.api.crateApiFindDuplicatesJson();
 
 /// Return read-only Storage Intelligence summary JSON.
-Future<String>  storageSummaryJson() => RustLib.instance.api.crateApiStorageSummaryJson();
+Future<String> storageSummaryJson() =>
+    RustLib.instance.api.crateApiStorageSummaryJson();
 
 /// Return read-only, approval-gated cleanup recommendations JSON.
-Future<String>  cleanupRecommendationsJson({required BigInt minLargeBytes , required PlatformInt64 staleBeforeMs , required int limit }) => RustLib.instance.api.crateApiCleanupRecommendationsJson(minLargeBytes: minLargeBytes, staleBeforeMs: staleBeforeMs, limit: limit);
+Future<String> cleanupRecommendationsJson({
+  required BigInt minLargeBytes,
+  required PlatformInt64 staleBeforeMs,
+  required int limit,
+}) => RustLib.instance.api.crateApiCleanupRecommendationsJson(
+  minLargeBytes: minLargeBytes,
+  staleBeforeMs: staleBeforeMs,
+  limit: limit,
+);
 
 /// Return honest editor format support tiers JSON.
-Future<String>  supportedEditFormatsJson() => RustLib.instance.api.crateApiSupportedEditFormatsJson();
+Future<String> supportedEditFormatsJson() =>
+    RustLib.instance.api.crateApiSupportedEditFormatsJson();
 
 /// Open a UTF-8 edit session for an indexed `txt`/`md`/`csv`/`tsv` file.
-Future<String>  openEditSessionJson({required String sessionId , required BigInt fileId }) => RustLib.instance.api.crateApiOpenEditSessionJson(sessionId: sessionId, fileId: fileId);
+Future<String> openEditSessionJson({
+  required String sessionId,
+  required BigInt fileId,
+}) => RustLib.instance.api.crateApiOpenEditSessionJson(
+  sessionId: sessionId,
+  fileId: fileId,
+);
 
 /// Apply new UTF-8 buffer text to an active edit session.
-Future<String>  applyEditTextJson({required String sessionId , required String newText }) => RustLib.instance.api.crateApiApplyEditTextJson(sessionId: sessionId, newText: newText);
+Future<String> applyEditTextJson({
+  required String sessionId,
+  required String newText,
+}) => RustLib.instance.api.crateApiApplyEditTextJson(
+  sessionId: sessionId,
+  newText: newText,
+);
 
 /// Undo the last edit in an active session.
-Future<String>  undoEditJson({required String sessionId }) => RustLib.instance.api.crateApiUndoEditJson(sessionId: sessionId);
+Future<String> undoEditJson({required String sessionId}) =>
+    RustLib.instance.api.crateApiUndoEditJson(sessionId: sessionId);
 
 /// Redo an undone edit in an active session.
-Future<String>  redoEditJson({required String sessionId }) => RustLib.instance.api.crateApiRedoEditJson(sessionId: sessionId);
+Future<String> redoEditJson({required String sessionId}) =>
+    RustLib.instance.api.crateApiRedoEditJson(sessionId: sessionId);
 
 /// Save an active edit session atomically (enforces `EC-11` conflict checks).
-Future<String>  saveEditSessionJson({required String sessionId , required String rootId }) => RustLib.instance.api.crateApiSaveEditSessionJson(sessionId: sessionId, rootId: rootId);
+Future<String> saveEditSessionJson({
+  required String sessionId,
+  required String rootId,
+}) => RustLib.instance.api.crateApiSaveEditSessionJson(
+  sessionId: sessionId,
+  rootId: rootId,
+);
 
 /// Return honest sync status JSON.
-Future<String>  syncStatusJson() => RustLib.instance.api.crateApiSyncStatusJson();
+Future<String> syncStatusJson() =>
+    RustLib.instance.api.crateApiSyncStatusJson();
 
 /// Signal cooperative cancellation for an operation ID.
-Future<bool>  cancelOp({required String opId }) => RustLib.instance.api.crateApiCancelOp(opId: opId);
+Future<bool> cancelOp({required String opId}) =>
+    RustLib.instance.api.crateApiCancelOp(opId: opId);
 
 /// Return recent append-only audit log entries JSON.
-Future<String>  listAuditLogJson({required int limit }) => RustLib.instance.api.crateApiListAuditLogJson(limit: limit);
+Future<String> listAuditLogJson({required int limit}) =>
+    RustLib.instance.api.crateApiListAuditLogJson(limit: limit);
 
 /// Return scheduler diagnostics JSON.
-Future<String>  diagnosticsJson() => RustLib.instance.api.crateApiDiagnosticsJson();
+Future<String> diagnosticsJson() =>
+    RustLib.instance.api.crateApiDiagnosticsJson();
 
 /// Safely rename a file inside `root_id` (no overwrite) and return `FileOpDto` JSON.
-Future<String>  renameFileJson({required String rootId , required String fromRel , required String toRel }) => RustLib.instance.api.crateApiRenameFileJson(rootId: rootId, fromRel: fromRel, toRel: toRel);
+Future<String> renameFileJson({
+  required String rootId,
+  required String fromRel,
+  required String toRel,
+}) => RustLib.instance.api.crateApiRenameFileJson(
+  rootId: rootId,
+  fromRel: fromRel,
+  toRel: toRel,
+);
 
 /// Safely copy a file inside `root_id` (no overwrite) and return `FileOpDto` JSON.
-Future<String>  copyFileJson({required String rootId , required String fromRel , required String toRel }) => RustLib.instance.api.crateApiCopyFileJson(rootId: rootId, fromRel: fromRel, toRel: toRel);
+Future<String> copyFileJson({
+  required String rootId,
+  required String fromRel,
+  required String toRel,
+}) => RustLib.instance.api.crateApiCopyFileJson(
+  rootId: rootId,
+  fromRel: fromRel,
+  toRel: toRel,
+);
 
 /// Safely move a file inside `root_id` (no overwrite) and return `FileOpDto` JSON.
-Future<String>  moveFileJson({required String rootId , required String fromRel , required String toRel }) => RustLib.instance.api.crateApiMoveFileJson(rootId: rootId, fromRel: fromRel, toRel: toRel);
+Future<String> moveFileJson({
+  required String rootId,
+  required String fromRel,
+  required String toRel,
+}) => RustLib.instance.api.crateApiMoveFileJson(
+  rootId: rootId,
+  fromRel: fromRel,
+  toRel: toRel,
+);
 
 /// Execute paginated, faceted, snippet-hydrated search returning `SearchPageDto` JSON.
-Future<String>  searchFilesPageJson({required String reqJson }) => RustLib.instance.api.crateApiSearchFilesPageJson(reqJson: reqJson);
+Future<String> searchFilesPageJson({required String reqJson}) =>
+    RustLib.instance.api.crateApiSearchFilesPageJson(reqJson: reqJson);
 
 /// Honestly refuse RAG queries until a real local LLM or consented cloud adapter is linked.
-Future<String>  askRagHonest({required String question }) => RustLib.instance.api.crateApiAskRagHonest(question: question);
+Future<String> askRagHonest({required String question}) =>
+    RustLib.instance.api.crateApiAskRagHonest(question: question);
 
 /// Query related indexed files from the SQLite knowledge graph as JSON.
-Future<String>  kgRelatedFilesJson({required BigInt fileId , required double minConfidence , required int limit }) => RustLib.instance.api.crateApiKgRelatedFilesJson(fileId: fileId, minConfidence: minConfidence, limit: limit);
+Future<String> kgRelatedFilesJson({
+  required BigInt fileId,
+  required double minConfidence,
+  required int limit,
+}) => RustLib.instance.api.crateApiKgRelatedFilesJson(
+  fileId: fileId,
+  minConfidence: minConfidence,
+  limit: limit,
+);
 
 /// Return explainable cross-document recommendations as JSON.
-Future<String>  recommendRelatedFilesJson({required BigInt fileId , required double minKgConfidence , required int limit }) => RustLib.instance.api.crateApiRecommendRelatedFilesJson(fileId: fileId, minKgConfidence: minKgConfidence, limit: limit);
+Future<String> recommendRelatedFilesJson({
+  required BigInt fileId,
+  required double minKgConfidence,
+  required int limit,
+}) => RustLib.instance.api.crateApiRecommendRelatedFilesJson(
+  fileId: fileId,
+  minKgConfidence: minKgConfidence,
+  limit: limit,
+);
 
 /// Generate a read-only, approval-gated tag organization plan as JSON (`dry_run = true`).
-Future<String>  planTagOrganizationJson({required BigInt fileId }) => RustLib.instance.api.crateApiPlanTagOrganizationJson(fileId: fileId);
+Future<String> planTagOrganizationJson({required BigInt fileId}) =>
+    RustLib.instance.api.crateApiPlanTagOrganizationJson(fileId: fileId);
 
 /// Explicitly approve a suggested tag (`source = "ai_suggested"`) and audit-log it.
-Future<void>  approveTagSuggestion({required BigInt fileId , required String tag , required double confidence }) => RustLib.instance.api.crateApiApproveTagSuggestion(fileId: fileId, tag: tag, confidence: confidence);
+Future<void> approveTagSuggestion({
+  required BigInt fileId,
+  required String tag,
+  required double confidence,
+}) => RustLib.instance.api.crateApiApproveTagSuggestion(
+  fileId: fileId,
+  tag: tag,
+  confidence: confidence,
+);
 
 /// Explicitly reject a suggested tag (zero tag writes; audit-logged).
-Future<void>  rejectTagSuggestion({required BigInt fileId , required String tag , String? reason }) => RustLib.instance.api.crateApiRejectTagSuggestion(fileId: fileId, tag: tag, reason: reason);
+Future<void> rejectTagSuggestion({
+  required BigInt fileId,
+  required String tag,
+  String? reason,
+}) => RustLib.instance.api.crateApiRejectTagSuggestion(
+  fileId: fileId,
+  tag: tag,
+  reason: reason,
+);
 
 /// Save an active edit session as a non-clobbering sibling conflict copy (`EC-11`).
-Future<String>  saveEditConflictCopy({required String sessionId , required String rootId , required String stamp }) => RustLib.instance.api.crateApiSaveEditConflictCopy(sessionId: sessionId, rootId: rootId, stamp: stamp);
+Future<String> saveEditConflictCopy({
+  required String sessionId,
+  required String rootId,
+  required String stamp,
+}) => RustLib.instance.api.crateApiSaveEditConflictCopy(
+  sessionId: sessionId,
+  rootId: rootId,
+  stamp: stamp,
+);
 
 /// Close an active in-memory edit session without modifying files on disk.
-Future<bool>  closeEditSession({required String sessionId }) => RustLib.instance.api.crateApiCloseEditSession(sessionId: sessionId);
+Future<bool> closeEditSession({required String sessionId}) =>
+    RustLib.instance.api.crateApiCloseEditSession(sessionId: sessionId);
 
 /// Return detailed honest format-fidelity report JSON.
-Future<String>  formatFidelityReportJson() => RustLib.instance.api.crateApiFormatFidelityReportJson();
+Future<String> formatFidelityReportJson() =>
+    RustLib.instance.api.crateApiFormatFidelityReportJson();
 
 /// List checksum-verified `NXRS` crash-recovery drafts as JSON.
-Future<String>  listRecoveryDraftsJson({required String recoveryDir }) => RustLib.instance.api.crateApiListRecoveryDraftsJson(recoveryDir: recoveryDir);
+Future<String> listRecoveryDraftsJson({required String recoveryDir}) => RustLib
+    .instance
+    .api
+    .crateApiListRecoveryDraftsJson(recoveryDir: recoveryDir);
 
 /// Restore an `NXRS` crash-recovery draft into active edit sessions as JSON.
-Future<String>  recoverEditSessionJson({required String rootId , required String recoveryDir , required String sessionId }) => RustLib.instance.api.crateApiRecoverEditSessionJson(rootId: rootId, recoveryDir: recoveryDir, sessionId: sessionId);
+Future<String> recoverEditSessionJson({
+  required String rootId,
+  required String recoveryDir,
+  required String sessionId,
+}) => RustLib.instance.api.crateApiRecoverEditSessionJson(
+  rootId: rootId,
+  recoveryDir: recoveryDir,
+  sessionId: sessionId,
+);
 
 /// Remove an `NXRS` crash-recovery draft without touching user originals.
-Future<bool>  discardRecoveryDraft({required String recoveryDir , required String sessionId }) => RustLib.instance.api.crateApiDiscardRecoveryDraft(recoveryDir: recoveryDir, sessionId: sessionId);
+Future<bool> discardRecoveryDraft({
+  required String recoveryDir,
+  required String sessionId,
+}) => RustLib.instance.api.crateApiDiscardRecoveryDraft(
+  recoveryDir: recoveryDir,
+  sessionId: sessionId,
+);
 
 /// List all stored manual and smart collections as JSON.
-Future<String>  listCollectionsJson() => RustLib.instance.api.crateApiListCollectionsJson();
+Future<String> listCollectionsJson() =>
+    RustLib.instance.api.crateApiListCollectionsJson();
 
 /// Create a manual or deterministic rule-based smart collection from JSON.
-Future<void>  createCollectionJson({required String collectionJson }) => RustLib.instance.api.crateApiCreateCollectionJson(collectionJson: collectionJson);
+Future<void> createCollectionJson({required String collectionJson}) => RustLib
+    .instance
+    .api
+    .crateApiCreateCollectionJson(collectionJson: collectionJson);
 
 /// Delete a collection definition by ID without touching user files.
-Future<bool>  deleteCollection({required String id }) => RustLib.instance.api.crateApiDeleteCollection(id: id);
+Future<bool> deleteCollection({required String id}) =>
+    RustLib.instance.api.crateApiDeleteCollection(id: id);
 
 /// List tags attached to an indexed file as JSON.
-Future<String>  listTagsForFileJson({required BigInt fileId }) => RustLib.instance.api.crateApiListTagsForFileJson(fileId: fileId);
+Future<String> listTagsForFileJson({required BigInt fileId}) =>
+    RustLib.instance.api.crateApiListTagsForFileJson(fileId: fileId);
 
 /// Attach a manual tag to an indexed file.
-Future<void>  attachTag({required BigInt fileId , required String tagName }) => RustLib.instance.api.crateApiAttachTag(fileId: fileId, tagName: tagName);
+Future<void> attachTag({required BigInt fileId, required String tagName}) =>
+    RustLib.instance.api.crateApiAttachTag(fileId: fileId, tagName: tagName);
 
 /// Detach a tag from an indexed file.
-Future<bool>  detachTag({required BigInt fileId , required String tagName }) => RustLib.instance.api.crateApiDetachTag(fileId: fileId, tagName: tagName);
+Future<bool> detachTag({required BigInt fileId, required String tagName}) =>
+    RustLib.instance.api.crateApiDetachTag(fileId: fileId, tagName: tagName);
 
 /// List strictly allowlisted workflow actions as JSON.
-Future<String>  listAllowlistedWorkflowActionsJson() => RustLib.instance.api.crateApiListAllowlistedWorkflowActionsJson();
+Future<String> listAllowlistedWorkflowActionsJson() =>
+    RustLib.instance.api.crateApiListAllowlistedWorkflowActionsJson();
 
 /// Preview a tag workflow rule in `dry_run = true` mode with `EC-16` untrusted guard as JSON.
-Future<String>  previewWorkflowTagRuleJson({required String ruleId , required String name , required BigInt fileId , String? extFilter , required String tag , required bool sourceIsUntrustedContent }) => RustLib.instance.api.crateApiPreviewWorkflowTagRuleJson(ruleId: ruleId, name: name, fileId: fileId, extFilter: extFilter, tag: tag, sourceIsUntrustedContent: sourceIsUntrustedContent);
+Future<String> previewWorkflowTagRuleJson({
+  required String ruleId,
+  required String name,
+  required BigInt fileId,
+  String? extFilter,
+  required String tag,
+  required bool sourceIsUntrustedContent,
+}) => RustLib.instance.api.crateApiPreviewWorkflowTagRuleJson(
+  ruleId: ruleId,
+  name: name,
+  fileId: fileId,
+  extFilter: extFilter,
+  tag: tag,
+  sourceIsUntrustedContent: sourceIsUntrustedContent,
+);
 
 /// Return honest runtime security and privacy posture snapshot as JSON.
-Future<String>  securityPostureJson() => RustLib.instance.api.crateApiSecurityPostureJson();
+Future<String> securityPostureJson() =>
+    RustLib.instance.api.crateApiSecurityPostureJson();
 
 /// List persisted cloud consent grants as JSON.
-Future<String>  listConsentGrantsJson() => RustLib.instance.api.crateApiListConsentGrantsJson();
+Future<String> listConsentGrantsJson() =>
+    RustLib.instance.api.crateApiListConsentGrantsJson();
 
 /// Revoke persisted cloud consent grants for `(provider, scope)`.
-Future<int>  revokeConsent({required String provider , required String scope }) => RustLib.instance.api.crateApiRevokeConsent(provider: provider, scope: scope);
+Future<int> revokeConsent({required String provider, required String scope}) =>
+    RustLib.instance.api.crateApiRevokeConsent(
+      provider: provider,
+      scope: scope,
+    );
 
-            
-            
+/// Return unified exact (SHA-256) and visual (`dHash`) duplicate clusters as JSON (`Subphase 4.1.1`).
+Future<String> listDuplicateClustersJson({
+  required bool includeVisual,
+  required int hammingThreshold,
+}) => RustLib.instance.api.crateApiListDuplicateClustersJson(
+  includeVisual: includeVisual,
+  hammingThreshold: hammingThreshold,
+);
+
+/// Parse a plain-English virtual view query into structured filters as JSON (`Subphase 6.1.2`).
+Future<String> parseNlVirtualViewJson({required String prompt}) =>
+    RustLib.instance.api.crateApiParseNlVirtualViewJson(prompt: prompt);
+
+/// Parse and persist a natural-language virtual view into SQLite `collections` as JSON (`Subphase 6.1.2`).
+Future<String> saveNlVirtualViewJson({
+  required String name,
+  required String prompt,
+}) => RustLib.instance.api.crateApiSaveNlVirtualViewJson(
+  name: name,
+  prompt: prompt,
+);
+
+/// Return live ambient Smart Lenses buckets as JSON (`Subphase 6.1.1`).
+Future<String> listSmartLensesJson({required int maxItemsPerLens}) => RustLib
+    .instance
+    .api
+    .crateApiListSmartLensesJson(maxItemsPerLens: maxItemsPerLens);
+
+/// Return a bounded knowledge graph subgraph (`nodes`, `edges`) as JSON (`Subphase 5.2.1`).
+Future<String> getKnowledgeGraphSubgraphJson({
+  String? centerFileId,
+  required int maxNodes,
+}) => RustLib.instance.api.crateApiGetKnowledgeGraphSubgraphJson(
+  centerFileId: centerFileId,
+  maxNodes: maxNodes,
+);
+
+/// Probe loopback-only Ollama (`127.0.0.1:11434/api/tags`) health and installed models as JSON (`Subphase 5.1.1`).
+Future<String> checkLocalAiHealthJson() =>
+    RustLib.instance.api.crateApiCheckLocalAiHealthJson();
+
+/// Run grounded hybrid RAG via `rrf_fuse`, `FR-AI-07` XML-nonce firewall, and loopback Ollama (`Subphase 5.1.1`).
+Future<String> askLibraryRagJson({
+  required String prompt,
+  required String rootIdsJson,
+  String? model,
+}) => RustLib.instance.api.crateApiAskLibraryRagJson(
+  prompt: prompt,
+  rootIdsJson: rootIdsJson,
+  model: model,
+);
+
+/// Return consent-gated local MCP server status and copyable configuration snippet (`Subphase 6.3.2`).
+Future<String> getMcpStatusJson({required String allowedRootsJson}) => RustLib
+    .instance
+    .api
+    .crateApiGetMcpStatusJson(allowedRootsJson: allowedRootsJson);
+
+/// Enable or disable the default-OFF local MCP server via SQLite `consent_grants` (`Subphase 6.3.2`).
+Future<String> setMcpEnabledJson({
+  required bool enabled,
+  required String allowedRootsJson,
+}) => RustLib.instance.api.crateApiSetMcpEnabledJson(
+  enabled: enabled,
+  allowedRootsJson: allowedRootsJson,
+);
+
+/// Dispatch a single read-only JSON-RPC 2.0 MCP request gated by consent and root allowlist (`Subphase 6.3.2`).
+Future<String> handleMcpJsonrpcJson({
+  required String allowedRootsJson,
+  required String requestJson,
+}) => RustLib.instance.api.crateApiHandleMcpJsonrpcJson(
+  allowedRootsJson: allowedRootsJson,
+  requestJson: requestJson,
+);
+
+/// Scan indexed documents for expiry/renewal/action dates and persist findings in SQLite (`Subphase 6.2.2`).
+Future<String> scanExpiryRadarJson({
+  required BigInt maxFiles,
+  required BigInt limit,
+}) => RustLib.instance.api.crateApiScanExpiryRadarJson(
+  maxFiles: maxFiles,
+  limit: limit,
+);
+
+/// List persisted upcoming document expiry/action findings (`Subphase 6.2.2`).
+Future<String> listExpiryFindingsJson({required BigInt limit}) =>
+    RustLib.instance.api.crateApiListExpiryFindingsJson(limit: limit);
+
+/// Check local `tesseract` / `whisper-cli` availability and default resource policy state (`Subphase 6.2.1`).
+Future<String> checkMultimodalToolsJson({String? whisperModelPath}) => RustLib
+    .instance
+    .api
+    .crateApiCheckMultimodalToolsJson(whisperModelPath: whisperModelPath);
+
+/// Run policy-governed local OCR (image) or speech transcription (audio/video) on an indexed file (`Subphase 6.2.1`).
+Future<String> indexFileMultimodalJson({
+  required BigInt fileId,
+  String? language,
+  String? whisperModelPath,
+}) => RustLib.instance.api.crateApiIndexFileMultimodalJson(
+  fileId: fileId,
+  language: language,
+  whisperModelPath: whisperModelPath,
+);
+
+/// Execute approval-gated cleanup (`recycle_bin` default or `permanent_delete` explicit opt-in) as JSON (`Subphase 4.1.3`).
+Future<String> executeApprovedCleanupJson({
+  required String fileIdsJson,
+  required String mode,
+  required String approvalToken,
+}) => RustLib.instance.api.crateApiExecuteApprovedCleanupJson(
+  fileIdsJson: fileIdsJson,
+  mode: mode,
+  approvalToken: approvalToken,
+);

@@ -2,6 +2,7 @@
 
 pub mod adapters;
 pub mod archive_guard;
+pub mod expiry_radar;
 pub mod extractors;
 pub mod pdf_header;
 pub mod providers;
@@ -13,6 +14,9 @@ pub use adapters::{
 };
 
 pub use archive_guard::{ArchiveEntryMeta, ArchiveLimits, validate_archive_entries};
+pub use expiry_radar::{
+    ExpiryFinding, MAX_EXPIRY_SCAN_LINES, MAX_FINDINGS_PER_DOC, extract_expiry_findings,
+};
 pub use extractors::{
     DocumentWarning, ExtractedChunk, HeadingEntry, chunk_lines, compute_span_hash,
     extract_markdown_structure, inspect_delimited, looks_binary,

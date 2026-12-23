@@ -331,3 +331,171 @@ fn engine_slice2_search_tags_collections_duplicates_and_previews() {
 
     let _ = fs::remove_dir_all(&base);
 }
+
+#[test]
+fn engine_slice2_scoped_search_multi_root_modality_size_and_date() {
+    let base = temp_dir("scoped-search");
+    let root_a = base.join("root_a");
+    let root_b = base.join("root_b");
+    let root_c = base.join("root_c");
+    fs::create_dir_all(&root_a).expect("mkdir a");
+    fs::create_dir_all(&root_b).expect("mkdir b");
+    fs::create_dir_all(&root_c).expect("mkdir c");
+
+    fs::write(root_a.join("small_note.md"), "short").expect("write small");
+    fs::write(root_a.join("big_report.txt"), vec![b'A'; 4096]).expect("write big a");
+    fs::write(root_b.join("photo.png"), vec![0u8; 2048]).expect("write png b");
+    fs::write(root_b.join("audio_clip.wav"), vec![0u8; 3072]).expect("write wav b");
+    fs::write(root_c.join("excluded_big.txt"), vec![b'Z'; 5000]).expect("write big c");
+
+    let mut engine = EngineSession::open_in_memory().expect("open engine");
+    engine.open_search_in_ram().expect("open search");
+    engine.add_root("ra", "Root A", &root_a).expect("add ra");
+    engine.add_root("rb", "Root B", &root_b).expect("add rb");
+    engine.add_root("rc", "Root C", &root_c).expect("add rc");
+    engine.index_root("ra", false, None).expect("idx ra");
+    engine.index_root("rb", false, None).expect("idx rb");
+    engine.index_root("rc", false, None).expect("idx rc");
+    let synced = engine.sync_search_outbox(50).expect("sync");
+    assert_eq!(synced.upserted, 5);
+
+    let cancel = nexus_kernel::CancelToken::new();
+
+    // Multi-root allowlist (ra + rb excludes rc)
+    let page = engine
+        .scoped_search(
+            &nexus_api::ScopedSearchQuery {
+                root_ids: vec!["ra".to_owned(), "rb".to_owned()],
+                limit: 20,
+                ..nexus_api::ScopedSearchQuery::default()
+            },
+            &cancel,
+        )
+        .expect("multi-root");
+    assert_eq!(page.total_hits, 4);
+    assert!(page.hits.iter().all(|h| h.root_id != "rc"));
+
+    // Modality + size range (documents >= 1024 B inside ra+rb => only big_report.txt)
+    let docs_big = engine
+        .scoped_search(
+            &nexus_api::ScopedSearchQuery {
+                root_ids: vec!["ra".to_owned(), "rb".to_owned()],
+                modalities: vec!["documents".to_owned()],
+                min_bytes: Some(1024),
+                max_bytes: Some(4500),
+                limit: 20,
+                ..nexus_api::ScopedSearchQuery::default()
+            },
+            &cancel,
+        )
+        .expect("modality+size");
+    assert_eq!(docs_big.total_hits, 1);
+    assert_eq!(docs_big.hits[0].display_name, "big_report.txt");
+    assert_eq!(docs_big.hits[0].size_bytes, 4096);
+    assert!(docs_big.hits[0].mtime_ms > 0);
+
+    // Modality filter: images + audio inside rb
+    let media = engine
+        .scoped_search(
+            &nexus_api::ScopedSearchQuery {
+                root_ids: vec!["rb".to_owned()],
+                modalities: vec!["images".to_owned(), "audio".to_owned()],
+                limit: 20,
+                ..nexus_api::ScopedSearchQuery::default()
+            },
+            &cancel,
+        )
+        .expect("media");
+    assert_eq!(media.total_hits, 2);
+
+    // Future modified_after_epoch yields 0 hits
+    let future = engine
+        .scoped_search(
+            &nexus_api::ScopedSearchQuery {
+                modified_after_epoch: Some(4_102_444_800), // year 2100
+                limit: 20,
+                ..nexus_api::ScopedSearchQuery::default()
+            },
+            &cancel,
+        )
+        .expect("future cutoff");
+    assert_eq!(future.total_hits, 0);
+
+    // Thumbnail descriptor validates PNG header & reserves PDF render slot.
+    let mut png_bytes = Vec::new();
+    png_bytes.extend_from_slice(b"\x89PNG\r\n\x1a\n");
+    png_bytes.extend_from_slice(&13u32.to_be_bytes());
+    png_bytes.extend_from_slice(b"IHDR");
+    png_bytes.extend_from_slice(&8u32.to_be_bytes());
+    png_bytes.extend_from_slice(&6u32.to_be_bytes());
+    png_bytes.extend_from_slice(&[8, 2, 0, 0, 0, 0, 0, 0, 0]);
+    fs::write(root_b.join("photo.png"), png_bytes).expect("rewrite png");
+    let photo_id = engine
+        .exact_path_lookup("photo.png")
+        .expect("photo lookup")
+        .expect("photo id");
+    let thumb = engine
+        .get_or_generate_thumbnail(photo_id, 256)
+        .expect("thumb dto");
+    assert_eq!(thumb.kind, "image_source");
+    assert_eq!((thumb.width, thumb.height), (Some(8), Some(6)));
+    assert_eq!(thumb.cache_key.len(), 24);
+    assert!(thumb.cache_path.ends_with(".png"));
+
+    // Media timeline groups image items into YYYY-MM buckets with verified dimensions.
+    let timeline = engine
+        .list_media_timeline(&["rb".to_owned()], "images")
+        .expect("timeline");
+    assert_eq!(timeline.len(), 1);
+    assert_eq!(timeline[0].month_key.len(), 7);
+    assert!(timeline[0].month_key.contains('-'));
+    assert_eq!(timeline[0].items.len(), 1);
+    assert_eq!(timeline[0].items[0].display_name, "photo.png");
+    assert_eq!(
+        (timeline[0].items[0].width, timeline[0].items[0].height),
+        (Some(8), Some(6))
+    );
+    assert_eq!(timeline[0].items[0].date_source, "mtime");
+
+    // Media intelligence extracts real PCM16 WAV waveform peaks (zero fake data).
+    let mut wav = Vec::new();
+    let sample_rate: u32 = 8_000;
+    let num_samples: usize = 96;
+    let data_bytes = (num_samples * 2) as u32;
+    wav.extend_from_slice(b"RIFF");
+    wav.extend_from_slice(&(36 + data_bytes).to_le_bytes());
+    wav.extend_from_slice(b"WAVE");
+    wav.extend_from_slice(b"fmt ");
+    wav.extend_from_slice(&16u32.to_le_bytes());
+    wav.extend_from_slice(&1u16.to_le_bytes()); // PCM
+    wav.extend_from_slice(&1u16.to_le_bytes()); // mono
+    wav.extend_from_slice(&sample_rate.to_le_bytes());
+    wav.extend_from_slice(&(sample_rate * 2).to_le_bytes());
+    wav.extend_from_slice(&2u16.to_le_bytes());
+    wav.extend_from_slice(&16u16.to_le_bytes());
+    wav.extend_from_slice(b"data");
+    wav.extend_from_slice(&data_bytes.to_le_bytes());
+    for i in 0..num_samples {
+        let s: i16 = if i % 2 == 0 { 16_384 } else { -16_384 };
+        wav.extend_from_slice(&s.to_le_bytes());
+    }
+    fs::write(root_b.join("audio_clip.wav"), wav).expect("rewrite wav");
+    let wav_id = engine
+        .exact_path_lookup("audio_clip.wav")
+        .expect("wav lookup")
+        .expect("wav id");
+    let intel = engine.get_media_intelligence(wav_id).expect("media intel");
+    assert_eq!(intel.media_kind, "audio");
+    assert_eq!(intel.sample_rate_hz, Some(8_000));
+    assert_eq!(intel.channels, Some(1));
+    assert_eq!(intel.waveform_peaks.len(), 48);
+    assert!(
+        intel
+            .waveform_peaks
+            .iter()
+            .all(|p| *p >= 0.45 && *p <= 0.55)
+    );
+    assert!(intel.scene_boundaries.is_empty());
+
+    let _ = fs::remove_dir_all(&base);
+}

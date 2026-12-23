@@ -10,130 +10,209 @@ import 'dart:ffi' as ffi;
 import 'frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated_io.dart';
 
+abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
+  RustLibApiImplPlatform({
+    required super.handler,
+    required super.wire,
+    required super.generalizedFrbRustBinding,
+    required super.portManager,
+  });
 
+  @protected
+  String dco_decode_String(dynamic raw);
 
+  @protected
+  bool dco_decode_bool(dynamic raw);
 
-                abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
-                  RustLibApiImplPlatform({
-                    required super.handler,
-                    required super.wire,
-                    required super.generalizedFrbRustBinding,
-                    required super.portManager,
-                  });
+  @protected
+  BigInt dco_decode_box_autoadd_u_64(dynamic raw);
 
-                  
+  @protected
+  double dco_decode_f_64(dynamic raw);
 
-                  @protected String dco_decode_String(dynamic raw);
+  @protected
+  PlatformInt64 dco_decode_i_64(dynamic raw);
 
-@protected bool dco_decode_bool(dynamic raw);
+  @protected
+  Uint8List dco_decode_list_prim_u_8_strict(dynamic raw);
 
-@protected BigInt dco_decode_box_autoadd_u_64(dynamic raw);
+  @protected
+  String? dco_decode_opt_String(dynamic raw);
 
-@protected double dco_decode_f_64(dynamic raw);
+  @protected
+  BigInt? dco_decode_opt_box_autoadd_u_64(dynamic raw);
 
-@protected PlatformInt64 dco_decode_i_64(dynamic raw);
+  @protected
+  int dco_decode_u_32(dynamic raw);
 
-@protected Uint8List dco_decode_list_prim_u_8_strict(dynamic raw);
+  @protected
+  BigInt dco_decode_u_64(dynamic raw);
 
-@protected String? dco_decode_opt_String(dynamic raw);
+  @protected
+  int dco_decode_u_8(dynamic raw);
 
-@protected BigInt? dco_decode_opt_box_autoadd_u_64(dynamic raw);
+  @protected
+  void dco_decode_unit(dynamic raw);
 
-@protected int dco_decode_u_32(dynamic raw);
+  @protected
+  BigInt dco_decode_usize(dynamic raw);
 
-@protected BigInt dco_decode_u_64(dynamic raw);
+  @protected
+  String sse_decode_String(SseDeserializer deserializer);
 
-@protected int dco_decode_u_8(dynamic raw);
+  @protected
+  bool sse_decode_bool(SseDeserializer deserializer);
 
-@protected void dco_decode_unit(dynamic raw);
+  @protected
+  BigInt sse_decode_box_autoadd_u_64(SseDeserializer deserializer);
 
-@protected String sse_decode_String(SseDeserializer deserializer);
+  @protected
+  double sse_decode_f_64(SseDeserializer deserializer);
 
-@protected bool sse_decode_bool(SseDeserializer deserializer);
+  @protected
+  PlatformInt64 sse_decode_i_64(SseDeserializer deserializer);
 
-@protected BigInt sse_decode_box_autoadd_u_64(SseDeserializer deserializer);
+  @protected
+  Uint8List sse_decode_list_prim_u_8_strict(SseDeserializer deserializer);
 
-@protected double sse_decode_f_64(SseDeserializer deserializer);
+  @protected
+  String? sse_decode_opt_String(SseDeserializer deserializer);
 
-@protected PlatformInt64 sse_decode_i_64(SseDeserializer deserializer);
+  @protected
+  BigInt? sse_decode_opt_box_autoadd_u_64(SseDeserializer deserializer);
 
-@protected Uint8List sse_decode_list_prim_u_8_strict(SseDeserializer deserializer);
+  @protected
+  int sse_decode_u_32(SseDeserializer deserializer);
 
-@protected String? sse_decode_opt_String(SseDeserializer deserializer);
+  @protected
+  BigInt sse_decode_u_64(SseDeserializer deserializer);
 
-@protected BigInt? sse_decode_opt_box_autoadd_u_64(SseDeserializer deserializer);
+  @protected
+  int sse_decode_u_8(SseDeserializer deserializer);
 
-@protected int sse_decode_u_32(SseDeserializer deserializer);
+  @protected
+  void sse_decode_unit(SseDeserializer deserializer);
 
-@protected BigInt sse_decode_u_64(SseDeserializer deserializer);
+  @protected
+  BigInt sse_decode_usize(SseDeserializer deserializer);
 
-@protected int sse_decode_u_8(SseDeserializer deserializer);
+  @protected
+  int sse_decode_i_32(SseDeserializer deserializer);
 
-@protected void sse_decode_unit(SseDeserializer deserializer);
+  @protected
+  ffi.Pointer<wire_cst_list_prim_u_8_strict> cst_encode_String(String raw) {
+    // Codec=Cst (C-struct based), see doc to use other codecs
+    return cst_encode_list_prim_u_8_strict(utf8.encoder.convert(raw));
+  }
 
-@protected int sse_decode_i_32(SseDeserializer deserializer);
+  @protected
+  ffi.Pointer<ffi.Uint64> cst_encode_box_autoadd_u_64(BigInt raw) {
+    // Codec=Cst (C-struct based), see doc to use other codecs
+    return wire.cst_new_box_autoadd_u_64(cst_encode_u_64(raw));
+  }
 
-@protected ffi.Pointer<wire_cst_list_prim_u_8_strict> cst_encode_String(String raw){ // Codec=Cst (C-struct based), see doc to use other codecs
-return cst_encode_list_prim_u_8_strict(utf8.encoder.convert(raw)); }
+  @protected
+  int cst_encode_i_64(PlatformInt64 raw) {
+    // Codec=Cst (C-struct based), see doc to use other codecs
+    return raw.toInt();
+  }
 
-@protected ffi.Pointer<ffi.Uint64> cst_encode_box_autoadd_u_64(BigInt raw){ // Codec=Cst (C-struct based), see doc to use other codecs
-return wire.cst_new_box_autoadd_u_64(cst_encode_u_64(raw)); }
+  @protected
+  ffi.Pointer<wire_cst_list_prim_u_8_strict> cst_encode_list_prim_u_8_strict(
+    Uint8List raw,
+  ) {
+    // Codec=Cst (C-struct based), see doc to use other codecs
+    final ans = wire.cst_new_list_prim_u_8_strict(raw.length);
+    ans.ref.ptr.asTypedList(raw.length).setAll(0, raw);
+    return ans;
+  }
 
-@protected int cst_encode_i_64(PlatformInt64 raw){ // Codec=Cst (C-struct based), see doc to use other codecs
-return raw.toInt(); }
+  @protected
+  ffi.Pointer<wire_cst_list_prim_u_8_strict> cst_encode_opt_String(
+    String? raw,
+  ) {
+    // Codec=Cst (C-struct based), see doc to use other codecs
+    return raw == null ? ffi.nullptr : cst_encode_String(raw);
+  }
 
-@protected ffi.Pointer<wire_cst_list_prim_u_8_strict> cst_encode_list_prim_u_8_strict(Uint8List raw){ // Codec=Cst (C-struct based), see doc to use other codecs
-final ans = wire.cst_new_list_prim_u_8_strict(raw.length);
-                ans.ref.ptr.asTypedList(raw.length).setAll(0, raw);
-                return ans; }
+  @protected
+  ffi.Pointer<ffi.Uint64> cst_encode_opt_box_autoadd_u_64(BigInt? raw) {
+    // Codec=Cst (C-struct based), see doc to use other codecs
+    return raw == null ? ffi.nullptr : cst_encode_box_autoadd_u_64(raw);
+  }
 
-@protected ffi.Pointer<wire_cst_list_prim_u_8_strict> cst_encode_opt_String(String? raw){ // Codec=Cst (C-struct based), see doc to use other codecs
-return raw == null ? ffi.nullptr : cst_encode_String(raw); }
+  @protected
+  int cst_encode_u_64(BigInt raw) {
+    // Codec=Cst (C-struct based), see doc to use other codecs
+    return raw.toSigned(64).toInt();
+  }
 
-@protected ffi.Pointer<ffi.Uint64> cst_encode_opt_box_autoadd_u_64(BigInt? raw){ // Codec=Cst (C-struct based), see doc to use other codecs
-return raw == null ? ffi.nullptr : cst_encode_box_autoadd_u_64(raw); }
+  @protected
+  int cst_encode_usize(BigInt raw) {
+    // Codec=Cst (C-struct based), see doc to use other codecs
+    return raw.toSigned(64).toInt();
+  }
 
-@protected int cst_encode_u_64(BigInt raw){ // Codec=Cst (C-struct based), see doc to use other codecs
-return raw.toSigned(64).toInt(); }
+  @protected
+  bool cst_encode_bool(bool raw);
 
-@protected bool cst_encode_bool(bool raw);
+  @protected
+  double cst_encode_f_64(double raw);
 
-@protected double cst_encode_f_64(double raw);
+  @protected
+  int cst_encode_u_32(int raw);
 
-@protected int cst_encode_u_32(int raw);
+  @protected
+  int cst_encode_u_8(int raw);
 
-@protected int cst_encode_u_8(int raw);
+  @protected
+  void cst_encode_unit(void raw);
 
-@protected void cst_encode_unit(void raw);
+  @protected
+  void sse_encode_String(String self, SseSerializer serializer);
 
-@protected void sse_encode_String(String self, SseSerializer serializer);
+  @protected
+  void sse_encode_bool(bool self, SseSerializer serializer);
 
-@protected void sse_encode_bool(bool self, SseSerializer serializer);
+  @protected
+  void sse_encode_box_autoadd_u_64(BigInt self, SseSerializer serializer);
 
-@protected void sse_encode_box_autoadd_u_64(BigInt self, SseSerializer serializer);
+  @protected
+  void sse_encode_f_64(double self, SseSerializer serializer);
 
-@protected void sse_encode_f_64(double self, SseSerializer serializer);
+  @protected
+  void sse_encode_i_64(PlatformInt64 self, SseSerializer serializer);
 
-@protected void sse_encode_i_64(PlatformInt64 self, SseSerializer serializer);
+  @protected
+  void sse_encode_list_prim_u_8_strict(
+    Uint8List self,
+    SseSerializer serializer,
+  );
 
-@protected void sse_encode_list_prim_u_8_strict(Uint8List self, SseSerializer serializer);
+  @protected
+  void sse_encode_opt_String(String? self, SseSerializer serializer);
 
-@protected void sse_encode_opt_String(String? self, SseSerializer serializer);
+  @protected
+  void sse_encode_opt_box_autoadd_u_64(BigInt? self, SseSerializer serializer);
 
-@protected void sse_encode_opt_box_autoadd_u_64(BigInt? self, SseSerializer serializer);
+  @protected
+  void sse_encode_u_32(int self, SseSerializer serializer);
 
-@protected void sse_encode_u_32(int self, SseSerializer serializer);
+  @protected
+  void sse_encode_u_64(BigInt self, SseSerializer serializer);
 
-@protected void sse_encode_u_64(BigInt self, SseSerializer serializer);
+  @protected
+  void sse_encode_u_8(int self, SseSerializer serializer);
 
-@protected void sse_encode_u_8(int self, SseSerializer serializer);
+  @protected
+  void sse_encode_unit(void self, SseSerializer serializer);
 
-@protected void sse_encode_unit(void self, SseSerializer serializer);
+  @protected
+  void sse_encode_usize(BigInt self, SseSerializer serializer);
 
-@protected void sse_encode_i_32(int self, SseSerializer serializer);
-                }
-                
-
+  @protected
+  void sse_encode_i_32(int self, SseSerializer serializer);
+}
 
 // Section: wire_class
 
@@ -145,10 +224,9 @@ return raw.toSigned(64).toInt(); }
 
 /// generated by flutter_rust_bridge
 class RustLibWire implements BaseWire {
+  factory RustLibWire.fromExternalLibrary(ExternalLibrary lib) =>
+      RustLibWire(lib.ffiDynamicLibrary);
 
-            factory RustLibWire.fromExternalLibrary(ExternalLibrary lib) =>
-              RustLibWire(lib.ffiDynamicLibrary);
-        
   /// Holds the symbol lookup function.
   final ffi.Pointer<T> Function<T extends ffi.NativeType>(String symbolName)
   _lookup;
@@ -268,6 +346,42 @@ class RustLibWire implements BaseWire {
             )
           >();
 
+  void wire__crate__api__ask_library_rag_json(
+    int port_,
+    ffi.Pointer<wire_cst_list_prim_u_8_strict> prompt,
+    ffi.Pointer<wire_cst_list_prim_u_8_strict> root_ids_json,
+    ffi.Pointer<wire_cst_list_prim_u_8_strict> model,
+  ) {
+    return _wire__crate__api__ask_library_rag_json(
+      port_,
+      prompt,
+      root_ids_json,
+      model,
+    );
+  }
+
+  late final _wire__crate__api__ask_library_rag_jsonPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.Void Function(
+            ffi.Int64,
+            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+          )
+        >
+      >('frbgen_nexus_app_wire__crate__api__ask_library_rag_json');
+  late final _wire__crate__api__ask_library_rag_json =
+      _wire__crate__api__ask_library_rag_jsonPtr
+          .asFunction<
+            void Function(
+              int,
+              ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+              ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+              ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+            )
+          >();
+
   void wire__crate__api__ask_rag_honest(
     int port_,
     ffi.Pointer<wire_cst_list_prim_u_8_strict> question,
@@ -355,6 +469,43 @@ class RustLibWire implements BaseWire {
       .asFunction<
         void Function(int, ffi.Pointer<wire_cst_list_prim_u_8_strict>)
       >();
+
+  void wire__crate__api__check_local_ai_health_json(int port_) {
+    return _wire__crate__api__check_local_ai_health_json(port_);
+  }
+
+  late final _wire__crate__api__check_local_ai_health_jsonPtr =
+      _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Int64)>>(
+        'frbgen_nexus_app_wire__crate__api__check_local_ai_health_json',
+      );
+  late final _wire__crate__api__check_local_ai_health_json =
+      _wire__crate__api__check_local_ai_health_jsonPtr
+          .asFunction<void Function(int)>();
+
+  void wire__crate__api__check_multimodal_tools_json(
+    int port_,
+    ffi.Pointer<wire_cst_list_prim_u_8_strict> whisper_model_path,
+  ) {
+    return _wire__crate__api__check_multimodal_tools_json(
+      port_,
+      whisper_model_path,
+    );
+  }
+
+  late final _wire__crate__api__check_multimodal_tools_jsonPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.Void Function(
+            ffi.Int64,
+            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+          )
+        >
+      >('frbgen_nexus_app_wire__crate__api__check_multimodal_tools_json');
+  late final _wire__crate__api__check_multimodal_tools_json =
+      _wire__crate__api__check_multimodal_tools_jsonPtr
+          .asFunction<
+            void Function(int, ffi.Pointer<wire_cst_list_prim_u_8_strict>)
+          >();
 
   void wire__crate__api__cleanup_recommendations_json(
     int port_,
@@ -576,6 +727,42 @@ class RustLibWire implements BaseWire {
             void Function(int, ffi.Pointer<wire_cst_list_prim_u_8_strict>)
           >();
 
+  void wire__crate__api__execute_approved_cleanup_json(
+    int port_,
+    ffi.Pointer<wire_cst_list_prim_u_8_strict> file_ids_json,
+    ffi.Pointer<wire_cst_list_prim_u_8_strict> mode,
+    ffi.Pointer<wire_cst_list_prim_u_8_strict> approval_token,
+  ) {
+    return _wire__crate__api__execute_approved_cleanup_json(
+      port_,
+      file_ids_json,
+      mode,
+      approval_token,
+    );
+  }
+
+  late final _wire__crate__api__execute_approved_cleanup_jsonPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.Void Function(
+            ffi.Int64,
+            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+          )
+        >
+      >('frbgen_nexus_app_wire__crate__api__execute_approved_cleanup_json');
+  late final _wire__crate__api__execute_approved_cleanup_json =
+      _wire__crate__api__execute_approved_cleanup_jsonPtr
+          .asFunction<
+            void Function(
+              int,
+              ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+              ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+              ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+            )
+          >();
+
   void wire__crate__api__extract_text_preview_json(
     int port_,
     int file_id,
@@ -631,6 +818,156 @@ class RustLibWire implements BaseWire {
   late final _wire__crate__api__get_contract_info_json =
       _wire__crate__api__get_contract_info_jsonPtr
           .asFunction<void Function(int)>();
+
+  void wire__crate__api__get_knowledge_graph_subgraph_json(
+    int port_,
+    ffi.Pointer<wire_cst_list_prim_u_8_strict> center_file_id,
+    int max_nodes,
+  ) {
+    return _wire__crate__api__get_knowledge_graph_subgraph_json(
+      port_,
+      center_file_id,
+      max_nodes,
+    );
+  }
+
+  late final _wire__crate__api__get_knowledge_graph_subgraph_jsonPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.Void Function(
+            ffi.Int64,
+            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+            ffi.Uint32,
+          )
+        >
+      >('frbgen_nexus_app_wire__crate__api__get_knowledge_graph_subgraph_json');
+  late final _wire__crate__api__get_knowledge_graph_subgraph_json =
+      _wire__crate__api__get_knowledge_graph_subgraph_jsonPtr
+          .asFunction<
+            void Function(int, ffi.Pointer<wire_cst_list_prim_u_8_strict>, int)
+          >();
+
+  void wire__crate__api__get_mcp_status_json(
+    int port_,
+    ffi.Pointer<wire_cst_list_prim_u_8_strict> allowed_roots_json,
+  ) {
+    return _wire__crate__api__get_mcp_status_json(port_, allowed_roots_json);
+  }
+
+  late final _wire__crate__api__get_mcp_status_jsonPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.Void Function(
+            ffi.Int64,
+            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+          )
+        >
+      >('frbgen_nexus_app_wire__crate__api__get_mcp_status_json');
+  late final _wire__crate__api__get_mcp_status_json =
+      _wire__crate__api__get_mcp_status_jsonPtr
+          .asFunction<
+            void Function(int, ffi.Pointer<wire_cst_list_prim_u_8_strict>)
+          >();
+
+  void wire__crate__api__get_media_intelligence_json(int port_, int file_id) {
+    return _wire__crate__api__get_media_intelligence_json(port_, file_id);
+  }
+
+  late final _wire__crate__api__get_media_intelligence_jsonPtr =
+      _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Int64, ffi.Uint64)>>(
+        'frbgen_nexus_app_wire__crate__api__get_media_intelligence_json',
+      );
+  late final _wire__crate__api__get_media_intelligence_json =
+      _wire__crate__api__get_media_intelligence_jsonPtr
+          .asFunction<void Function(int, int)>();
+
+  void wire__crate__api__get_or_generate_thumbnail_json(
+    int port_,
+    int file_id,
+    int max_px,
+  ) {
+    return _wire__crate__api__get_or_generate_thumbnail_json(
+      port_,
+      file_id,
+      max_px,
+    );
+  }
+
+  late final _wire__crate__api__get_or_generate_thumbnail_jsonPtr =
+      _lookup<
+        ffi.NativeFunction<ffi.Void Function(ffi.Int64, ffi.Uint64, ffi.Uint32)>
+      >('frbgen_nexus_app_wire__crate__api__get_or_generate_thumbnail_json');
+  late final _wire__crate__api__get_or_generate_thumbnail_json =
+      _wire__crate__api__get_or_generate_thumbnail_jsonPtr
+          .asFunction<void Function(int, int, int)>();
+
+  void wire__crate__api__handle_mcp_jsonrpc_json(
+    int port_,
+    ffi.Pointer<wire_cst_list_prim_u_8_strict> allowed_roots_json,
+    ffi.Pointer<wire_cst_list_prim_u_8_strict> request_json,
+  ) {
+    return _wire__crate__api__handle_mcp_jsonrpc_json(
+      port_,
+      allowed_roots_json,
+      request_json,
+    );
+  }
+
+  late final _wire__crate__api__handle_mcp_jsonrpc_jsonPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.Void Function(
+            ffi.Int64,
+            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+          )
+        >
+      >('frbgen_nexus_app_wire__crate__api__handle_mcp_jsonrpc_json');
+  late final _wire__crate__api__handle_mcp_jsonrpc_json =
+      _wire__crate__api__handle_mcp_jsonrpc_jsonPtr
+          .asFunction<
+            void Function(
+              int,
+              ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+              ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+            )
+          >();
+
+  void wire__crate__api__index_file_multimodal_json(
+    int port_,
+    int file_id,
+    ffi.Pointer<wire_cst_list_prim_u_8_strict> language,
+    ffi.Pointer<wire_cst_list_prim_u_8_strict> whisper_model_path,
+  ) {
+    return _wire__crate__api__index_file_multimodal_json(
+      port_,
+      file_id,
+      language,
+      whisper_model_path,
+    );
+  }
+
+  late final _wire__crate__api__index_file_multimodal_jsonPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.Void Function(
+            ffi.Int64,
+            ffi.Uint64,
+            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+          )
+        >
+      >('frbgen_nexus_app_wire__crate__api__index_file_multimodal_json');
+  late final _wire__crate__api__index_file_multimodal_json =
+      _wire__crate__api__index_file_multimodal_jsonPtr
+          .asFunction<
+            void Function(
+              int,
+              int,
+              ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+              ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+            )
+          >();
 
   void wire__crate__api__index_root_json(
     int port_,
@@ -791,6 +1128,70 @@ class RustLibWire implements BaseWire {
             )
           >();
 
+  void wire__crate__api__list_duplicate_clusters_json(
+    int port_,
+    bool include_visual,
+    int hamming_threshold,
+  ) {
+    return _wire__crate__api__list_duplicate_clusters_json(
+      port_,
+      include_visual,
+      hamming_threshold,
+    );
+  }
+
+  late final _wire__crate__api__list_duplicate_clusters_jsonPtr =
+      _lookup<
+        ffi.NativeFunction<ffi.Void Function(ffi.Int64, ffi.Bool, ffi.Uint32)>
+      >('frbgen_nexus_app_wire__crate__api__list_duplicate_clusters_json');
+  late final _wire__crate__api__list_duplicate_clusters_json =
+      _wire__crate__api__list_duplicate_clusters_jsonPtr
+          .asFunction<void Function(int, bool, int)>();
+
+  void wire__crate__api__list_expiry_findings_json(int port_, int limit) {
+    return _wire__crate__api__list_expiry_findings_json(port_, limit);
+  }
+
+  late final _wire__crate__api__list_expiry_findings_jsonPtr =
+      _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Int64, ffi.UintPtr)>>(
+        'frbgen_nexus_app_wire__crate__api__list_expiry_findings_json',
+      );
+  late final _wire__crate__api__list_expiry_findings_json =
+      _wire__crate__api__list_expiry_findings_jsonPtr
+          .asFunction<void Function(int, int)>();
+
+  void wire__crate__api__list_media_timeline_json(
+    int port_,
+    ffi.Pointer<wire_cst_list_prim_u_8_strict> root_ids_json,
+    ffi.Pointer<wire_cst_list_prim_u_8_strict> media_type,
+  ) {
+    return _wire__crate__api__list_media_timeline_json(
+      port_,
+      root_ids_json,
+      media_type,
+    );
+  }
+
+  late final _wire__crate__api__list_media_timeline_jsonPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.Void Function(
+            ffi.Int64,
+            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+          )
+        >
+      >('frbgen_nexus_app_wire__crate__api__list_media_timeline_json');
+  late final _wire__crate__api__list_media_timeline_json =
+      _wire__crate__api__list_media_timeline_jsonPtr
+          .asFunction<
+            void Function(
+              int,
+              ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+              ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+            )
+          >();
+
   void wire__crate__api__list_modules_json(int port_) {
     return _wire__crate__api__list_modules_json(port_);
   }
@@ -835,6 +1236,21 @@ class RustLibWire implements BaseWire {
   late final _wire__crate__api__list_roots_json =
       _wire__crate__api__list_roots_jsonPtr.asFunction<void Function(int)>();
 
+  void wire__crate__api__list_smart_lenses_json(
+    int port_,
+    int max_items_per_lens,
+  ) {
+    return _wire__crate__api__list_smart_lenses_json(port_, max_items_per_lens);
+  }
+
+  late final _wire__crate__api__list_smart_lenses_jsonPtr =
+      _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Int64, ffi.Uint32)>>(
+        'frbgen_nexus_app_wire__crate__api__list_smart_lenses_json',
+      );
+  late final _wire__crate__api__list_smart_lenses_json =
+      _wire__crate__api__list_smart_lenses_jsonPtr
+          .asFunction<void Function(int, int)>();
+
   void wire__crate__api__list_tags_for_file_json(int port_, int file_id) {
     return _wire__crate__api__list_tags_for_file_json(port_, file_id);
   }
@@ -846,6 +1262,17 @@ class RustLibWire implements BaseWire {
   late final _wire__crate__api__list_tags_for_file_json =
       _wire__crate__api__list_tags_for_file_jsonPtr
           .asFunction<void Function(int, int)>();
+
+  void wire__crate__api__list_volumes_json(int port_) {
+    return _wire__crate__api__list_volumes_json(port_);
+  }
+
+  late final _wire__crate__api__list_volumes_jsonPtr =
+      _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Int64)>>(
+        'frbgen_nexus_app_wire__crate__api__list_volumes_json',
+      );
+  late final _wire__crate__api__list_volumes_json =
+      _wire__crate__api__list_volumes_jsonPtr.asFunction<void Function(int)>();
 
   void wire__crate__api__move_file_json(
     int port_,
@@ -932,6 +1359,28 @@ class RustLibWire implements BaseWire {
           ffi.Pointer<wire_cst_list_prim_u_8_strict>,
         )
       >();
+
+  void wire__crate__api__parse_nl_virtual_view_json(
+    int port_,
+    ffi.Pointer<wire_cst_list_prim_u_8_strict> prompt,
+  ) {
+    return _wire__crate__api__parse_nl_virtual_view_json(port_, prompt);
+  }
+
+  late final _wire__crate__api__parse_nl_virtual_view_jsonPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.Void Function(
+            ffi.Int64,
+            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+          )
+        >
+      >('frbgen_nexus_app_wire__crate__api__parse_nl_virtual_view_json');
+  late final _wire__crate__api__parse_nl_virtual_view_json =
+      _wire__crate__api__parse_nl_virtual_view_jsonPtr
+          .asFunction<
+            void Function(int, ffi.Pointer<wire_cst_list_prim_u_8_strict>)
+          >();
 
   void wire__crate__api__plan_tag_organization_json(int port_, int file_id) {
     return _wire__crate__api__plan_tag_organization_json(port_, file_id);
@@ -1292,6 +1741,74 @@ class RustLibWire implements BaseWire {
             )
           >();
 
+  void wire__crate__api__save_nl_virtual_view_json(
+    int port_,
+    ffi.Pointer<wire_cst_list_prim_u_8_strict> name,
+    ffi.Pointer<wire_cst_list_prim_u_8_strict> prompt,
+  ) {
+    return _wire__crate__api__save_nl_virtual_view_json(port_, name, prompt);
+  }
+
+  late final _wire__crate__api__save_nl_virtual_view_jsonPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.Void Function(
+            ffi.Int64,
+            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+          )
+        >
+      >('frbgen_nexus_app_wire__crate__api__save_nl_virtual_view_json');
+  late final _wire__crate__api__save_nl_virtual_view_json =
+      _wire__crate__api__save_nl_virtual_view_jsonPtr
+          .asFunction<
+            void Function(
+              int,
+              ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+              ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+            )
+          >();
+
+  void wire__crate__api__scan_expiry_radar_json(
+    int port_,
+    int max_files,
+    int limit,
+  ) {
+    return _wire__crate__api__scan_expiry_radar_json(port_, max_files, limit);
+  }
+
+  late final _wire__crate__api__scan_expiry_radar_jsonPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.Void Function(ffi.Int64, ffi.UintPtr, ffi.UintPtr)
+        >
+      >('frbgen_nexus_app_wire__crate__api__scan_expiry_radar_json');
+  late final _wire__crate__api__scan_expiry_radar_json =
+      _wire__crate__api__scan_expiry_radar_jsonPtr
+          .asFunction<void Function(int, int, int)>();
+
+  void wire__crate__api__scoped_search_json(
+    int port_,
+    ffi.Pointer<wire_cst_list_prim_u_8_strict> query_json,
+  ) {
+    return _wire__crate__api__scoped_search_json(port_, query_json);
+  }
+
+  late final _wire__crate__api__scoped_search_jsonPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.Void Function(
+            ffi.Int64,
+            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+          )
+        >
+      >('frbgen_nexus_app_wire__crate__api__scoped_search_json');
+  late final _wire__crate__api__scoped_search_json =
+      _wire__crate__api__scoped_search_jsonPtr
+          .asFunction<
+            void Function(int, ffi.Pointer<wire_cst_list_prim_u_8_strict>)
+          >();
+
   void wire__crate__api__search_files_json(
     int port_,
     ffi.Pointer<wire_cst_list_prim_u_8_strict> req_json,
@@ -1347,6 +1864,34 @@ class RustLibWire implements BaseWire {
   late final _wire__crate__api__security_posture_json =
       _wire__crate__api__security_posture_jsonPtr
           .asFunction<void Function(int)>();
+
+  void wire__crate__api__set_mcp_enabled_json(
+    int port_,
+    bool enabled,
+    ffi.Pointer<wire_cst_list_prim_u_8_strict> allowed_roots_json,
+  ) {
+    return _wire__crate__api__set_mcp_enabled_json(
+      port_,
+      enabled,
+      allowed_roots_json,
+    );
+  }
+
+  late final _wire__crate__api__set_mcp_enabled_jsonPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.Void Function(
+            ffi.Int64,
+            ffi.Bool,
+            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+          )
+        >
+      >('frbgen_nexus_app_wire__crate__api__set_mcp_enabled_json');
+  late final _wire__crate__api__set_mcp_enabled_json =
+      _wire__crate__api__set_mcp_enabled_jsonPtr
+          .asFunction<
+            void Function(int, bool, ffi.Pointer<wire_cst_list_prim_u_8_strict>)
+          >();
 
   void wire__crate__api__storage_summary_json(int port_) {
     return _wire__crate__api__storage_summary_json(port_);
@@ -1455,10 +2000,6 @@ class RustLibWire implements BaseWire {
       _dummy_method_to_enforce_bundlingPtr.asFunction<int Function()>();
 }
 
-
-
-
-
 typedef DartPostCObjectFnType =
     ffi.Pointer<ffi.NativeFunction<DartPostCObjectFnTypeFunction>>;
 typedef DartPostCObjectFnTypeFunction =
@@ -1467,8 +2008,6 @@ typedef DartDartPostCObjectFnTypeFunction =
     bool Function(DartDartPort port_id, ffi.Pointer<ffi.Void> message);
 typedef DartPort = ffi.Int64;
 typedef DartDartPort = int;
-
-
 
 final class wire_cst_list_prim_u_8_strict extends ffi.Struct {
   external ffi.Pointer<ffi.Uint8> ptr;

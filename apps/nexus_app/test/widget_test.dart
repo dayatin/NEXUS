@@ -15,6 +15,7 @@ void main() {
       final controller = ThemeController(mode);
       await tester.pumpWidget(
         NexusApp(
+          key: ValueKey(mode),
           repository: const UnlinkedEngineRepository(),
           themeController: controller,
         ),
@@ -22,9 +23,27 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('NEXUS — Universal File Intelligence'), findsOneWidget);
+      // Developer contract handshake is relocated out of Home into Settings -> System & Licensing.
+      expect(find.text('Engine Contract Handshake'), findsNothing);
+      expect(find.text('contract_handshake'), findsNothing);
+
+      // Navigate cleanly via Ctrl/Cmd+K quick jump to avoid scroll offset dependence.
+      await tester.tap(find.byTooltip('Quick jump (Ctrl/Cmd+K)'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'Settings');
+      await tester.pumpAndSettle();
+      await tester.testTextInput.receiveAction(TextInputAction.go);
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.text('System & Licensing'),
+        300,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('System & Licensing'), findsOneWidget);
+      expect(find.text('Engine Contract Handshake'), findsOneWidget);
       expect(find.text('v1'), findsOneWidget);
       expect(find.text('20'), findsOneWidget);
-      expect(find.text('Unlinked Scaffold'), findsOneWidget);
       expect(find.text('contract_handshake'), findsOneWidget);
     }
   });

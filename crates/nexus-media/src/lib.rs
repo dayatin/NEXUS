@@ -6,9 +6,11 @@ pub mod guards;
 pub mod image_header;
 pub mod intelligence;
 pub mod providers;
+pub mod thumbs;
 
 pub use algorithms::{
-    compute_dhash_9x8, compute_waveform_peaks, detect_scene_boundaries, hamming_distance,
+    MAX_BMP_DHASH_BYTES, compute_bmp_dhash_file, compute_dhash_9x8, compute_waveform_peaks,
+    detect_scene_boundaries, hamming_distance,
 };
 pub use av_header::{AvHeaderInfo, MAX_AV_HEADER_BYTES, inspect_av_file_header, parse_av_header};
 pub use guards::{MediaLimits, validate_duration_ms, validate_image_dimensions};
@@ -21,6 +23,11 @@ pub use intelligence::{
     sanitize_stt_language,
 };
 pub use providers::{Transcriber, TranscriptSegment, UnavailableMediaBackend, VideoDecoder};
+pub use thumbs::{
+    DEFAULT_THUMB_MAX_PX, MAX_THUMB_BYTES, MAX_THUMB_PX, MIN_THUMB_PX, ThumbnailDescriptor,
+    ThumbnailKind, clamp_thumb_px, plan_or_lookup_thumbnail, resolve_default_thumbs_dir,
+    thumbnail_cache_key, thumbnail_cache_path, write_thumbnail_cache_bytes,
+};
 
 /// Canonical module name matching `SYSTEM_ARCHITECTURE.md`.
 pub const MODULE_NAME: &str = "media";
@@ -123,5 +130,76 @@ mod tests {
                 .code,
             NexusErrorCode::ModelUnavailable
         );
+    }
+
+    fn make_test_bmp(width: u32, height: u32, bpp: u16, invert: bool) -> Vec<u8> {
+        let bytes_per_px = (bpp / 8) as usize;
+        let row_bytes = (width as usize) * bytes_per_px;
+        let stride = (row_bytes + 3) & !3;
+        let px_len = stride * (height as usize);
+        let file_len = 54 + px_len;
+        let mut buf = vec![0u8; file_len];
+        buf[0..2].copy_from_slice(b"BM");
+        buf[2..6].copy_from_slice(&(file_len as u32).to_le_bytes());
+        buf[10..14].copy_from_slice(&54u32.to_le_bytes());
+        buf[14..18].copy_from_slice(&40u32.to_le_bytes());
+        buf[18..22].copy_from_slice(&(width as i32).to_le_bytes());
+        buf[22..26].copy_from_slice(&(height as i32).to_le_bytes());
+        buf[26..28].copy_from_slice(&1u16.to_le_bytes());
+        buf[28..30].copy_from_slice(&bpp.to_le_bytes());
+        for y in 0..height as usize {
+            for x in 0..width as usize {
+                let raw = ((x * 255) / width.max(1) as usize) as u8;
+                let v = if invert { 255 - raw } else { raw };
+                let idx = 54 + y * stride + x * bytes_per_px;
+                buf[idx] = v;
+                buf[idx + 1] = v;
+                buf[idx + 2] = v;
+                if bytes_per_px == 4 {
+                    buf[idx + 3] = 255;
+                }
+            }
+        }
+        buf
+    }
+
+    #[test]
+    fn compute_bmp_dhash_file_hashes_24_and_32_bit_and_rejects_floods() {
+        let dir = std::env::temp_dir().join(format!(
+            "nexus-bmp-dhash-{}",
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        std::fs::create_dir_all(&dir).unwrap();
+        let b24 = dir.join("grad24.bmp");
+        let b32 = dir.join("grad32.bmp");
+        let inv = dir.join("inv24.bmp");
+        let bad = dir.join("not_bmp.png");
+        let flood = dir.join("flood.bmp");
+        std::fs::write(&b24, make_test_bmp(18, 16, 24, false)).unwrap();
+        std::fs::write(&b32, make_test_bmp(18, 16, 32, false)).unwrap();
+        std::fs::write(&inv, make_test_bmp(18, 16, 24, true)).unwrap();
+        std::fs::write(&bad, b"\x89PNG\r\n\x1a\n").unwrap();
+
+        let mut flood_hdr = make_test_bmp(1, 1, 24, false);
+        flood_hdr[18..22].copy_from_slice(&50_000i32.to_le_bytes());
+        flood_hdr[22..26].copy_from_slice(&50_000i32.to_le_bytes());
+        std::fs::write(&flood, flood_hdr).unwrap();
+
+        let lim = MediaLimits::default();
+        let h24 = compute_bmp_dhash_file(&b24, &lim).unwrap().expect("h24");
+        let h32 = compute_bmp_dhash_file(&b32, &lim).unwrap().expect("h32");
+        let hinv = compute_bmp_dhash_file(&inv, &lim).unwrap().expect("hinv");
+        assert_eq!(h24, h32);
+        assert!(hamming_distance(h24, hinv) > 32);
+        assert_eq!(compute_bmp_dhash_file(&bad, &lim).unwrap(), None);
+        assert_eq!(
+            compute_bmp_dhash_file(&flood, &lim).unwrap_err().code,
+            NexusErrorCode::ResourceLimit
+        );
+
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

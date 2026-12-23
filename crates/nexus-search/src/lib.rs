@@ -84,6 +84,42 @@ pub struct SearchFacets {
     pub truncated: bool,
 }
 
+/// Structured search request supporting multi-root, modality, size, and date scopes (`Subphase 2.1.1`).
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct ScopedSearchQuery {
+    /// Free-text query (empty matches all documents inside active scopes).
+    pub query: String,
+    /// Optional root ID allowlist (empty = all indexed roots).
+    pub root_ids: Vec<String>,
+    /// Optional modality names (`documents`/`docs`, `images`, `videos`, `audio`).
+    pub modalities: Vec<String>,
+    /// Optional inclusive minimum file size in bytes.
+    pub min_bytes: Option<u64>,
+    /// Optional inclusive maximum file size in bytes.
+    pub max_bytes: Option<u64>,
+    /// Optional inclusive modification cutoff as Unix epoch seconds.
+    pub modified_after_epoch: Option<i64>,
+    /// Maximum hits to return (clamped to `[1, 500]`).
+    pub limit: usize,
+    /// Zero-based pagination offset.
+    pub offset: usize,
+}
+
+/// Expand a modality filter label into canonical lowercase extensions.
+pub fn modality_extensions(modality: &str) -> &'static [&'static str] {
+    match modality.trim().to_ascii_lowercase().as_str() {
+        "doc" | "docs" | "document" | "documents" => &[
+            "pdf", "md", "txt", "csv", "tsv", "docx", "odt", "xlsx", "rtf", "epub",
+        ],
+        "img" | "image" | "images" | "photo" | "photos" => &[
+            "png", "jpg", "jpeg", "webp", "gif", "bmp", "svg", "tiff", "heic",
+        ],
+        "vid" | "video" | "videos" => &["mp4", "mov", "mkv", "webm", "avi", "m4v"],
+        "audio" | "music" => &["wav", "mp3", "flac", "ogg", "m4a", "aac", "opus"],
+        _ => &[],
+    }
+}
+
 /// Hydrated search hit with canonical filename, relative path, extension, and plain-text snippet.
 #[derive(Clone, Debug, PartialEq)]
 pub struct SearchHitRich {
@@ -97,8 +133,14 @@ pub struct SearchHitRich {
     pub root_id: RootId,
     /// Lowercase extension without leading dot.
     pub ext: String,
+    /// Canonical file size in bytes.
+    pub size_bytes: u64,
+    /// Last modification timestamp in Unix ms.
+    pub mtime_ms: i64,
     /// Bounded plain-text UTF-8 excerpt centered around the first match (untrusted data).
     pub snippet: Option<String>,
+    /// Optional start timestamp (ms) of the first matching transcript chunk (`Subphase 6.2.1`).
+    pub matched_timestamp_ms: Option<u64>,
     /// BM25 relevance score.
     pub score: f32,
 }
@@ -422,19 +464,63 @@ impl NexusSearchIndex {
                 ..SearchPage::default()
             });
         }
+        let final_query = self.build_query(req)?;
+        let query_terms = extract_query_terms(&req.text);
+        self.execute_search_page(
+            &*final_query,
+            &query_terms,
+            req.limit,
+            req.offset,
+            store,
+            cancel,
+        )
+    }
 
+    /// Execute a multi-root, modality, size, and modified-date scoped search (`Subphase 2.1.1`).
+    pub fn scoped_search_page(
+        &self,
+        req: &ScopedSearchQuery,
+        store: &NexusStore,
+        cancel: &CancelToken,
+    ) -> NexusResult<SearchPage> {
+        if cancel.is_cancelled() {
+            return Ok(SearchPage {
+                cancelled: true,
+                ..SearchPage::default()
+            });
+        }
+        let final_query = self.build_scoped_query(req)?;
+        let query_terms = extract_query_terms(&req.query);
+        self.execute_search_page(
+            &*final_query,
+            &query_terms,
+            req.limit,
+            req.offset,
+            store,
+            cancel,
+        )
+    }
+
+    fn execute_search_page(
+        &self,
+        final_query: &dyn Query,
+        query_terms: &[String],
+        req_limit: usize,
+        req_offset: usize,
+        store: &NexusStore,
+        cancel: &CancelToken,
+    ) -> NexusResult<SearchPage> {
         self.reader.reload().map_err(map_tantivy_err)?;
         let searcher = self.reader.searcher();
-        let final_query = self.build_query(req)?;
-        let limit = req.limit.clamp(1, 500);
+        let limit = req_limit.clamp(1, 500);
 
         let (total_hits, top) = searcher
             .search(
-                &*final_query,
+                final_query,
                 &(
                     Count,
                     TopDocs::with_limit(limit)
-                        .and_offset(req.offset)
+                        .and_offset(req_offset)
                         .order_by_score(),
                 ),
             )
@@ -450,7 +536,7 @@ impl NexusSearchIndex {
 
         // Compute ext & root_id facet counts across matching docs (bounded by MAX_FACET_SCAN_DOCS).
         let doc_addrs = searcher
-            .search(&*final_query, &DocSetCollector)
+            .search(final_query, &DocSetCollector)
             .map_err(map_tantivy_err)?;
         let mut ext_counts: BTreeMap<String, usize> = BTreeMap::new();
         let mut root_counts: BTreeMap<String, usize> = BTreeMap::new();
@@ -487,7 +573,6 @@ impl NexusSearchIndex {
             }
         }
 
-        let query_terms = extract_query_terms(&req.text);
         let mut hits = Vec::with_capacity(top.len());
         for (score, addr) in top {
             if cancel.is_cancelled() {
@@ -505,15 +590,26 @@ impl NexusSearchIndex {
             let Some(file_ref) = store.get_file(file_id)? else {
                 continue;
             };
-            let body = load_body_text(store, file_id)?;
-            let snippet = build_plain_snippet(&body, &query_terms);
+            let (matched_timestamp_ms, snippet) =
+                match find_matched_transcript_chunk(store, file_id, query_terms)? {
+                    Some((ts_ms, excerpt)) => {
+                        (Some(ts_ms), build_plain_snippet(&excerpt, query_terms))
+                    }
+                    None => {
+                        let body = load_body_text(store, file_id)?;
+                        (None, build_plain_snippet(&body, query_terms))
+                    }
+                };
             hits.push(SearchHitRich {
                 file_id,
                 display_name: file_ref.display_name,
                 rel_path: file_ref.rel_path,
                 root_id: file_ref.root_id,
                 ext: file_ref.ext,
+                size_bytes: file_ref.size_bytes,
+                mtime_ms: file_ref.mtime_ms,
                 snippet,
+                matched_timestamp_ms,
                 score,
             });
         }
@@ -527,6 +623,107 @@ impl NexusSearchIndex {
                 truncated,
             },
             cancelled: false,
+        })
+    }
+
+    fn build_scoped_query(&self, req: &ScopedSearchQuery) -> NexusResult<Box<dyn Query>> {
+        let mut clauses: Vec<(Occur, Box<dyn Query>)> = Vec::new();
+        let trimmed = req.query.trim();
+        if !trimmed.is_empty() {
+            let mut parser = QueryParser::for_index(
+                &self.index,
+                vec![self.fields.display_name, self.fields.body],
+            );
+            parser.set_field_boost(self.fields.display_name, 3.0);
+            let parsed = parser.parse_query(trimmed).map_err(|e| {
+                NexusError::new(
+                    NexusErrorCode::InvalidArgument,
+                    format!("invalid scoped search query: {e}"),
+                    false,
+                )
+            })?;
+            clauses.push((Occur::Must, parsed));
+        }
+
+        let roots: Vec<String> = req
+            .root_ids
+            .iter()
+            .map(|r| r.trim().to_owned())
+            .filter(|r| !r.is_empty())
+            .collect();
+        if !roots.is_empty() {
+            let shoulds: Vec<(Occur, Box<dyn Query>)> = roots
+                .into_iter()
+                .map(|r| {
+                    (
+                        Occur::Should,
+                        Box::new(TermQuery::new(
+                            Term::from_field_text(self.fields.root_id, &r),
+                            IndexRecordOption::Basic,
+                        )) as Box<dyn Query>,
+                    )
+                })
+                .collect();
+            clauses.push((Occur::Must, Box::new(BooleanQuery::new(shoulds))));
+        }
+
+        let mut exts: HashSet<String> = HashSet::new();
+        for m in &req.modalities {
+            let expanded = modality_extensions(m);
+            if !expanded.is_empty() {
+                for ext in expanded {
+                    exts.insert((*ext).to_owned());
+                }
+            } else {
+                let clean = m.trim().trim_start_matches('.').to_ascii_lowercase();
+                if !clean.is_empty() {
+                    exts.insert(clean);
+                }
+            }
+        }
+        if !exts.is_empty() {
+            let shoulds: Vec<(Occur, Box<dyn Query>)> = exts
+                .into_iter()
+                .map(|ext| {
+                    (
+                        Occur::Should,
+                        Box::new(TermQuery::new(
+                            Term::from_field_text(self.fields.ext, &ext),
+                            IndexRecordOption::Basic,
+                        )) as Box<dyn Query>,
+                    )
+                })
+                .collect();
+            clauses.push((Occur::Must, Box::new(BooleanQuery::new(shoulds))));
+        }
+
+        if req.min_bytes.is_some() || req.max_bytes.is_some() {
+            let lower = match req.min_bytes {
+                Some(min_b) => Bound::Included(Term::from_field_u64(self.fields.size_bytes, min_b)),
+                None => Bound::Unbounded,
+            };
+            let upper = match req.max_bytes {
+                Some(max_b) => Bound::Included(Term::from_field_u64(self.fields.size_bytes, max_b)),
+                None => Bound::Unbounded,
+            };
+            clauses.push((Occur::Must, Box::new(RangeQuery::new(lower, upper))));
+        }
+
+        if let Some(epoch_sec) = req.modified_after_epoch {
+            let cutoff_ms = epoch_sec.saturating_mul(1000);
+            clauses.push((
+                Occur::Must,
+                Box::new(RangeQuery::new(
+                    Bound::Included(Term::from_field_i64(self.fields.mtime_ms, cutoff_ms)),
+                    Bound::Unbounded,
+                )),
+            ));
+        }
+
+        Ok(if clauses.is_empty() {
+            Box::new(AllQuery)
+        } else {
+            Box::new(BooleanQuery::new(clauses))
         })
     }
 
@@ -698,6 +895,53 @@ fn map_tantivy_err(err: tantivy::TantivyError) -> NexusError {
 /// Bounded body cap (1 MiB) keeping Tantivy rebuild/sync RAM modest (`NFR-PERF-04`).
 const MAX_INDEXED_BODY_BYTES: usize = 1024 * 1024;
 
+/// Parse `"start_ms": <u64>` from a `CitationLocator::TimestampMs` JSON string without extra deps.
+fn parse_timestamp_start_ms(locator_json: &str) -> Option<u64> {
+    if !locator_json.contains("timestamp_ms") && !locator_json.contains("TimestampMs") {
+        return None;
+    }
+    let idx = locator_json.find("\"start_ms\"")?;
+    let rest = &locator_json[idx + "\"start_ms\"".len()..];
+    let after_colon = rest.trim_start().strip_prefix(':')?;
+    let trimmed = after_colon.trim_start();
+    let digits_len = trimmed.bytes().take_while(|b| b.is_ascii_digit()).count();
+    if digits_len == 0 {
+        return None;
+    }
+    trimmed[..digits_len].parse::<u64>().ok()
+}
+
+/// Find the earliest matching transcript chunk for `file_id` and return `(start_ms, text_excerpt)`.
+fn find_matched_transcript_chunk(
+    store: &NexusStore,
+    file_id: FileId,
+    terms: &[String],
+) -> NexusResult<Option<(u64, String)>> {
+    if terms.is_empty() {
+        return Ok(None);
+    }
+    let chunks = store.list_chunks_for_file(file_id)?;
+    let mut best: Option<(u64, String)> = None;
+    for chunk in chunks {
+        if chunk.modality != "transcript" {
+            continue;
+        }
+        let Some(start_ms) = parse_timestamp_start_ms(&chunk.locator_json) else {
+            continue;
+        };
+        let Some(excerpt) = chunk.text_excerpt else {
+            continue;
+        };
+        let lower = excerpt.to_lowercase();
+        if terms.iter().any(|t| lower.contains(t.as_str()))
+            && best.as_ref().is_none_or(|(best_ts, _)| start_ms < *best_ts)
+        {
+            best = Some((start_ms, excerpt));
+        }
+    }
+    Ok(best)
+}
+
 /// Load persisted chunk excerpts from canonical SQLite so outbox sync & rebuilds retain full-text content (`BUG-008`).
 fn load_body_text(store: &NexusStore, file_id: FileId) -> NexusResult<String> {
     let chunks = store.list_chunks_for_file(file_id)?;
@@ -742,6 +986,22 @@ mod tests {
     fn module_identity_matches_architecture() {
         assert_eq!(MODULE_NAME, "search");
         assert_eq!(MODULE_LAYER, 3);
+    }
+
+    #[test]
+    fn parse_timestamp_start_ms_handles_canonical_locator_json() {
+        assert_eq!(
+            parse_timestamp_start_ms(r#"{"kind":"timestamp_ms","start_ms":42500,"end_ms":48000}"#),
+            Some(42_500)
+        );
+        assert_eq!(
+            parse_timestamp_start_ms(r#"{"TimestampMs":{"start_ms": 1200, "end_ms": 3400}}"#),
+            Some(1_200)
+        );
+        assert_eq!(
+            parse_timestamp_start_ms(r#"{"kind":"page","page":3}"#),
+            None
+        );
     }
 
     #[test]

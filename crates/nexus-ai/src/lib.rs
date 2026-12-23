@@ -3,13 +3,17 @@
 pub mod classify;
 pub mod consent;
 pub mod loopback_llm;
+pub mod nl_view;
 pub mod providers;
 pub mod rag;
 pub mod registry;
 pub mod router;
 
-pub use classify::{ClassificationCandidate, TagSuggestion, classify_file};
-pub use loopback_llm::{LoopbackLlmRunner, MAX_LLM_RESPONSE_BYTES};
+pub use classify::{ClassificationCandidate, TagSuggestion, classify_file, smart_lenses_for_file};
+pub use loopback_llm::{
+    LoopbackLlmRunner, MAX_LLM_RESPONSE_BYTES, parse_ollama_tags_body, probe_ollama_models,
+};
+pub use nl_view::{ParsedVirtualView, parse_nl_virtual_view};
 
 pub use consent::{
     ConsentChecker, ConsentGatedLlmRunner, ConsentGrant, ConsentScope, InMemoryConsentGate,

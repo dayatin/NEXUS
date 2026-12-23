@@ -121,10 +121,28 @@ pub fn classify_file(candidate: &ClassificationCandidate<'_>) -> Vec<TagSuggesti
     if matches!(ext.as_str(), "zip" | "tar" | "gz" | "7z" | "bz2" | "xz") {
         add("archive", 0.95, "archive container extension");
     }
+    if matches!(
+        ext.as_str(),
+        "exe" | "msi" | "dmg" | "pkg" | "deb" | "rpm" | "appimage" | "iso"
+    ) {
+        add("installer", 0.95, "installer or disk image extension");
+    }
 
     // 2. Literal topical keyword heuristics across filename + excerpt (lowercased Unicode).
     let name_lower = candidate.display_name.to_lowercase();
     let excerpt_lower = candidate.excerpt_sample.to_lowercase();
+    if [
+        "screenshot",
+        "screen shot",
+        "screen_shot",
+        "capture",
+        "snip",
+    ]
+    .iter()
+    .any(|kw| name_lower.contains(kw))
+    {
+        add("screenshot", 0.88, "screenshot filename match");
+    }
     let topic_rules: &[(&'static str, &[&str], &'static str)] = &[
         (
             "finance",
@@ -192,4 +210,59 @@ pub fn classify_file(candidate: &ClassificationCandidate<'_>) -> Vec<TagSuggesti
             .then_with(|| a.tag.cmp(b.tag))
     });
     out
+}
+
+/// Map deterministic classification tags and filename cues to ambient Smart Lens IDs (`Subphase 6.1.1`).
+pub fn smart_lenses_for_file(
+    tags: &[TagSuggestion],
+    ext: &str,
+    display_name: &str,
+) -> Vec<&'static str> {
+    let mut lenses = Vec::new();
+    let has = |name: &str| tags.iter().any(|t| t.tag == name);
+    let ext_l = ext.trim().to_ascii_lowercase();
+    let name_l = display_name.to_lowercase();
+
+    if has("research")
+        || matches!(ext_l.as_str(), "epub" | "mobi" | "pdf" | "md")
+            && (has("research")
+                || ["book", "paper", "guide", "manual", "report", "whitepaper"]
+                    .iter()
+                    .any(|kw| name_l.contains(kw)))
+    {
+        lenses.push("books_research");
+    }
+    if has("finance")
+        || [
+            "invoice",
+            "receipt",
+            "statement",
+            "tax",
+            "budget",
+            "payroll",
+        ]
+        .iter()
+        .any(|kw| name_l.contains(kw))
+    {
+        lenses.push("finance_invoices");
+    }
+    if has("code")
+        || matches!(
+            ext_l.as_str(),
+            "dockerfile" | "sh" | "ps1" | "bat" | "tf" | "hcl" | "lock" | "ini" | "conf"
+        )
+        || name_l == "dockerfile"
+        || name_l.contains("docker-compose")
+    {
+        lenses.push("code_devops");
+    }
+    if has("screenshot")
+        || (has("image") && (name_l.contains("receipt") || name_l.contains("img_")))
+    {
+        lenses.push("screenshots_receipts");
+    }
+    if has("installer") || has("archive") {
+        lenses.push("installers_archives");
+    }
+    lenses
 }

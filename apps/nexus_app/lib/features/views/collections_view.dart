@@ -1,9 +1,12 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import '../../core/contracts/nexus_repository.dart';
 import '../../core/contracts/nexus_service_dtos.dart';
 import '../../core/theme/nexus_theme.dart';
 import '../../shared/widgets/nexus_empty_state.dart';
+import '../../shared/widgets/nexus_glass_card.dart';
 import '../../shared/widgets/nexus_status_pill.dart';
+import '../../shared/widgets/scaled_thumb_image.dart';
 import 'connected_views.dart';
 
 enum _CollectionsTab { collections, tags, duplicates, history }
@@ -332,29 +335,26 @@ class _NexusCollectionsViewState extends State<NexusCollectionsView> {
                     'Create a manual or smart collection without moving any original files.',
               )
             else
-              for (final c in _collections)
-                Card(
-                  margin: const EdgeInsets.symmetric(vertical: 4),
-                  child: ListTile(
-                    leading: Icon(
-                      c.kind == 'smart'
-                          ? Icons.auto_awesome_outlined
-                          : Icons.folder_special_outlined,
-                    ),
-                    title: Text(c.name),
-                    subtitle: Text(
-                      c.kind == 'smart'
-                          ? 'Smart rule: ${c.ruleJson ?? '(none)'}'
-                          : 'Manual collection · ${c.id}',
-                      style: TextStyle(color: scheme.onSurfaceVariant),
-                    ),
-                    trailing: IconButton(
-                      tooltip: 'Delete collection',
-                      icon: const Icon(Icons.delete_outline),
-                      onPressed: () => _deleteCollection(c),
-                    ),
-                  ),
+              GridView.builder(
+                key: const ValueKey('smart-albums-grid'),
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                  maxCrossAxisExtent: 280,
+                  mainAxisSpacing: 14,
+                  crossAxisSpacing: 14,
+                  childAspectRatio: 0.96,
                 ),
+                itemCount: _collections.length,
+                itemBuilder: (context, index) {
+                  final c = _collections[index];
+                  return _SmartAlbumCard(
+                    collection: c,
+                    repository: widget.repository,
+                    onDelete: () => _deleteCollection(c),
+                  );
+                },
+              ),
           ],
         );
       case _CollectionsTab.tags:
@@ -504,5 +504,209 @@ class _NexusCollectionsViewState extends State<NexusCollectionsView> {
           },
         );
     }
+  }
+}
+
+/// Visual Smart Album card with an auto-generated 4-tile 2×2 cover collage (`Subphase 3.2.3`).
+class _SmartAlbumCard extends StatefulWidget {
+  const _SmartAlbumCard({
+    required this.collection,
+    required this.repository,
+    required this.onDelete,
+  });
+
+  final CollectionDto collection;
+  final NexusEngineRepository repository;
+  final VoidCallback onDelete;
+
+  @override
+  State<_SmartAlbumCard> createState() => _SmartAlbumCardState();
+}
+
+class _SmartAlbumCardState extends State<_SmartAlbumCard> {
+  List<RichSearchHitDto> _previewHits = const [];
+  final Map<int, ThumbnailDto> _thumbs = {};
+
+  @override
+  void initState() {
+    super.initState();
+    _loadCollage();
+  }
+
+  Future<void> _loadCollage() async {
+    String? extFilter;
+    final rawRule = widget.collection.ruleJson;
+    if (rawRule != null && rawRule.trim().isNotEmpty) {
+      try {
+        final map = jsonDecode(rawRule);
+        if (map is Map<String, dynamic> && map['ext'] is String) {
+          extFilter = map['ext'] as String;
+        }
+      } catch (_) {}
+    }
+    try {
+      final page = await widget.repository.searchFilesPage(
+        SearchRequestDto(
+          text: '',
+          ext: extFilter,
+          limit: 4,
+          offset: 0,
+        ),
+      );
+      if (!mounted) return;
+      setState(() => _previewHits = page.hits.take(4).toList(growable: false));
+      for (final hit in _previewHits) {
+        try {
+          final desc = await widget.repository.getOrGenerateThumbnail(
+            hit.fileId,
+            maxPx: 180,
+          );
+          if (!mounted) return;
+          setState(() => _thumbs[hit.fileId] = desc);
+        } catch (_) {}
+      }
+    } catch (_) {
+      // Leave clean atmospheric placeholder tiles when previews are unavailable.
+    }
+  }
+
+  IconData _tileIcon(int idx, RichSearchHitDto? hit) {
+    if (hit == null) {
+      return widget.collection.kind == 'smart'
+          ? Icons.auto_awesome_outlined
+          : Icons.photo_album_outlined;
+    }
+    return switch (hit.ext.toLowerCase()) {
+      'pdf' => Icons.picture_as_pdf_outlined,
+      'png' || 'jpg' || 'jpeg' || 'webp' || 'gif' => Icons.image_outlined,
+      'mp4' || 'mov' || 'mkv' || 'webm' => Icons.videocam_outlined,
+      'mp3' || 'wav' || 'flac' || 'ogg' => Icons.audio_file_outlined,
+      _ => Icons.description_outlined,
+    };
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final surfaces = NexusSurfaceColors.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    final col = widget.collection;
+
+    return NexusGlassCard(
+      padding: EdgeInsets.zero,
+      borderRadius: NexusTokens.radiusLg,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: ClipRRect(
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(NexusTokens.radiusLg),
+              ),
+              child: GridView.count(
+                key: ValueKey('album-collage-${col.id}'),
+                crossAxisCount: 2,
+                mainAxisSpacing: 1.5,
+                crossAxisSpacing: 1.5,
+                physics: const NeverScrollableScrollPhysics(),
+                children: [
+                  for (var i = 0; i < 4; i++)
+                    _buildTile(
+                      i,
+                      i < _previewHits.length ? _previewHits[i] : null,
+                      surfaces,
+                    ),
+                ],
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 8, 6, 8),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        col.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w600,
+                          fontSize: 14,
+                        ),
+                      ),
+                      Text(
+                        col.kind == 'smart'
+                            ? 'Smart · ${col.ruleJson ?? '(none)'}'
+                            : 'Manual album',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                              color: scheme.onSurfaceVariant,
+                            ),
+                      ),
+                    ],
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'Delete collection',
+                  icon: const Icon(Icons.delete_outline, size: 18),
+                  onPressed: widget.onDelete,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTile(
+    int index,
+    RichSearchHitDto? hit,
+    NexusSurfaceColors surfaces,
+  ) {
+    final fallback = Container(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            surfaces.elevated,
+            Color.alphaBlend(
+              (index.isEven ? surfaces.accentPrimary : surfaces.accentSecondary)
+                  .withValues(alpha: 0.12),
+              surfaces.surface,
+            ),
+          ],
+        ),
+      ),
+      child: Center(
+        child: Icon(
+          _tileIcon(index, hit),
+          size: 22,
+          color: surfaces.accentPrimary.withValues(alpha: 0.72),
+        ),
+      ),
+    );
+    if (hit == null) return fallback;
+    final thumb = _thumbs[hit.fileId];
+    if (thumb == null) return fallback;
+    if (thumb.isCached) {
+      return buildScaledThumbImage(
+        path: thumb.cachePath,
+        cacheWidth: 180,
+        fallback: fallback,
+      );
+    }
+    if (thumb.isImageSource) {
+      return buildScaledThumbImage(
+        path: thumb.sourcePath,
+        cacheWidth: 180,
+        fallback: fallback,
+      );
+    }
+    return fallback;
   }
 }

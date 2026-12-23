@@ -59,6 +59,16 @@ impl Default for IndexOptions {
     }
 }
 
+/// Mark a root and all of its active indexed files as `Availability::OfflineDrive` without
+/// purging SQLite metadata, Tantivy full-text entries, or cached thumbnails (`Subphase 4.3.1`).
+pub fn mark_root_offline(store: &mut NexusStore, root_id: &RootId) -> NexusResult<usize> {
+    if let Some(mut rec) = store.list_roots()?.into_iter().find(|r| r.id == *root_id) {
+        rec.availability = Availability::OfflineDrive;
+        store.upsert_root(&rec)?;
+    }
+    store.set_root_files_availability(root_id, Availability::OfflineDrive)
+}
+
 /// Run an incremental, location-preserving reconciliation pass for `root_path`.
 ///
 /// Never mutates user files and never marks unseen files deleted on partial (`cancelled`/`truncated`) scans.
@@ -87,6 +97,7 @@ pub fn index_storage_root(
         sync_enabled: existing_root.as_ref().is_some_and(|r| r.sync_enabled),
         created_at_ms: existing_root.map_or(now_ms, |r| r.created_at_ms),
     })?;
+    let _ = store.set_root_files_availability(root_id, Availability::Online)?;
 
     let existing_list = store.list_active_files_for_root(root_id)?;
     let existing: HashMap<String, (FileId, u64, i64)> = existing_list

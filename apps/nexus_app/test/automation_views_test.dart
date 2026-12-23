@@ -97,7 +97,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('EC-16 Untrusted-content firewall active'), findsOneWidget);
+    expect(find.text('Untrusted-content protection active'), findsOneWidget);
     expect(find.text('attach_rule_tag'), findsOneWidget);
 
     await tester.enterText(find.widgetWithText(TextField, 'File ID'), '1');
@@ -110,7 +110,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('attach_rule_tag → dry_run_preview'), findsOneWidget);
 
-    await tester.tap(find.text('Simulate untrusted source (EC-16)'));
+    await tester.tap(find.text('Simulate untrusted source'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Preview Dry Run'));
     await tester.pumpAndSettle();

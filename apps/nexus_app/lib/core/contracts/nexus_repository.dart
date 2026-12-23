@@ -10,6 +10,7 @@ abstract interface class NexusEngineRepository {
   /// Whether a native/WASM Rust engine binary is actively linked in this session.
   bool get isEngineLinked;
 
+  Future<List<VolumeDto>> listVolumes();
   Future<List<RootDto>> listRoots();
   Future<RootDto> addRoot(String rootId, String label, String path);
   Future<bool> removeRoot(String rootId);
@@ -20,6 +21,7 @@ abstract interface class NexusEngineRepository {
   Future<FileOpDto> moveFile(String rootId, String fromRel, String toRel);
   Future<List<SearchHitDto>> searchFiles(SearchRequestDto request);
   Future<SearchPageDto> searchFilesPage(SearchRequestDto request);
+  Future<SearchPageDto> scopedSearch(ScopedSearchQueryDto query);
   Future<StorageSummaryDto> getStorageSummary();
   Future<List<CleanupRecDto>> getCleanupRecommendations({
     int minLargeBytes = 1048576,
@@ -28,10 +30,46 @@ abstract interface class NexusEngineRepository {
   });
   Future<SyncStatusDto> getSyncStatus();
   Future<RagAnswerDto> askRag(String question);
+  Future<LocalAiHealthDto> checkLocalAiHealth();
+  Future<RagAnswerDto> askLibraryRag({
+    required String prompt,
+    List<String> rootIds = const [],
+    String? model,
+  });
   Future<List<RelatedFileDto>> getKgRelatedFiles(
     int fileId, {
     double minConfidence = 0.5,
     int limit = 25,
+  });
+  Future<KnowledgeGraphSubgraphDto> getKnowledgeGraphSubgraph({
+    String? centerFileId,
+    int maxNodes = 40,
+  });
+  Future<List<SmartLensBucketDto>> listSmartLenses({
+    int maxItemsPerLens = 50,
+  });
+  Future<ParsedVirtualViewDto> parseNlVirtualView(String prompt);
+  Future<CollectionDto> saveNlVirtualView({
+    required String name,
+    required String prompt,
+  });
+  Future<MultimodalIndexStatusDto> checkMultimodalTools({
+    String? whisperModelPath,
+  });
+  Future<MultimodalIndexResultDto> indexFileMultimodal({
+    required int fileId,
+    String? language,
+    String? whisperModelPath,
+  });
+  Future<List<ExpiryFindingDto>> scanExpiryRadar({
+    int maxFiles = 200,
+    int limit = 20,
+  });
+  Future<List<ExpiryFindingDto>> listExpiryFindings({int limit = 20});
+  Future<McpStatusDto> getMcpStatus({List<String> allowedRoots = const []});
+  Future<McpStatusDto> setMcpEnabled({
+    required bool enabled,
+    List<String> allowedRoots = const [],
   });
   Future<List<RecommendationDto>> getRecommendations(
     int fileId, {
@@ -68,6 +106,15 @@ abstract interface class NexusEngineRepository {
   Future<void> attachTag(int fileId, String tagName);
   Future<bool> detachTag(int fileId, String tagName);
   Future<List<DuplicateGroupDto>> findDuplicates();
+  Future<List<DuplicateClusterDto>> listDuplicateClusters({
+    bool includeVisual = true,
+    int hammingThreshold = 8,
+  });
+  Future<CleanupResultDto> executeApprovedCleanup({
+    required List<int> fileIds,
+    CleanupMode mode = CleanupMode.recycleBin,
+    required String approvalToken,
+  });
   Future<List<AuditDto>> listAuditLog({int limit = 50});
   Future<List<WorkflowActionInfoDto>> listAllowlistedWorkflowActions();
   Future<List<WorkflowPreviewDto>> previewWorkflowTagRule({
@@ -83,6 +130,12 @@ abstract interface class NexusEngineRepository {
   Future<int> revokeConsent(String provider, String scope);
   Future<FilePreviewDto> previewFile(int fileId, {int maxBytes = 4194304});
   Future<String> resolveFilePath(int fileId);
+  Future<ThumbnailDto> getOrGenerateThumbnail(int fileId, {int maxPx = 320});
+  Future<List<MediaTimelineBucketDto>> listMediaTimeline({
+    List<String> rootIds = const [],
+    String mediaType = 'images',
+  });
+  Future<MediaIntelligenceDto> getMediaIntelligence(int fileId);
 }
 
 /// Honest pre-link repository used before `flutter_rust_bridge` 2.13.0 native linking (`S2-P2.1-02`).
@@ -110,6 +163,9 @@ class UnlinkedEngineRepository implements NexusEngineRepository {
       capabilities: [PlatformCap.contractHandshake],
     );
   }
+
+  @override
+  Future<List<VolumeDto>> listVolumes() async => throw _unlinkedError;
 
   @override
   Future<List<RootDto>> listRoots() async => throw _unlinkedError;
@@ -149,6 +205,10 @@ class UnlinkedEngineRepository implements NexusEngineRepository {
       throw _unlinkedError;
 
   @override
+  Future<SearchPageDto> scopedSearch(ScopedSearchQueryDto query) async =>
+      throw _unlinkedError;
+
+  @override
   Future<StorageSummaryDto> getStorageSummary() async => throw _unlinkedError;
 
   @override
@@ -174,10 +234,92 @@ class UnlinkedEngineRepository implements NexusEngineRepository {
       );
 
   @override
+  Future<LocalAiHealthDto> checkLocalAiHealth() async => const LocalAiHealthDto(
+        endpoint: 'http://127.0.0.1:11434',
+        available: false,
+        statusMessage:
+            'Engine unlinked. Install Ollama locally and run: ollama pull llama3.2',
+      );
+
+  @override
+  Future<RagAnswerDto> askLibraryRag({
+    required String prompt,
+    List<String> rootIds = const [],
+    String? model,
+  }) async =>
+      throw const NexusError(
+        code: NexusErrorCode.modelUnavailable,
+        message: 'Local AI model not linked in this build. Cloud AI stays OFF by default.',
+        retryable: false,
+      );
+
+  @override
   Future<List<RelatedFileDto>> getKgRelatedFiles(
     int fileId, {
     double minConfidence = 0.5,
     int limit = 25,
+  }) async =>
+      throw _unlinkedError;
+
+  @override
+  Future<KnowledgeGraphSubgraphDto> getKnowledgeGraphSubgraph({
+    String? centerFileId,
+    int maxNodes = 40,
+  }) async =>
+      throw _unlinkedError;
+
+  @override
+  Future<List<SmartLensBucketDto>> listSmartLenses({
+    int maxItemsPerLens = 50,
+  }) async =>
+      throw _unlinkedError;
+
+  @override
+  Future<ParsedVirtualViewDto> parseNlVirtualView(String prompt) async =>
+      throw _unlinkedError;
+
+  @override
+  Future<CollectionDto> saveNlVirtualView({
+    required String name,
+    required String prompt,
+  }) async =>
+      throw _unlinkedError;
+
+  @override
+  Future<MultimodalIndexStatusDto> checkMultimodalTools({
+    String? whisperModelPath,
+  }) async =>
+      throw _unlinkedError;
+
+  @override
+  Future<MultimodalIndexResultDto> indexFileMultimodal({
+    required int fileId,
+    String? language,
+    String? whisperModelPath,
+  }) async =>
+      throw _unlinkedError;
+
+  @override
+  Future<List<ExpiryFindingDto>> scanExpiryRadar({
+    int maxFiles = 200,
+    int limit = 20,
+  }) async =>
+      throw _unlinkedError;
+
+  @override
+  Future<List<ExpiryFindingDto>> listExpiryFindings({int limit = 20}) async =>
+      throw _unlinkedError;
+
+  @override
+  Future<McpStatusDto> getMcpStatus({
+    List<String> allowedRoots = const [],
+  }) async =>
+      throw _unlinkedError;
+
+  @override
+  Future<McpStatusDto> setMcpEnabled({
+    required bool enabled,
+    List<String> allowedRoots = const [],
   }) async =>
       throw _unlinkedError;
 
@@ -301,6 +443,21 @@ class UnlinkedEngineRepository implements NexusEngineRepository {
       throw _unlinkedError;
 
   @override
+  Future<List<DuplicateClusterDto>> listDuplicateClusters({
+    bool includeVisual = true,
+    int hammingThreshold = 8,
+  }) async =>
+      throw _unlinkedError;
+
+  @override
+  Future<CleanupResultDto> executeApprovedCleanup({
+    required List<int> fileIds,
+    CleanupMode mode = CleanupMode.recycleBin,
+    required String approvalToken,
+  }) async =>
+      throw _unlinkedError;
+
+  @override
   Future<List<AuditDto>> listAuditLog({int limit = 50}) async =>
       throw _unlinkedError;
 
@@ -339,4 +496,19 @@ class UnlinkedEngineRepository implements NexusEngineRepository {
 
   @override
   Future<String> resolveFilePath(int fileId) async => throw _unlinkedError;
+
+  @override
+  Future<ThumbnailDto> getOrGenerateThumbnail(int fileId, {int maxPx = 320}) async =>
+      throw _unlinkedError;
+
+  @override
+  Future<List<MediaTimelineBucketDto>> listMediaTimeline({
+    List<String> rootIds = const [],
+    String mediaType = 'images',
+  }) async =>
+      throw _unlinkedError;
+
+  @override
+  Future<MediaIntelligenceDto> getMediaIntelligence(int fileId) async =>
+      throw _unlinkedError;
 }

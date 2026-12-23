@@ -1,0 +1,210 @@
+import 'package:flutter/gestures.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:nexus_app/core/contracts/nexus_contracts.dart';
+import 'package:nexus_app/core/contracts/nexus_preview_dto.dart';
+import 'package:nexus_app/core/contracts/nexus_repository.dart';
+import 'package:nexus_app/core/contracts/nexus_service_dtos.dart';
+import 'package:nexus_app/core/theme/nexus_theme.dart';
+import 'package:nexus_app/core/theme/theme_controller.dart';
+import 'package:nexus_app/features/shell/command_palette.dart';
+
+class _SplitPreviewFakeRepo extends UnlinkedEngineRepository {
+  @override
+  bool get isEngineLinked => true;
+
+  @override
+  Future<List<RootDto>> listRoots() async => const [
+        RootDto(
+          id: 'root-docs-1797946139038',
+          label: 'Documents',
+          canonicalUri: r'C:\Users\demo\Documents',
+          availability: Availability.online,
+          syncEnabled: false,
+          createdAtMs: 0,
+        ),
+      ];
+
+  @override
+  Future<SearchPageDto> scopedSearch(ScopedSearchQueryDto query) async =>
+      const SearchPageDto(
+        hits: [
+          RichSearchHitDto(
+            fileId: 101,
+            displayName: 'architecture.md',
+            relPath: 'specs/architecture.md',
+            rootId: 'root-docs-1797946139038',
+            ext: 'md',
+            sizeBytes: 4096,
+            mtimeMs: 1734860000000,
+            snippet: 'Acyclic 20-module Rust DAG overview.',
+            score: 3.1,
+          ),
+          RichSearchHitDto(
+            fileId: 102,
+            displayName: 'budget_2026.csv',
+            relPath: 'finance/budget_2026.csv',
+            rootId: 'root-docs-1797946139038',
+            ext: 'csv',
+            sizeBytes: 2048,
+            mtimeMs: 1734860500000,
+            snippet: 'Q1-Q4 local infrastructure totals.',
+            score: 2.0,
+          ),
+        ],
+        totalHits: 2,
+      );
+
+  @override
+  Future<String> resolveFilePath(int fileId) async =>
+      fileId == 101
+          ? r'C:\Users\demo\Documents\specs\architecture.md'
+          : r'C:\Users\demo\Documents\finance\budget_2026.csv';
+
+  @override
+  Future<FilePreviewDto> previewFile(int fileId, {int maxBytes = 4194304}) async =>
+      const TextFilePreviewDto(
+        fileId: 101,
+        mime: 'text/markdown',
+        text: '# Architecture\nFull reader opened.',
+        headings: ['Architecture'],
+        hasWarnings: false,
+        untrusted: true,
+      );
+}
+
+void main() {
+  testWidgets('Desktop Spotlight (>900px) renders live split-pane preview synced to hover & keyboard',
+      (tester) async {
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    String? copiedText;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'Clipboard.setData') {
+          copiedText = (call.arguments as Map<dynamic, dynamic>)['text'] as String?;
+        }
+        return null;
+      },
+    );
+    addTearDown(() {
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      );
+    });
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: NexusTheme.dark(),
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => ElevatedButton(
+              onPressed: () => showNexusCommandPalette(
+                context: context,
+                onNavigate: (_) {},
+                themeController: ThemeController(ThemeMode.dark),
+                repository: _SplitPreviewFakeRepo(),
+              ),
+              child: const Text('Launch'),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Launch'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey('spotlight-input')), 'a');
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pumpAndSettle();
+
+    final pane = find.byKey(const ValueKey('spotlight-preview-pane'));
+    expect(pane, findsOneWidget);
+    expect(
+      find.descendant(of: pane, matching: find.text('architecture.md')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: pane, matching: find.text('4.0 KiB')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: pane,
+        matching: find.text('Acyclic 20-module Rust DAG overview.'),
+      ),
+      findsOneWidget,
+    );
+    expect(find.byKey(const ValueKey('spotlight-open-reader')), findsOneWidget);
+    expect(find.byKey(const ValueKey('spotlight-reveal')), findsOneWidget);
+    expect(find.byKey(const ValueKey('spotlight-copy-path')), findsOneWidget);
+
+    // Hover second row -> preview updates to budget_2026.csv.
+    final gesture = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await gesture.addPointer(location: Offset.zero);
+    addTearDown(gesture.removePointer);
+    await gesture.moveTo(tester.getCenter(find.text('budget_2026.csv')));
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(of: pane, matching: find.text('budget_2026.csv')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: pane, matching: find.text('2.0 KiB')),
+      findsOneWidget,
+    );
+
+    // Copy Path copies resolved absolute path cleanly.
+    await tester.tap(find.byKey(const ValueKey('spotlight-copy-path')));
+    await tester.pumpAndSettle();
+    expect(copiedText, r'C:\Users\demo\Documents\finance\budget_2026.csv');
+    expect(find.text('Path copied'), findsOneWidget);
+
+    // ArrowUp returns to first row, Open Reader opens NexusPreviewSheet.
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(of: pane, matching: find.text('architecture.md')),
+      findsOneWidget,
+    );
+    await tester.tap(find.byKey(const ValueKey('spotlight-open-reader')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Full reader opened'), findsOneWidget);
+  });
+
+  testWidgets('Narrow viewport (<=900px) hides split preview pane without overflow',
+      (tester) async {
+    tester.view.physicalSize = const Size(700, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: NexusTheme.dark(),
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => ElevatedButton(
+              onPressed: () => showNexusCommandPalette(
+                context: context,
+                onNavigate: (_) {},
+                themeController: ThemeController(ThemeMode.dark),
+                repository: _SplitPreviewFakeRepo(),
+              ),
+              child: const Text('Launch'),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Launch'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('spotlight-preview-pane')), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+}

@@ -1,198 +1,308 @@
 # NEXUS — Comprehensive Project Walkthrough
 
 **Document ID**: `NEXUS-WALK-001`  
-**Date**: 2026-12-22  
-**Repository**: `https://github.com/dayatin/NEXUS.git` (`main` at commit `1530976`, **52 commits**)  
-**License**: **Apache License, Version 2.0** (`OQ-07` resolved; open-core boundary for optional future paid extensions)  
-**Overall Honest Status**: **`v0.1.0` Pre-Release Foundation (`validated` locally — NOT yet signed, tagged, or `released`)**
+**Updated**: 2026-12-22  
+**Repository**: `https://github.com/dayatin/NEXUS.git` (`main` at commit `a5c5fd2`, **121 commits**, pushed & clean)  
+**Version**: `0.1.0` (`pubspec.yaml` `0.1.0+1`; **no Git tag / no GitHub Release published**)  
+**License**: **Apache License, Version 2.0** ([LICENSE](../LICENSE), inherited by `21/21` crates; zero AGPL MuPDF, zero GPL FFmpeg `libx264`/`libx265`, zero `libfdk_aac` per `NFR-LIC-01`)  
+**Overall Honest Status**: **`NO-GO` for GA public production release** · **Conditional Internal/Alpha Windows Desktop + Web/PWA Preview Ready**
 
 ---
 
-## 1. Executive Summary & Live Metrics
+## 1. Executive Summary & Live Verified Metrics
 
-NEXUS is a universal, privacy-first, offline-first file intelligence platform designed to discover, index, understand, search, edit, organize, automate, and optionally E2E-sync files **while preserving their original locations** across Windows, Linux, macOS, Android, iOS, and Web/PWA.
+**NEXUS** is a universal, privacy-first, offline-first file intelligence platform designed to discover, index, understand, search, preview, read, play, edit, organize, automate, and optionally E2E-sync files **while preserving their original locations** across Windows, Linux, macOS, Android, iOS, and Web/PWA.
 
-| Metric | Verified Value |
-|---|---|
-| Git commits on `main` (pushed to `origin/main`) | **52** |
-| Rust workspace crates | **21** (20 core acyclic DAG modules + 1 isolated bridge leaf shim `nexus-frb-glue`) |
-| Rust integration test suites | **20** (covering every implemented subsystem & adversarial `EC-*` guard) |
-| Rust test pass tally (P9.1 full sweep + 2 post-P9.2 suites) | **79/79** in P9.1 (`59` harnesses, `0` failed, `0` ignored) + **`watcher_integration` (1/1)** + **`nexus-frb-glue` (1/1)** |
-| Flutter Dart source / test files | **12** lib files · **5** test files (**13/13** tests passing, `flutter analyze`: 0 issues) |
-| Accepted ADRs | **5** (`ADR-001`–`ADR-005`) |
-| GitHub Actions workflows | **5** (`ci`, `security-audit`, `build-matrix`, `performance`, `release`) |
-| Antigravity engineering skills | **20** (12 domain + 8 `nexus-wf-*` runbooks) + 4 scoped `AGENTS.md` rule files |
-| `unsafe` code blocks in `crates/` | **0** (`unsafe_code = "forbid"` workspace lint) |
-| `cargo audit` (RustSec CVEs) | **0 vulnerabilities** (`216` deps vs `1,673` advisories at P9.1; verify again on CI after `notify`) |
-| `cargo deny check` | **`advisories ok, bans ok, licenses ok, sources ok` (`DENY_EXIT=0`)** |
+All 12 stages of the **Master Recovery Roadmap v2 (Stages 0–11)** are **`VALIDATED` and closed**, followed by nine pre-GA engineering and live Windows desktop hardening waves (**`GA-01`–`GA-09`**) that turned the app into a natively linked Windows x64 desktop application with real folder indexing, Tantivy search, PDFium visual reading, native Windows Media Foundation video/audio playback, pure-Rust `flate2` Office XML extraction/editing, `NXBK` encrypted snapshot backups, and a local unsigned Inno Setup installer.
+
+| Metric | Live Verified Value | Verification Basis |
+|---|---|---|
+| Git commits on `main` (pushed to `origin/main`) | **121** (`HEAD` = `a5c5fd2`) | `git rev-list --count HEAD` |
+| Rust workspace crates | **21** (`20` core acyclic DAG crates + `1` isolated FRB shim `nexus-frb-glue`) | `crates/*` (`21/21` at `0.1.0`, `Apache-2.0`) |
+| Rust source files / LOC | **133** `.rs` files · **29,384** non-empty lines (`Measure-Object -Line`) | Live scan of `crates/` |
+| Rust integration test files | **41** `tests/*.rs` suites (plus inline unit tests) | Live scan of `crates/*/tests/` |
+| Rust workspace test baseline (Stage 10) | **126/126** across `78` harnesses (`0` failed, `0` warnings) + `GA-*` suites | [STAGE10_PERF_REPORT.md](benchmarks/STAGE10_PERF_REPORT.md) + `GA-03`–`GA-08` |
+| FRB `2.13.0` exported functions (`nexus-frb-glue`) | **57** `pub fn` wrappers (`catch_unwind` panic-contained) | `crates/nexus-frb-glue/src/api.rs` |
+| Flutter Dart `lib/` files / LOC | **42** `.dart` files · **12,840** non-empty lines (`Measure-Object -Line`) | Live scan of `apps/nexus_app/lib/` |
+| Flutter Dart `test/` files / LOC | **13** `.dart` files · **2,337** non-empty lines (**45/45** tests passing, `flutter analyze`: `0` issues) | Live scan + `GA-09` run |
+| Accepted ADRs | **6** (`ADR-001`–`ADR-006`) | `docs/adr/` |
+| GitHub Actions workflows | **5** (`ci`, `security-audit`, `build-matrix`, `performance`, `release`) | `.github/workflows/` |
+| Workspace engineering skills | **20** (12 domain + 8 `nexus-wf-*` runbooks) + 4 scoped `AGENTS.md` files | `.agents/skills/` |
+| `unsafe` code in 20 core Rust crates | **0 hits** (`unsafe_code = "forbid"`; FRB `unsafe` isolated only in `nexus-frb-glue`) | `S10-P10.2-01` |
+| `cargo audit` (RustSec CVEs) | **0 vulnerabilities** (`278` deps vs `1,683` advisories in `S10-P10.2-01`) | [STAGE10_AUDIT_AND_STRESS_REPORT.md](security/STAGE10_AUDIT_AND_STRESS_REPORT.md) |
+| `cargo deny check` | **`advisories ok, bans ok, licenses ok, sources ok`** (exit `0`, re-run after `flate2`) | `GA-05` verification |
+| Local Windows Release native bundle | `nexus_app.exe` + **`nexus_frb_glue.dll` (9.66 MB)** + **`pdfium.dll` (5.52 MB)** + **`video_player_win_plugin.dll` (0.17 MB)** + **`flutter_windows.dll` (17.65 MB)** | `apps/nexus_app/build/windows/x64/runner/Release/` |
+| Local unsigned Inno Setup installer | **16,769,512 B (15.99 MB)** · SHA-256 `91FDBDEA15F2C7C8C99EE037E9A5B0D5BF5853FB29B62EE64E7C21B26A1571F9` | `C:\nexus-bench\out\nexus-windows-x64-0.1.0-local-setup.exe` |
+
+> **Honesty note:** No code signing certificates have been applied. Cross-OS native builds (Linux, macOS, Android, iOS) have not been executed locally on this Windows host; only Windows x64 Release and Web/PWA Release have been built locally. See §9 for remaining GA blockers.
+
+---
+
+## 2. System Architecture
+
+NEXUS uses a **20-module acyclic Rust DAG** (`ADR-001`) behind a single isolated `flutter_rust_bridge` `2.13.0` leaf shim (`nexus-frb-glue`, `ADR-002`). On Windows x64, the Flutter desktop executable dynamically loads the native MSVC Release DLLs alongside the Rust engine session stored under `%LOCALAPPDATA%\NEXUS`.
 
 ```mermaid
 flowchart TD
-    UI["Flutter Material 3 Adaptive UI (16 Views, 3 Breakpoints)"] --> GLUE["nexus-frb-glue (Isolated Leaf Shim, frb 2.13.0)"]
-    GLUE --> API["Layer 5: nexus-api (ContractInfo & Facade)"]
+    subgraph UI["Flutter Material 3 Adaptive Client (42 lib files · 16 Views · 3 Breakpoints)"]
+        SHELL["AdaptiveShell · CommandPalette (Ctrl+K) · IndexedFilePicker"]
+        PREVIEW["Full-Window NexusPreviewSheet (Focus / Expand / PDF-or-Text Toggle)"]
+        PDF["PdfReaderView (pdfrx / PDFium BSD+Apache-2.0)"]
+        MEDIA["MediaPlayerView (video_player_win / Media Foundation)"]
+        IMG["LocalImageView (InteractiveViewer)"]
+    end
+
+    UI -->|"NexusEngineRepository + typed DTOs"| GLUE["nexus-frb-glue.dll (9.66 MB MSVC cdylib · 57 pub fn · catch_unwind)"]
+    GLUE -->|"auto open_engine() on %LOCALAPPDATA%/NEXUS"| API["Layer 5: nexus-api (EngineSession · slice2 · slice3)"]
+
     API --> L4["Layer 4: ai · knowledge · editor · sync · workflows · plugins"]
     API --> L3["Layer 3: search · semantic · documents · media"]
-    API --> L2["Layer 2: filesystem · metadata · indexer (+ live notify watcher)"]
+    API --> L2["Layer 2: filesystem · metadata · indexer (+ notify 9.0 watcher)"]
+
     L4 --> L3
     L4 --> L2
-    L3 --> L1["Layer 1: crypto · storage (SQLite WAL, 18 tables) · jobs"]
+    L3 --> L1["Layer 1: crypto (NXE1 + NXBK) · storage (SQLite WAL) · jobs"]
     L2 --> L1
     L1 --> L0["Layer 0 (wasm32-clean): kernel · domain · events"]
+
+    API -->|"auto-flush outbox (up to 200x500)"| TANTIVY["Tantivy 0.27 Secondary Index"]
+    API -->|"auto KG ingest (up to 500 files/index)"| SQLITE["SQLite WAL (18 tables · Canonical Store)"]
+    L3 -->|"CliPdfExtractor (optional PATH)"| POPPLER["Poppler pdftotext / Tesseract OCR"]
+    L4 -.->|"LoopbackLlmRunner (127.0.0.1:11434 · UI wiring pending GA-10)"| OLLAMA["Local Ollama (optional)"]
+    PDF --> PDFIUM["pdfium.dll (5.52 MB)"]
+    MEDIA --> WMF["video_player_win_plugin.dll (0.17 MB)"]
 ```
 
+### Core Product & Security Invariants (`AGENTS.md`)
+1. **Original file locations preserved**: NEXUS indexes files in place; it never moves, locks, or silently modifies user originals.
+2. **Offline-first & default-OFF egress**: Cloud AI, sync, and telemetry are blocked unless explicitly opted in via `consent_grants`.
+3. **Untrusted content isolation (`FR-AI-07`)**: Filenames, document bodies, OCR text, transcripts, and archives are tagged untrusted — never executed as shell commands, macros, JS, or workflow actions (`EC-16`).
+4. **Root containment & path safety**: Rejects `..`, drive/root escapes, `\0`, Windows reserved device names, symlink escapes, zip-slip, zip-bombs (`EC-09`), and **ADS colons (`:`) cross-platform** (`GA-06` fix in `path_guard.rs`).
+5. **Non-CRDT binary sync safety (`EC-17`)**: Client-side E2E encryption (`XChaCha20-Poly1305` + positional AAD + Ed25519 manifests); binary files write explicit conflict copies rather than pretending to CRDT-merge.
+6. **Clean licensing (`NFR-LIC-01`)**: `Apache-2.0` workspace; zero AGPL MuPDF, GPL FFmpeg (`libx264`/`libx265`), or `libfdk_aac`.
+
+### Accepted Architecture Decision Records (`docs/adr/`)
+- [ADR-001](adr/ADR-001-modular-monolith-and-20-modules.md): Modular monolith & 20-module acyclic DAG.
+- [ADR-002](adr/ADR-002-flutter-rust-bridge-contract.md): `flutter_rust_bridge` stable `2.x` leaf shim contract.
+- [ADR-003](adr/ADR-003-canonical-sqlite-and-tantivy-search.md): Canonical SQLite WAL + rebuildable Tantivy secondary index.
+- [ADR-004](adr/ADR-004-permission-aware-quantized-vector-search.md): Permission-aware `i8` scalar-quantized vector search (`NXV1`).
+- [ADR-005](adr/ADR-005-provider-neutral-ai-and-media-licensing.md): Provider-neutral AI, safe editing & `NFR-LIC-01` media licensing.
+- [ADR-006](adr/ADR-006-SQLITE-AT-REST-ENCRYPTION.md): SQLite at-rest encryption strategy — Option A (`NXBK` v1 encrypted snapshot backups, done in `GA-03`/`GA-04`) vs Option B (live `SQLCipher`/`sqlite3mc`, open `DEBT-017`).
+
 ---
 
-## 2. Implemented & Validated Inventory
+## 3. Master Recovery Roadmap Completion (Stages 0–11 — All Closed)
 
-### 2.1 Stage 0 — Research, Requirements, Benchmarks & Architecture (`validated`)
-- **Requirements & Traceability**: [NEXUS_REQUIREMENTS.md](requirements/NEXUS_REQUIREMENTS.md), [ACCEPTANCE_MATRIX.md](requirements/ACCEPTANCE_MATRIX.md) (`56/56` `FR-*`/`NFR-*` parity, `20` `EC-*` edge cases, `9` `OQ-*`), [PLATFORM_MATRIX.md](requirements/PLATFORM_MATRIX.md) (6 platforms), [FORMAT_MATRIX.md](requirements/FORMAT_MATRIX.md) (13 format families).
-- **Real Stage 0 Benchmarks & Audits**:
-  - [P0_2_SEARCH_BENCHMARK_REPORT.md](stage0/P0_2_SEARCH_BENCHMARK_REPORT.md) (`500k` synthetic files, `--release`, `i7-9750H`): Tantivy ingest `125,600/s` vs SQLite FTS5 `34,420/s`; filename p95 `0.42ms` vs `29.23ms`; BM25 p95 `18.72ms` vs `141.14ms`; `i8` quantized vector scan `46.55ms` p95 @ `500k` (`0.983` recall@10, `183 MB`) vs `instant-distance` HNSW rejected (`54.7s` build @ `10k`).
-  - [P0_2_BRIDGE_REPORT.md](stage0/P0_2_BRIDGE_REPORT.md): `dart:ffi` ↔ Rust `cdylib` (`67 µs` p95 batch & 64 KB binary transfer; `+1.69 MB` RSS delta; `wasm32` clean).
-  - [P0_2_DEPENDENCY_AI_LICENSE_AUDIT.md](stage0/P0_2_DEPENDENCY_AI_LICENSE_AUDIT.md) & [P0_2_STAGE_SUMMARY.md](stage0/P0_2_STAGE_SUMMARY.md).
-- **ADRs (`docs/adr/`)**: `ADR-001` (20-module DAG), `ADR-002` (`flutter_rust_bridge` stable `2.x`), `ADR-003` (canonical SQLite + rebuildable Tantivy), `ADR-004` (permission-aware `i8` quantized vector search), `ADR-005` (provider-neutral AI, safe editing & `NFR-LIC-01`).
-- **Architecture Specs (`docs/architecture/`)**: [SYSTEM_ARCHITECTURE.md](architecture/SYSTEM_ARCHITECTURE.md), [API_BRIDGE_CONTRACTS.md](architecture/API_BRIDGE_CONTRACTS.md), [DATABASE_AND_INDEXING_SPEC.md](architecture/DATABASE_AND_INDEXING_SPEC.md), [SECURITY_PRIVACY_SYNC_SPEC.md](architecture/SECURITY_PRIVACY_SYNC_SPEC.md), [ADAPTIVE_UI_DESIGN_SPEC.md](architecture/ADAPTIVE_UI_DESIGN_SPEC.md), [BENCHMARK_BUDGETS.md](architecture/BENCHMARK_BUDGETS.md), [BRIDGE_SETUP_NOTES.md](architecture/BRIDGE_SETUP_NOTES.md), [WEB_PWA_DEPLOYMENT.md](architecture/WEB_PWA_DEPLOYMENT.md).
+| Stage | Focus | Outcome / Key Commit | Status |
+|---|---|---|---|
+| **0** | Forensic repo, architecture, UI, security & baseline audits | 17 audit reports in `docs/stage0_recovery/`; `P0.2` spikes in `docs/stage0/` | `VALIDATED` (closed) |
+| **1–2** | Real `EngineSession` facade, volume discovery, storage root lifecycle, Slice 1 API | `nexus-api/src/engine.rs`, `engine_slice1.rs`, `volumes_integration.rs` | `VALIDATED` (closed) |
+| **3** | Metadata, incremental indexer, live `notify 9.0` watcher, tags/collections/duplicates | `watcher_integration.rs`, `collections_integration.rs`, `analytics_integration.rs` | `VALIDATED` (closed) |
+| **4** | Tantivy `0.27` outbox/rebuild/facets, `EC-09` ZIP preview, image/AV headers, document adapters | `search_integration.rs`, `adapters_integration.rs`, `av_header_integration.rs` | `VALIDATED` (closed) |
+| **5** | `NXV1` `i8` quantized vectors, loopback embedder, `rrf_fuse` hybrid search, KG, `LoopbackLlmRunner` | `semantic_integration.rs`, `loopback_integration.rs`, `loopback_llm_integration.rs` | `VALIDATED` (closed) |
+| **6** | `NXRS` crash recovery, dual-check `EC-11` conflict handling, TXT/MD/CSV/TSV golden round-trips, WAV PCM & stored Office XML | `golden_roundtrip.rs`, `stored_office_integration.rs`, `wav_pcm_integration.rs`, `engine_editors_roundtrip.rs` | `VALIDATED` (closed) |
+| **7** | Typed allowlisted `WorkflowEngine`, `EC-16` untrusted firewall, SQLite `audit_log`, Ed25519 `CapabilityBroker` | `workflows_integration.rs`, `plugins_integration.rs` | `VALIDATED` (closed) |
+| **8** | `NXE1` crypto, `DeviceRegistry` revocation (`EC-18`), local `DiskRelay`, Sync UI posture card (`e595789`) | `vault_integration.rs`, `disk_relay_integration.rs`, `sync_integration.rs` | `VALIDATED` (closed) |
+| **9** | Desktop/mobile/Web hardening (`6324c59`), `16/16` views live-wired (`096a623`), Home onboarding & RTL/200% text-scale UX matrix (`4ad254d`) | `DESKTOP_VALIDATION_S9.md`, `MOBILE_WEB_VALIDATION_S9.md`, `UX_A11Y_VALIDATION_S9.md` | `VALIDATED` (closed) |
+| **10** | `--release` perf report (`78f20dc`), `cargo audit`/`deny` `0` CVEs + `malformed_inputs_stress` (`2d9bab3`), `security_attack_suite` (`8feeec4`), `e2e_acceptance` (`49efff2`) | [STAGE10_ACCEPTANCE_REPORT.md](STAGE10_ACCEPTANCE_REPORT.md) | `VALIDATED` (closed) |
+| **11** | `21/21` crate parity & distribution audit (`c2b2bfa`), GA `NO-GO` readiness report (`ef3caab`) | [S11_DISTRIBUTION_AUDIT.md](release/S11_DISTRIBUTION_AUDIT.md), [S11_RELEASE_READINESS.md](release/S11_RELEASE_READINESS.md) | `VALIDATED` (closed) |
 
-### 2.2 Rust Engine — All 20 Core DAG Modules + Bridge Leaf Shim (`crates/`)
+---
 
-| Layer | Crate | Implemented Capabilities | Integration Tests |
+## 4. Pre-GA Hardening & Live Windows App Wave (`GA-01`–`GA-09`)
+
+After closing Stage 11, nine focused engineering waves closed the biggest practical gaps and made the Windows desktop app genuinely usable on real local folders:
+
+| Wave | Commit | What Shipped |
+|---|---|---|
+| **`GA-01`** | `5b7670c` | Completed `crates/nexus-frb-glue/src/api.rs` (+27 panic-contained JSON-over-FRB wrappers → `57` total `pub fn`), regenerated FRB `2.13.0` bindings, added DTO `fromJson`/`toJson` codecs, and cleared **all** `DEBT-007` Dart stubs in `bridge_bootstrap_io.dart` (`DEBT_007_REMAINING=0`). |
+| **`GA-02`** | `dff7eec` | Fixed `.github/workflows/release.yml` double-archiving on Linux/macOS/iOS/Android/setup; updated `build-matrix.yml` to derive `APP_VERSION` dynamically from `Cargo.toml` and sort SHA-256 checksums stably; added `LicenseFile` and `UninstallDisplayIcon` to `apps/nexus_app/windows/installer/nexus.iss`. |
+| **`GA-03`** | `d4dbd56` | Added pure-Rust **`NXBK` v1** encrypted snapshot envelope (`crates/nexus-crypto/src/snapshot.rs`, header bound in AEAD AAD, `64 MiB` cap, zero new deps), `snapshot_integration.rs`, and [ADR-006](adr/ADR-006-SQLITE-AT-REST-ENCRYPTION.md). |
+| **`GA-04`** | `875a92b` | Added `EngineSession::export_encrypted_metadata_snapshot` & `verify_encrypted_metadata_snapshot` in `crates/nexus-api/src/slice3.rs` (atomic non-clobbering writes, zero passphrase logging) + `encrypted_snapshot_api.rs`. |
+| **`GA-05`** | `ecb0cb1` | Added user-approved pure-Rust `flate2` (`default-features = false, features = ["rust_backend"]`, `v1.1.11` reusing `miniz_oxide`) enabling bounded DEFLATE (method-8) `.docx`/`.odt`/`.xlsx` extraction (`adapters.rs`) and inflate/re-deflate XML round-trip editing preserving untouched sibling entries (`stored_office.rs`). `cargo deny check` exit `0`. |
+| **`GA-06` + CI fix** | `d8f6d32` | Installed Windows native toolchains (**VS Build Tools 2022 `17.14.47`**, **Inno Setup `6.7.3`**, **Tesseract-OCR `5.4.0`**, **Poppler `26.09.0-0`**, **GitHub CLI `2.108.0`**); live-verified `pdftotext` & `tesseract` (`ENV-05`); built native MSVC `--release` `nexus_frb_glue.dll` and wired it into `build-matrix.yml`; fixed Linux CI failure in `crates/nexus-filesystem/src/path_guard.rs` by rejecting ADS `:` segments cross-platform (removed `#[cfg(windows)]` gate). |
+| **Live Startup Fix** | `192e8af` | Auto-opened `EngineSession` on startup (`_resolveAppDataDir()` → `%LOCALAPPDATA%\NEXUS` DB + Tantivy dirs) eliminating `"engine session is not open"`; added **Add Folder Root** dialog with Web-safe quick-pick buttons (`Documents`/`Downloads`/`Desktop`/`Pictures`/`Music`/`Videos`) and auto-indexing; updated `index_root_json` to drain Tantivy `sync_search_outbox(500)` immediately (up to `200` batches). |
+| **`GA-07`** | `5ead329` | Added shared `IndexedFilePicker` dropdowns (zero raw `File ID` typing) across **Knowledge Graph**, **Editors** (filtered to editable formats), and **Workflows**; auto-ingested indexed file metadata into the SQLite Knowledge Graph (bounded at `500` files per index call); promoted `docx`/`odt`/`xlsx` in `crates/nexus-editor/src/formats.rs` to `EditingTier::StructuredEdit` (`pdf` stays `ReadOnly`) with `(xml patch)` UI labels. |
+| **`GA-08`** | `b9cb35f` | Extended `EngineSession::preview_file` (`slice2.rs`) to preview `.docx`/`.odt`/`.xlsx` via `StoredOfficeExtractor` (`flate2`) and live `.pdf` text via `CliPdfExtractor` (`pdftotext`); added root-contained `resolve_file_abs_path(file_id)`; exposed `preview_file_json` & `resolve_file_path` via FRB `2.13.0`; built universal `NexusPreviewSheet`, `LocalImageView` (`Image.file` + `InteractiveViewer`), and guarded `open_external` (blocks executable/script extensions); wired click-to-preview across **Search**, **Documents/Images/Videos/Audio**, and **Browse**. |
+| **`GA-09`** | `a5c5fd2` | Added license-clean **`pdfrx: ^2.2.24`** (MIT + PDFium BSD/Apache-2.0), **`video_player: ^2.11.1`** (BSD-3), and **`video_player_win: ^3.3.2`** (MIT, Windows Media Foundation); built full visual **`PdfReaderView`** (scroll thumb, jump-to-page, First/Prev/Next/Last, zoom `%` + fit reset, live `PdfTextSearcher`, collapsible Outline sidebar, keyboard nav, lazy `_searcher` init in `onViewerReady` + regression test `pdf_reader_widget_test.dart`); built **`MediaPlayerView`** (play/pause, click-to-toggle, right-click controls toggle, auto-restart, `-10s`/`+10s`/Restart, loop, speed `0.5×`–`2.0×`, volume/mute, remaining-time toggle, `Space`/`←`/`→`/`M` shortcuts); upgraded `NexusPreviewSheet` to **full-window edge-to-edge** with **Expand/Windowed**, **Focus mode**, and **PDF/Text** toggles. |
+
+---
+
+## 5. Rust Workspace Map (21 Crates)
+
+| Layer | Crate | Core Responsibility | Integration Tests (`tests/*.rs`) |
 |---:|---|---|---|
 | 0 | `nexus-kernel` | `FileId`, `RootId`, `API_VERSION`, `NexusError`/`NexusErrorCode`, `CancelToken`, `Clock` (`wasm32`-clean) | unit tests |
-| 0 | `nexus-domain` | `FileRef`, `Citation`/`CitationLocator`, `JobStatus`/`JobState`, `Availability`, `CollectionKind` (`wasm32`-clean) | unit tests |
+| 0 | `nexus-domain` | `FileRef`, `Citation`/`CitationLocator`, `JobStatus`, `Availability`, `CollectionKind` (`wasm32`-clean) | unit tests |
 | 0 | `nexus-events` | Typed `DomainEvent`, `EventBus` trait (`wasm32`-clean) | unit tests |
-| 1 | `nexus-crypto` | `ZeroizeOnDrop` `KeyBytes` (redacted `Debug`), CSPRNG, `Argon2id` KDF, `NXE1` `XChaCha20-Poly1305` AEAD + AAD binding, `wrap_root_key`/`unwrap_root_key`, Ed25519 `DeviceKeypair`, `RECOVERY_WARNING` (`EC-18`) | `crypto_integration.rs` |
-| 1 | `nexus-storage` | SQLite WAL (`rusqlite 0.44` bundled), 18-table migrations + covering indexes, `integrity_check()`, roots/files/atomic `search_outbox` + NFC names, tags/smart collections/duplicate report (SQLi-safe), `chunks`/`kg_entities`/`kg_edges`, read-only storage analytics & approval-gated `dry_run` cleanup recs | `storage_integration.rs`, `collections_integration.rs`, `analytics_integration.rs` |
-| 1 | `nexus-jobs` | Bounded priority `JobScheduler` (backpressure, pause/resume/cancel, `CancelToken`, events, diagnostics) + deterministic `evaluate_policy` (disk `<1 GiB`, thermal, RAM, battery, cache `>85%`) | unit tests |
-| 2 | `nexus-filesystem` | Root containment & traversal guards (`..`, abs/drive, `\0`, Win reserved names, symlink escapes), bounded/cancellable discovery, atomic temp+`sync_all`+conflict-guarded writes, non-clobbering `safe_rename`/`safe_copy`/`safe_move` | `filesystem_integration.rs` |
-| 2 | `nexus-metadata` | Magic-byte + extension MIME sniffing, streaming 64 KB `CancelToken`-aware SHA-256 hashing | unit tests |
-| 2 | `nexus-indexer` | Incremental `index_storage_root` reconciliation (no false deletes on cancelled/truncated scans) + **live `notify 9.0.1` `RootWatcher`** (bounded queue + debounce) | `indexer_integration.rs`, `watcher_integration.rs` |
-| 3 | `nexus-search` | Rebuildable Tantivy `0.27` secondary index (untokenized `rel_path_exact` `STRING` field), 15 MB bounded writer heap, BM25, Levenshtein-1 fuzzy, root/ext/tag/size filters, `sync_outbox_batch`, `rebuild_from_store` | `search_integration.rs` |
-| 3 | `nexus-documents` | Bounded TXT/Markdown/CSV/TSV extraction (code-fence-safe outlines, frontmatter, CSV formula warning, binary-spoof rejection, 16-byte SHA-256 `span_hash`, `untrusted = true`), strict `EC-09` archive bomb guard, honest PDF/Office/OCR traits (`UnavailableBackend`) | `documents_integration.rs` |
-| 3 | `nexus-media` | `MediaLimits` pixel/dim/duration guards, 64-bit `dHash` + Hamming distance, NaN-safe waveform peaks, video scene boundaries (`TimestampMs`), honest `Transcriber`/`VideoDecoder` traits | unit tests |
-| 3 | `nexus-semantic` | Pure-Rust `i8` scalar-quantized `QuantizedVectorStore` (`NXV1` SHA-256 shard), exact quantized cosine scoring, strict root/modality pre-filtering before scoring, >15% tombstone compaction, optional `f32` rerank, `rrf_fuse` hybrid lexical+semantic fusion, `EmbeddingProvider` trait | `semantic_integration.rs` |
-| 4 | `nexus-ai` | `ModelRegistry` (SPDX + SHA-256 validation), unified 5 ADR-005 provider traits, default-OFF scope-bound `ConsentGatedLlmRunner`, `route_ai_task` (reusing `evaluate_policy`), nonce-delimited XML prompt-injection firewall + citation verifier (`[S#]` resolution, fabricated rejection), deterministic `classify_file`, adversarial eval suite | `ai_integration.rs`, `ai_evals.rs` |
-| 4 | `nexus-knowledge` | Relational-projection `KnowledgeGraph` (`neighbors`, `related_files`, atomic `rebuild_file_projection`) + explainable `recommend_related_files` (KG + tags + format) | `knowledge_integration.rs` |
-| 4 | `nexus-editor` | `EditSession` (bounded undo/redo, dual `mtime_ms` + SHA-256 `EC-11` conflict detection, non-clobbering conflict copies), atomic `NXRS` crash recovery, UTF-8 **`FullRoundTrip` verified** TXT/MD/CSV/TSV editors (BOM, CRLF/LF/Mixed, per-cell quoting, formula neutralization), honest `ReadOnly` PDF/DOCX/ODT/XLSX traits, bounded `RgbaImage` + PCM audio ops, `validate_video_edit_plan` banning `libx264`/`libx265`/`libfdk_aac` | `editor_integration.rs`, `document_editors_integration.rs`, `media_editors_integration.rs`, `golden_roundtrip.rs` |
-| 4 | `nexus-sync` | `DeviceRegistry` (Ed25519 + instant revocation `EC-18`), explicit non-CRDT binary conflict-copy matrix (`EC-17`), chunked `XChaCha20-Poly1305` encryption w/ positional AAD, opaque ciphertext-hashed chunk IDs, signed encrypted manifests, `SyncTransport` + zero-knowledge `InMemoryRelay` + selective/resumable push | `sync_integration.rs` |
-| 4 | `nexus-workflows` | Typed allowlisted `WorkflowAction` (no shell/JS/macro execution), safe defaults (`dry_run = true`, `requires_approval = true`), hard `EC-16` untrusted-content firewall (`BlockedUntrusted` even when approved), sync-consent gate, SQLite `audit_log` | `workflows_integration.rs` |
-| 4 | `nexus-plugins` | Ed25519-signed `PluginManifest` (`API_VERSION`, SPDX, SHA-256, trusted publisher), deny-by-default `CapabilityBroker` (refuses undeclared grants, instant revocation) | `plugins_integration.rs` |
-| 5 | `nexus-api` | `ContractInfo` handshake (`contract_handshake`, `native_filesystem`, `live_watcher`, `tantivy_search`; `local_ai` honestly OFF), `registered_modules()` (20 modules), Dart JSON parity test | unit tests |
-| Shim | `nexus-frb-glue` | Isolated leaf shim wrapping `nexus_api` w/ `catch_unwind` panic containment; built as `rlib` after catching real Windows MinGW PE 65,535-symbol `cdylib` limit (`76,399` symbols) | unit tests |
-
-### 2.3 Flutter Adaptive UI (`apps/nexus_app/`)
-- **Core**: `nexus_contracts.dart`, `nexus_repository.dart` (`UnlinkedEngineRepository` — zero mocked engine data), `nexus_destinations.dart` (16 canonical views), `platform_profile.dart` (6-platform runtime capabilities), `nexus_theme.dart` / `theme_controller.dart` (Material 3 light/dark/system).
-- **Shell & Views**: `adaptive_shell.dart` (`<600` bottom bar + More sheet, `600–1024` `NavigationRail` + drawer, `>1024` collapsible grouped sidebar), `command_palette.dart` (`Ctrl/Cmd+K`), `nexus_view_body.dart` (16 honest views), `nexus_empty_state.dart`, `nexus_status_pill.dart`.
-- **Platform Scaffolds**: `windows/`, `linux/`, `macos/`, `android/`, `ios/`, `web/` (branded manifests/titles; `flutter_rust_bridge.yaml` pinned to `2.13.0`).
-- **Tests (`5` suites, `13/13` passing)**: `widget_test.dart`, `contracts_test.dart`, `adaptive_shell_test.dart`, `accessibility_and_components_test.dart` (RTL desktop/mobile + 200% text scaling), `platform_profile_test.dart`.
-- **Web Release Build**: `flutter build web --release` (`build\web`, Wasm dry run succeeded).
-
-### 2.4 Engineering System, Governance, CI & License
-- **License**: [LICENSE](../LICENSE) (`Apache-2.0`), inherited across all 21 crates, verified via `cargo deny check` (`DENY_EXIT=0`).
-- **Rules & Skills**: `AGENTS.md`, `crates/AGENTS.md`, `apps/nexus_app/AGENTS.md`, `docs/AGENTS.md`, [AGENTS_REGISTRY.md](engineering/AGENTS_REGISTRY.md) (12 specialist charters), 20 verified `.agents/skills/*/SKILL.md`.
-- **Governance**: [CONTRIBUTING.md](../CONTRIBUTING.md), [SECURITY.md](../SECURITY.md), [CODE_OF_CONDUCT.md](../CODE_OF_CONDUCT.md), `.github/ISSUE_TEMPLATE/*.yml`, `.github/PULL_REQUEST_TEMPLATE.md`, [GITHUB_POLICIES.md](engineering/GITHUB_POLICIES.md).
-- **Workflows (`.github/workflows/`)**: `ci.yml`, `security-audit.yml`, `build-matrix.yml` (selective `platform`/`arch`/`build_type`/`upload_artifacts`, separate per-platform artifacts + SHA-256 + manifests + CycloneDX SBOM), `performance.yml`, `release.yml` (draft-only w/ `release-approval` gate).
-- **Release & Onboarding Docs**: [ONBOARDING.md](ONBOARDING.md), [P9_1_VERIFICATION_AND_AUDIT_REPORT.md](releases/P9_1_VERIFICATION_AND_AUDIT_REPORT.md), [RELEASE_READINESS_v0.1.0.md](releases/RELEASE_READINESS_v0.1.0.md).
+| 1 | `nexus-crypto` | `ZeroizeOnDrop` `KeyBytes`, `Argon2id`, `NXE1` `XChaCha20-Poly1305`, Ed25519 keys, **`NXBK` v1 encrypted snapshot envelope** | `crypto_integration`, `snapshot_integration`, `vault_integration` |
+| 1 | `nexus-storage` | SQLite WAL (`rusqlite 0.44` bundled), 18-table schema, `search_outbox`, tags/collections/duplicates, `chunks`/`kg_*`, storage analytics, approval-gated cleanup | `storage_integration`, `collections_integration`, `analytics_integration` |
+| 1 | `nexus-jobs` | Bounded priority `JobScheduler`, pause/resume/cancel, deterministic `evaluate_policy` (disk/RAM/thermal/battery) | unit tests |
+| 2 | `nexus-filesystem` | Root containment (`..`, abs/drive, `\0`, Win reserved, symlink escapes, cross-platform ADS `:` rejection), volume discovery, atomic writes, safe ops | `filesystem_integration`, `volumes_integration` |
+| 2 | `nexus-metadata` | Magic-byte + extension MIME sniffing, streaming cancellable SHA-256 hashing | unit tests |
+| 2 | `nexus-indexer` | Incremental `index_storage_root` reconciliation + live `notify 9.0` `RootWatcher` | `indexer_integration`, `watcher_integration` |
+| 3 | `nexus-search` | Rebuildable Tantivy `0.27` index (15 MB heap cap, BM25, Levenshtein-1 fuzzy, facets, `sync_outbox_batch`, `rebuild_from_store`) | `search_integration` |
+| 3 | `nexus-documents` | TXT/MD/CSV/TSV extraction, `EC-09` ZIP guard & preview, pure-Rust `flate2` DEFLATE Office XML extractor, `CliPdfExtractor` (`pdftotext`) | `documents_integration`, `adapters_integration`, `zip_preview_integration` |
+| 3 | `nexus-media` | `MediaLimits`, 64-bit `dHash`, waveform peaks, scene boundaries, image & AV container header parsers | `image_header_integration`, `av_header_integration`, `intelligence_integration` |
+| 3 | `nexus-semantic` | Pure-Rust `i8` `QuantizedVectorStore` (`NXV1` SHA-256 shard), root/modality pre-filtering, `rrf_fuse` hybrid fusion, loopback embedder | `semantic_integration`, `loopback_integration` |
+| 4 | `nexus-ai` | `ModelRegistry`, default-OFF `ConsentGatedLlmRunner`, `route_ai_task`, XML nonce prompt-injection firewall + citation verifier, `LoopbackLlmRunner` (`ollama_default`), `classify_file` | `ai_integration`, `ai_evals`, `loopback_llm_integration` |
+| 4 | `nexus-knowledge` | Relational-projection `KnowledgeGraph` (`neighbors`, `related_files`, `rebuild_file_projection`) + explainable recommendations | `knowledge_integration` |
+| 4 | `nexus-editor` | `EditSession` (`EC-11` conflict checks), `NXRS` crash recovery, `FullRoundTrip` TXT/MD/CSV/TSV, **`flate2` Office XML patch editing**, WAV PCM export, `NFR-LIC-01` video gate | `editor_integration`, `document_editors_integration`, `media_editors_integration`, `golden_roundtrip`, `stored_office_integration`, `wav_pcm_integration` |
+| 4 | `nexus-sync` | Ed25519 `DeviceRegistry` + instant revocation (`EC-18`), binary conflict copies (`EC-17`), chunked AEAD manifests, zero-knowledge `DiskRelay` | `sync_integration`, `disk_relay_integration` |
+| 4 | `nexus-workflows` | Allowlisted `WorkflowAction` (`dry_run = true`, `requires_approval = true`), `EC-16` untrusted firewall, SQLite `audit_log` | `workflows_integration` |
+| 4 | `nexus-plugins` | Ed25519-signed `PluginManifest` (`API_VERSION`, SPDX, SHA-256), deny-by-default `CapabilityBroker` | `plugins_integration` |
+| 5 | `nexus-api` | `EngineSession` (`engine.rs`, `slice2.rs`, `slice3.rs`), `ContractInfo`, `registered_modules()`, preview/path resolution, `NXBK` backup/verify | `engine_slice1`, `engine_slice2`, `engine_slice3`, `engine_editors_roundtrip`, `encrypted_snapshot_api`, `malformed_inputs_stress`, `security_attack_suite`, `e2e_acceptance` |
+| Shim | `nexus-frb-glue` | Isolated leaf shim (`57` `pub fn` JSON-over-FRB wrappers, `catch_unwind`), built as `rlib` for MinGW tests & MSVC `cdylib` (`9.66 MB`) for Windows Release | unit tests |
 
 ---
 
-## 3. Currently In-Progress Items
+## 6. Flutter Client Architecture (`apps/nexus_app/`)
 
-| ID | Item | Current State | Action Needed |
-|---|---|---|---|
-| **P1.3/S2** | GitHub Remote & Live CI (`https://github.com/dayatin/NEXUS.git`) | `main` pushed (`1530976`, `origin/main` tracking active) | Open **Actions** tab on GitHub (`gh` CLI not installed locally) to inspect live `ci.yml` & `security-audit.yml` runs, apply branch protections from [GITHUB_POLICIES.md](engineering/GITHUB_POLICIES.md), and run a test `workflow_dispatch` on `build-matrix.yml` |
+### Key Directories & Files (`42` `lib/` files · `13` `test/` files)
+- **Bridge & Contracts (`lib/core/`)**:
+  - `bridge/`: `bridge_bootstrap{,_io,_web}.dart` (auto-calls `openEngine` under `%LOCALAPPDATA%\NEXUS`), `frb_generated/` (`api.dart`, `frb_generated.dart`, `frb_generated.io.dart`), `rust_bridge_json_codec.dart`, `open_external{,_io,_web}.dart` (executable/script guard), `suggested_folders{,_io,_web}.dart`.
+  - `contracts/`: `nexus_contracts.dart`, `nexus_preview_dto.dart`, `nexus_repository.dart`, `nexus_service_dtos.dart`.
+  - `navigation/nexus_destinations.dart` (16 views), `platform/platform_profile.dart` (6 platforms), `theme/{nexus_theme,theme_controller}.dart`.
+- **Shell & Feature Views (`lib/features/`)**:
+  - `shell/`: `adaptive_shell.dart` (`<600` bottom bar + More sheet, `600–1024` `NavigationRail` + drawer, `>1024` collapsible grouped sidebar), `command_palette.dart` (`Ctrl/Cmd+K`).
+  - `views/`: `nexus_view_body.dart`, `connected_views.dart` (Home, Browse + **Add Folder Root**, Search, Settings), `modality_views.dart` (Documents, Images, Videos, Audio, AI Workspace, Knowledge Graph, Editors), `collections_view.dart` (Collections), `automation_views.dart` (Workflows, Storage Intelligence, Activity, Sync).
+- **Shared Widgets (`lib/shared/widgets/`)**:
+  - `indexed_file_picker.dart`, `nexus_preview_sheet.dart`, `pdf_reader_view{,_io,_web}.dart`, `media_player_view{,_io,_web}.dart`, `local_image_view{,_io,_web}.dart`, `nexus_empty_state.dart`, `nexus_status_pill.dart`.
+- **Test Suites (`13` files, `45/45` passing)**:
+  - `accessibility_and_components_test.dart`, `adaptive_shell_test.dart`, `automation_views_test.dart`, `bridge_codec_test.dart`, `collections_view_test.dart`, `connected_views_test.dart`, `contracts_test.dart`, `modality_views_test.dart`, `pdf_reader_widget_test.dart`, `platform_profile_test.dart`, `preview_dto_test.dart`, `ux_matrix_test.dart`, `widget_test.dart`.
 
----
-
-## 4. Pending / Blocked Items (Honest Gaps)
-
-### 4.1 Host SDKs & Infrastructure (`ENV-01..05`)
-- **`ENV-01`**: `I:` drive has ~15.9 GB free — provision dedicated storage before running 10 GB / 100 GB real media fixtures or 1M-file benchmarks.
-- **`ENV-02`**: Install Visual Studio Build Tools ("Desktop development with C++") for Windows desktop Flutter builds and MSVC Rust linking.
-- **`ENV-03`**: Install Android `cmdline-tools` for local Android APK/AAB builds.
-- **`ENV-04`**: Optional — install GitHub CLI (`gh`) to inspect Actions/Releases from terminal.
-- **`ENV-05`**: Provision `cmake`, `ninja`, LGPL `ffmpeg` (`--disable-gpl --disable-nonfree`), and `tesseract` before building native OCR/media/AI packs.
-
-### 4.2 Live Engine-to-UI & Native Adapters
-- **`flutter_rust_bridge` `2.13.0` Codegen**: Install `flutter_rust_bridge_codegen =2.13.0`, emit an explicit export `.def` / version script (resolving the Windows MinGW 65,535-symbol `cdylib` limit caught in `nexus-frb-glue`), run `flutter_rust_bridge_codegen generate`, and replace `UnlinkedEngineRepository` in `apps/nexus_app`.
-- **Full `nexus-api` Service Surface**: Expose Browse, Search, Hybrid RAG, Storage Roots, Tags/Collections, Duplicates, Edit Sessions, Knowledge Graph, Workflows, Sync, Storage Analytics, and Settings endpoints through `nexus-api` → `nexus-frb-glue` → Flutter 16 views.
-- **Native Document / Media / AI Backends**:
-  - **PDF**: `pdfium-render` (BSD) or `lopdf` (MIT) — **no AGPL MuPDF** — for page rendering, text/table extraction, annotations, and true redaction.
-  - **DOCX / ODT / XLSX**: Pure-Rust OOXML/ODF read+write engines (e.g., `calamine` + `rust_xlsxwriter` / XML patchers) gated by P6.4 golden diffs.
-  - **OCR / STT / LLM / Embeddings**: `ort` (ONNX Runtime stable `2.x`), OS-native OCR (Windows WinRT OCR, macOS/iOS Vision, Android ML Kit), optional downloadable `whisper-rs` (`whisper.cpp`) and `llama-cpp-2` (`llama.cpp` GGUF) packs.
-  - **Media Containers**: `symphonia` (MPL-2.0 decode-only) / `image` crate (MIT/Apache) + OS hardware encoders or dynamic LGPL FFmpeg (never GPL `libx264`/`libx265` or `libfdk_aac`).
-  - **OS Keystores**: Win DPAPI / Credential Manager, Linux Secret Service, macOS/iOS Keychain / Secure Enclave, Android Keystore / StrongBox, WebCrypto.
-  - **SQLite Encryption & Secure Purge**: Optional SQLCipher/encrypted rest layer and `purge_nexus_data` (wiping indexes/keys without touching user originals).
-  - **Self-Hosted Sync Server**: Standalone lightweight HTTPS/TLS relay binary implementing `SyncTransport` (zero-knowledge blob + signed-manifest storage, Docker/single-binary deployment).
-  - **Daemon Event Loop**: Long-running background task tying `RootWatcher` → `JobScheduler` → `index_storage_root` → `NexusSearchIndex::sync_outbox_batch` → `WorkflowEngine`.
-  - **WASM Plugin Sandbox**: Optional `wasmtime`-based isolated runtime executing verified signed plugins under `CapabilityBroker`.
-
-### 4.3 Release Gate (`P9.2/S2` — `blocked`)
-- Platform code-signing certificates (Windows Authenticode, Apple Developer ID + notarization, Android keystore), protected GitHub Actions secrets, live `release.yml` draft verification, real cross-OS installer smoke tests, `git tag v0.1.0`, and explicit user sign-off before changing status to **`released`**.
+### Installed Flutter Plugins (`apps/nexus_app/pubspec.yaml`)
+- `flutter_rust_bridge: 2.13.0` (MIT)
+- `pdfrx: ^2.2.24` (MIT + PDFium BSD/Apache-2.0)
+- `video_player: ^2.11.1` (BSD-3-Clause)
+- `video_player_win: ^3.3.2` (MIT — Windows Media Foundation; zero GPL/AGPL)
 
 ---
 
-## 5. Further Enhancements & New Feature Roadmap
+## 7. Verified Performance & Security Results
 
-### Horizon A — High-Impact Immediate UX & Integration (After Bridge Codegen)
-1. **Real Interactive Browse, Search & Inspector Views**: Connect Flutter's Home, Browse, Search, and Duplicate Manager views to live SQLite/Tantivy results with virtualized lists (`ListView.builder`) capable of smooth 60 FPS scrolling over 100k+ items.
-2. **Progressive Hybrid Search UI**: Instant filename/metadata hits (<100ms) followed seamlessly by Tantivy BM25 + `i8` semantic RRF results, facet chips (root, ext, tag, modality, size, date), and typo-1 fuzzy suggestions.
-3. **Interactive Storage Intelligence Dashboard**: Visual treemap/sunburst breakdown by root and extension, duplicate review queue with side-by-side preview and reversible trash/cleanup confirmation.
-4. **Live Activity & Resource Control Center**: Real-time job queue bars, thermal/battery/RAM throttle badges, pause/resume/cancel buttons, and filterable append-only `audit_log` viewer.
-5. **Drag-and-Drop, Multi-Select & Undo Toast**: Desktop drag/drop root registration, batch tagging/collection assignment, and 1-click undo using `FileOpRecord`.
+### Stage 10 `--release` Benchmarks ([STAGE10_PERF_REPORT.md](benchmarks/STAGE10_PERF_REPORT.md))
+Host: Windows 11 `26H2` (`windows-x64`), Intel `i7-9750H`, `x86_64-pc-windows-gnullvm`, `CARGO_TARGET_DIR=C:\nexus-bench\target`.
 
-### Horizon B — Deep Intelligence & Editing Features
-6. **True Multimodal Cross-Media Search**: Unified query ("whiteboard sketch mentioning Q4 budget") retrieving PDF pages, scanned OCR images, audio transcript timestamps, and video scene keyframes in one RRF-ranked timeline.
-7. **Interactive Knowledge Graph Explorer**: Force-directed / hierarchical graph canvas built from `kg_entities`/`kg_edges` with confidence sliders, provenance click-through to exact file/page/timestamp, and manual merge/pin curation.
-8. **AI Workspace with Verifiable Inline Citations**: Chat/Q&A over scoped roots/collections where clicking `[S1]` opens the exact source excerpt/page/timestamp with `span_hash` drift warning if externally edited; visible local vs opt-in cloud badge and zero-egress toggle.
-9. **Rich Split-Pane Editors**: Live Markdown preview + outline sync, virtualized CSV/TSV spreadsheet grid with formula-risk warnings and column stats, non-destructive image editor with true pixel redaction brush, and audio waveform trimmer.
-10. **Smart Rules & Visual Workflow Builder**: Drag-and-drop trigger → condition → allowlisted-action builder with live `dry_run` preview showing exact affected files before enabling.
+| Benchmark | Metric | Target Budget | Measured (`S10-P10.1-01`) | Status |
+|---|---|---:|---:|---|
+| `search_bench` (10k RAM / 2k facet) | Bulk ingest throughput | `> 25k docs/s` | **`80,650.5 docs/s`** (`0.124s`) | PASS |
+| `search_bench` | BM25 p50 / p95 / p99 | `p95 < 100 ms` | **`0.577 / 0.767 / 1.163 ms`** | PASS |
+| `search_bench` | Fuzzy typo-1 p95 | `< 50 ms` | **`0.118 ms`** | PASS |
+| `search_bench` | Rebuild from SQLite (2k) | *(reference)* | **`64.70 ms`** | PASS |
+| `search_bench` | Faceted `search_page` p50 / p95 | `p95 < 150 ms` | **`1.776 / 2.331 ms`** | PASS |
+| `vector_bench` (`10k × 384-dim i8`) | Ingest throughput | *(reference)* | **`351,992.5 vecs/s`** (`0.028s`) | PASS |
+| `vector_bench` | Shard size / save / load+verify | *(reference)* | **`4,091,336 B` · `25.35 / 20.81 ms`** | PASS |
+| `vector_bench` | Search p50 / p95 / p99 | `p95 < 100 ms` | **`2.007 / 2.276 / 3.190 ms`** | PASS |
+| `vector_bench` | `recall@10` | *(high recall)* | **`0.9750`** | PASS |
 
-### Horizon C — Advanced Differentiators & Scale
-11. **Removable Drive & Volume Reconciliation**: Match reconnected USB/external drives by `volume_uuid` and OS inode/NTFS `FileId` so tags, collections, and graph links survive drive letter changes (`EC-03/04`).
-12. **Smart Archive & Cold-Storage Intelligence**: Safe read-only browsing inside ZIP/TAR/7Z archives (protected by `EC-09`), plus suggestions for compressing rarely accessed large folders while keeping searchable metadata indexes locally.
-13. **Versioned Snapshots & Time-Travel Diff**: Opt-in local content-addressed snapshots for edited documents with visual side-by-side diffs before saving or resolving sync conflicts.
-14. **Team / Multi-Device Self-Hosted Relay**: One-command Docker image (`nexus-relay`) with QR-code device pairing (Ed25519 + X25519 key exchange), bandwidth caps, storage quotas, and selective folder sharing across trusted devices.
-15. **SIMD / Optional ANN Vector Upgrade**: Add AVX2/NEON dot-product kernels to `QuantizedVectorStore` and evaluate optional IVF-PQ / `usearch` behind the `VectorIndex` trait when real libraries exceed 500k–1M chunks.
+### Security & Quality Gates ([STAGE10_AUDIT_AND_STRESS_REPORT.md](security/STAGE10_AUDIT_AND_STRESS_REPORT.md))
+- `cargo audit`: **`0` vulnerabilities** (`278` dependencies vs `1,683` advisories at `S10-P10.2-01`).
+- `cargo deny check`: exit **`0`** (`advisories ok, bans ok, licenses ok, sources ok`; re-verified after `flate2` in `GA-05`; warn-only notice on transitive `allo-isolate 0.1.27` missing SPDX header).
+- `CORE_UNSAFE_HITS=0` across all 20 core crates.
+- `malformed_inputs_stress`: `1/1` (`365 × 10` malformed/random inputs with zero panics).
+- `security_attack_suite`: `4/4` (path traversal, cross-platform ADS `:`, zip-slip/zip-bomb, macros/XXE, banned codecs, prompt injection, untrusted workflow triggers, SSRF/unauthorized egress, revoked device sync).
+- `e2e_acceptance`: `1/1` (full storage → index → search → preview → edit → recover → organize → posture lifecycle).
 
-### Horizon D — Open-Core Commercial / Paid Extensions *(Apache-2.0 Compatible, Separate Repo)*
-Because the core workspace uses **Apache-2.0**, future optional paid/hosted offerings can remain cleanly separated without relicensing core contributors' work:
-- **Managed E2E Encrypted Cloud Relay**: Zero-knowledge hosted sync plans (storage + bandwidth tiers; still zero plaintext visibility).
-- **Enterprise Governance & Fleet Pack**: Centralized policy templates (mandatory local-only AI, banned cloud providers), SSO/device enrollment, signed audit exports, and role-based shared encrypted roots.
-- **Curated Pro Model / Codec Packs & Priority Support**: Signed, tested, pre-quantized domain model packs (legal/medical/engineering OCR & embeddings), dedicated support SLAs, and custom workflow connectors.
-- **Team Collaborative Workspaces**: Zero-knowledge shared team collections, review/approval chains, and cross-workspace knowledge graph federation.
+### Local Windows Release Artifacts (Measured at `HEAD = a5c5fd2`)
+- **Executable & DLLs**: `apps/nexus_app/build/windows/x64/runner/Release/`
+  - `flutter_windows.dll` (`17.65 MB`), `nexus_frb_glue.dll` (`9.66 MB`), `pdfium.dll` (`5.52 MB`), `video_player_win_plugin.dll` (`0.17 MB`), `url_launcher_windows_plugin.dll` (`0.09 MB`), `dartjni.dll` (`0.06 MB`), plus Release VC++ CRTs (`msvcp140*.dll`, `vcruntime140*.dll`, `concrt140.dll` — zero `*D.dll` debug CRTs).
+- **Installer (unsigned local build)**: `C:\nexus-bench\out\nexus-windows-x64-0.1.0-local-setup.exe` (`16,769,512 B` / `15.99 MB`, SHA-256 `91FDBDEA15F2C7C8C99EE037E9A5B0D5BF5853FB29B62EE64E7C21B26A1571F9`).
 
-### Horizon E — Quality, Reliability & Platform Polish
-16. **Automated Fuzzing (`cargo-fuzz`)**: Continuous fuzz targets for `CsvDocument`, `TextDocument`, `NXV1`/`NXRS`/`NXE1` binary decoders, `archive_guard`, and `path_guard`.
-17. **Dedicated 10 GB / 100 GB Media & 1M-File Benchmarks**: Re-run full latency, RSS, battery/thermal, crash-recovery, and index-size suites on dedicated NVMe test storage (`ENV-01`).
-18. **Platform-Native Integrations**: Windows File Explorer / Shell context menu & Quick Look preview; macOS Finder Quick Look + Menu Bar helper; Linux `.desktop`/Nautilus integration; Android SAF + Share Sheet; iOS Files Provider extension + Share Sheet; Web/PWA offline File System Access API fallback.
-19. **i18n / Full Localization**: Extract UI strings into ARB files covering RTL (Arabic/Hebrew) and CJK locales with font-fallback testing.
-20. **Dependency Cleanup & Single-Version Consolidation**: Gradually align duplicate transitive versions flagged as warnings by `cargo deny` (`getrandom` 0.3/0.4, `windows-sys` 0.59/0.61/0.101) as upstream crates (`tantivy`, `rusqlite`, `notify`) update.
+> **Unmeasured / Provisional**: 500k–1M real-disk corpora, 10 GB / 100 GB media benchmarks (`ENV-01`), formal cold/warm Flutter AOT startup & 60 FPS frame-timing profiling, local LLM tokens/sec, OCR CER, STT WER, and live cross-OS native runs on Linux/macOS/Android/iOS.
 
 ---
 
-## 6. Quick-Reference Verification Commands
+## 8. Developer Setup, Build, Codegen & Verification Guide
 
+> Always keep `CARGO_TARGET_DIR` off `I:` (`I:` has limited free space; use `C:\nexus-bench\target` for MinGW/dev and `C:\nexus-bench\target-msvc` for MSVC Release DLL builds).
+
+### A. Rust Workspace Checks & Audits
 ```powershell
-# Rust workspace (keep target off I:)
 $env:CARGO_TARGET_DIR = 'C:\nexus-bench\target'
 cargo fmt --all -- --check
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
 cargo check -p nexus-kernel -p nexus-domain -p nexus-events --target wasm32-unknown-unknown
-cargo build --workspace --release
-
-# Security & license audits
 cargo audit
 cargo deny check
+```
 
-# Flutter app
+### B. Regenerating `flutter_rust_bridge` `2.13.0` Bindings (Windows MSVC Recipe)
+> **Important:** Passing LLVM-MinGW UCRT `include` breaks `stdlib.h` parsing and `zstd-sys`/`libsqlite3-sys`. Use MSVC + LLVM clang `23` built-in headers so `ffigen` finds `stdbool.h` with **0 warnings** while `cl.exe` ignores `C_INCLUDE_PATH`.
+
+```powershell
+$env:RUSTUP_TOOLCHAIN = 'stable-x86_64-pc-windows-msvc'
+$env:LIBCLANG_PATH    = 'C:\Program Files\LLVM\bin'
+$env:C_INCLUDE_PATH   = 'C:\Program Files\LLVM\lib\clang\23\include'
+$env:CPATH            = $env:C_INCLUDE_PATH
+$env:CARGO_TARGET_DIR = 'C:\nexus-bench\target-msvc'
+flutter_rust_bridge_codegen generate
+```
+
+### C. Building Native MSVC `nexus_frb_glue.dll` & Windows x64 Release + Installer
+> Keep `crates/nexus-frb-glue/Cargo.toml` at `crate-type = ["rlib"]` for MinGW `cargo test` compatibility; build the DLL with `--crate-type cdylib`:
+
+```powershell
+# 1. Build Release DLL
+$env:CARGO_TARGET_DIR = 'C:\nexus-bench\target-msvc'
+cargo +stable-x86_64-pc-windows-msvc rustc --release -p nexus-frb-glue --lib --crate-type cdylib
+
+# 2. Test, analyze & build Flutter Windows Release
 Set-Location apps/nexus_app
 flutter analyze
 flutter test -r expanded
-flutter build web --release
+flutter build windows --release
+
+# 3. Copy nexus_frb_glue.dll next to nexus_app.exe
+Copy-Item 'C:\nexus-bench\target-msvc\release\nexus_frb_glue.dll' `
+          'build\windows\x64\runner\Release\nexus_frb_glue.dll' -Force
+
+# 4. Build local unsigned Inno Setup installer (optional)
+& 'C:\Users\daya\AppData\Local\Programs\Inno Setup 6\ISCC.exe' `
+  '/O C:\nexus-bench\out' 'windows\installer\nexus.iss'
 ```
 
-## 7. Key Files Index
-- **Tracking**: [ROADMAP.md](../ROADMAP.md) · [TODO.md](../TODO.md) · [CHANGELOG.md](../CHANGELOG.md)
-- **Setup & Releases**: [README.md](../README.md) · [ONBOARDING.md](ONBOARDING.md) · [P9_1_VERIFICATION_AND_AUDIT_REPORT.md](releases/P9_1_VERIFICATION_AND_AUDIT_REPORT.md) · [RELEASE_READINESS_v0.1.0.md](releases/RELEASE_READINESS_v0.1.0.md)
-- **Governance & CI**: [LICENSE](../LICENSE) · [deny.toml](../deny.toml) · [GITHUB_POLICIES.md](engineering/GITHUB_POLICIES.md) · [AGENTS_REGISTRY.md](engineering/AGENTS_REGISTRY.md)
+### D. Building Web/PWA Release
+```powershell
+Set-Location apps/nexus_app
+flutter build web --release
+```
+*(Note: `flutter build web --release` was last verified in `GA-09` prior to the `GA-09b/c` polish; re-run before deploying Web artifacts.)*
+
+### E. Using the Windows Desktop App End-to-End
+1. Launch `apps/nexus_app/build/windows/x64/runner/Release/nexus_app.exe` (or install via the local Inno Setup `.exe`). On startup, `bridge_bootstrap_io.dart` automatically initializes `%LOCALAPPDATA%\NEXUS` (SQLite DB + Tantivy index).
+2. Open **Browse** → click **Add Folder Root** (or pick a quick-select folder like `Downloads` / `Documents`). NEXUS indexes files in place, flushes the Tantivy outbox, and ingests factual file metadata into the Knowledge Graph.
+3. Click any file in **Search**, **Browse**, or **Documents / Images / Videos / Audio** to open the **full-window Preview/Reader**:
+   - **PDFs**: Full visual PDFium reader (scroll thumb, jump-to-page, zoom `%`, text search, collapsible Outline, **PDF/Text** toggle).
+   - **Images**: Zoomable `InteractiveViewer` (`Image.file`).
+   - **Video / Audio**: Windows Media Foundation player (`Space`/`←`/`→`/`M`, loop, speed `0.5×`–`2.0×`, `-10s`/`+10s`/Restart, volume/mute, remaining time, right-click controls toggle).
+   - **DOCX / ODT / XLSX / TXT / MD / CSV / TSV**: Safe extracted text preview (via pure-Rust `flate2` or direct UTF-8).
+   - Click **Expand/Windowed** or **Focus mode** to maximize viewing area, or **Open externally** (executables/scripts blocked).
+4. Use **Knowledge Graph**, **Editors**, and **Workflows** via the indexed-file dropdown pickers (no manual `File ID` typing).
+
+---
+
+## 9. Honest Open Items & Pre-GA Blockers
+
+| ID | Category | Current State / Action Needed |
+|---|---|---|
+| **Code Signing & Tag** | Release Gate | Windows Authenticode, Apple Developer ID + notarization, and Android release keystore are not configured. No `git tag` or GitHub Release exists (`NO-GO` for GA). |
+| **`GA-10` / `ENV-05`** | Local AI & Media CLIs | `ollama`, `ffmpeg`, and `whisper-cli` are not installed locally. `LoopbackLlmRunner::ollama_default` (`http://127.0.0.1:11434`) exists in `nexus-ai`, but **AI Workspace** UI is not yet wired to it. |
+| **`DEBT-017`** | Security | Live SQLite page encryption (`SQLCipher`/`sqlite3mc`) remains open ([ADR-006](adr/ADR-006-SQLITE-AT-REST-ENCRYPTION.md)); `NXBK` encrypted snapshot export/verify is implemented (`GA-03`/`GA-04`). |
+| **`DEBT-020`** | Sync & Plugins | Self-hosted WAN TLS/QUIC sync relay server (`DiskRelay` is local-only) and WASM plugin sandbox (`wasmtime`) remain open. |
+| **`SEC-003`** | Supply Chain | GitHub Actions `uses:` references are tag-pinned rather than 40-char commit SHAs. |
+| **`ENV-03`** | Local SDKs | Android `cmdline-tools` / full SDK missing locally (`flutter doctor -v` flags 1 category). |
+| **`ENV-04`** | GitHub CLI Auth | `gh` CLI `2.108.0` is installed, not yet logged in (`gh auth login` needed to inspect Actions UI from CLI). |
+| **`ENV-01`** | Storage | `I:` has ~15.8 GB free; dedicated storage needed for 10 GB / 100 GB real media fixtures and 1M-file benchmarks. |
+| **Other Polish** | Quality / A11y / i18n | Nightly Linux `cargo-fuzz`, full ARB multi-language extraction, OS drag-and-drop root ingestion plugin, manual screen-reader (NVDA/VoiceOver/TalkBack) testing, and re-running `flutter build web --release` after `GA-09b/c`. |
+
+---
+
+## 10. Key Documentation & Governance Index
+
+- **Tracking Registers**: [ROADMAP.md](../ROADMAP.md) · [TODO.md](../TODO.md) · [CHANGELOG.md](../CHANGELOG.md) · [PROJECT_STATUS.md](PROJECT_STATUS.md) · [GAP_ANALYSIS.md](GAP_ANALYSIS.md) · [REQUIREMENT_TRACEABILITY.md](REQUIREMENT_TRACEABILITY.md) · [IMPLEMENTATION_REGISTER.md](IMPLEMENTATION_REGISTER.md) · [TEST_EVIDENCE.md](TEST_EVIDENCE.md) · [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md)
+- **Architecture & ADRs**: [SYSTEM_ARCHITECTURE.md](architecture/SYSTEM_ARCHITECTURE.md) · [API_BRIDGE_CONTRACTS.md](architecture/API_BRIDGE_CONTRACTS.md) · [DATABASE_AND_INDEXING_SPEC.md](architecture/DATABASE_AND_INDEXING_SPEC.md) · [SECURITY_PRIVACY_SYNC_SPEC.md](architecture/SECURITY_PRIVACY_SYNC_SPEC.md) · [ADAPTIVE_UI_DESIGN_SPEC.md](architecture/ADAPTIVE_UI_DESIGN_SPEC.md) · [BENCHMARK_BUDGETS.md](architecture/BENCHMARK_BUDGETS.md) · [BRIDGE_SETUP_NOTES.md](architecture/BRIDGE_SETUP_NOTES.md) · [WEB_PWA_DEPLOYMENT.md](architecture/WEB_PWA_DEPLOYMENT.md)
+- **Verification & Release**: [STAGE10_PERF_REPORT.md](benchmarks/STAGE10_PERF_REPORT.md) · [STAGE10_AUDIT_AND_STRESS_REPORT.md](security/STAGE10_AUDIT_AND_STRESS_REPORT.md) · [STAGE10_ACCEPTANCE_REPORT.md](STAGE10_ACCEPTANCE_REPORT.md) · [S11_DISTRIBUTION_AUDIT.md](release/S11_DISTRIBUTION_AUDIT.md) · [S11_RELEASE_READINESS.md](release/S11_RELEASE_READINESS.md)
+- **Platform Validations**: [DESKTOP_VALIDATION_S9.md](platform/DESKTOP_VALIDATION_S9.md) · [MOBILE_WEB_VALIDATION_S9.md](platform/MOBILE_WEB_VALIDATION_S9.md) · [UX_A11Y_VALIDATION_S9.md](platform/UX_A11Y_VALIDATION_S9.md)
+- **Governance & CI**: [README.md](../README.md) · [ONBOARDING.md](ONBOARDING.md) · [LICENSE](../LICENSE) · [deny.toml](../deny.toml) · [CONTRIBUTING.md](../CONTRIBUTING.md) · [SECURITY.md](../SECURITY.md) · [GITHUB_POLICIES.md](engineering/GITHUB_POLICIES.md) · [AGENTS_REGISTRY.md](engineering/AGENTS_REGISTRY.md)

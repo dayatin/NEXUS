@@ -31,6 +31,10 @@ class RustBridgeEngineRepository implements NexusEngineRepository {
       _guard(() async => decodeContractInfoJson(await frb.getContractInfoJson()));
 
   @override
+  Future<List<VolumeDto>> listVolumes() =>
+      _guard(() async => decodeVolumesJson(await frb.listVolumesJson()));
+
+  @override
   Future<List<RootDto>> listRoots() =>
       _guard(() async => decodeRootsJson(await frb.listRootsJson()));
 
@@ -101,6 +105,12 @@ class RustBridgeEngineRepository implements NexusEngineRepository {
   Future<SearchPageDto> searchFilesPage(SearchRequestDto request) =>
       _guard(() async => decodeSearchPageJson(await frb.searchFilesPageJson(
             reqJson: jsonEncode(request.toJson()),
+          )));
+
+  @override
+  Future<SearchPageDto> scopedSearch(ScopedSearchQueryDto query) =>
+      _guard(() async => decodeSearchPageJson(await frb.scopedSearchJson(
+            queryJson: jsonEncode(query.toJson()),
           )));
 
   @override
@@ -351,6 +361,179 @@ class RustBridgeEngineRepository implements NexusEngineRepository {
   @override
   Future<String> resolveFilePath(int fileId) =>
       _guard(() => frb.resolveFilePath(fileId: BigInt.from(fileId)));
+
+  @override
+  Future<ThumbnailDto> getOrGenerateThumbnail(int fileId, {int maxPx = 320}) =>
+      _guard(() async => decodeThumbnailJson(
+            await frb.getOrGenerateThumbnailJson(
+              fileId: BigInt.from(fileId),
+              maxPx: maxPx,
+            ),
+          ));
+
+  @override
+  Future<List<MediaTimelineBucketDto>> listMediaTimeline({
+    List<String> rootIds = const [],
+    String mediaType = 'images',
+  }) =>
+      _guard(() async => decodeMediaTimelineJson(
+            await frb.listMediaTimelineJson(
+              rootIdsJson: jsonEncode(rootIds),
+              mediaType: mediaType,
+            ),
+          ));
+
+  @override
+  Future<MediaIntelligenceDto> getMediaIntelligence(int fileId) =>
+      _guard(() async => decodeMediaIntelligenceJson(
+            await frb.getMediaIntelligenceJson(fileId: BigInt.from(fileId)),
+          ));
+
+  @override
+  Future<List<DuplicateClusterDto>> listDuplicateClusters({
+    bool includeVisual = true,
+    int hammingThreshold = 8,
+  }) =>
+      _guard(() async => decodeDuplicateClustersJson(
+            await frb.listDuplicateClustersJson(
+              includeVisual: includeVisual,
+              hammingThreshold: hammingThreshold,
+            ),
+          ));
+
+  @override
+  Future<CleanupResultDto> executeApprovedCleanup({
+    required List<int> fileIds,
+    CleanupMode mode = CleanupMode.recycleBin,
+    required String approvalToken,
+  }) =>
+      _guard(() async => decodeCleanupResultJson(
+            await frb.executeApprovedCleanupJson(
+              fileIdsJson: jsonEncode(
+                fileIds.map((id) => id.toString()).toList(growable: false),
+              ),
+              mode: mode.wireValue,
+              approvalToken: approvalToken,
+            ),
+          ));
+
+  @override
+  Future<LocalAiHealthDto> checkLocalAiHealth() => _guard(
+        () async =>
+            decodeLocalAiHealthJson(await frb.checkLocalAiHealthJson()),
+      );
+
+  @override
+  Future<RagAnswerDto> askLibraryRag({
+    required String prompt,
+    List<String> rootIds = const [],
+    String? model,
+  }) =>
+      _guard(() async => decodeRagAnswerJson(
+            await frb.askLibraryRagJson(
+              prompt: prompt,
+              rootIdsJson: jsonEncode(rootIds),
+              model: model,
+            ),
+          ));
+
+  @override
+  Future<KnowledgeGraphSubgraphDto> getKnowledgeGraphSubgraph({
+    String? centerFileId,
+    int maxNodes = 40,
+  }) =>
+      _guard(() async => decodeKnowledgeGraphSubgraphJson(
+            await frb.getKnowledgeGraphSubgraphJson(
+              centerFileId: centerFileId,
+              maxNodes: maxNodes,
+            ),
+          ));
+
+  @override
+  Future<List<SmartLensBucketDto>> listSmartLenses({
+    int maxItemsPerLens = 50,
+  }) =>
+      _guard(() async => decodeSmartLensesJson(
+            await frb.listSmartLensesJson(maxItemsPerLens: maxItemsPerLens),
+          ));
+
+  @override
+  Future<ParsedVirtualViewDto> parseNlVirtualView(String prompt) => _guard(
+        () async => decodeParsedVirtualViewJson(
+          await frb.parseNlVirtualViewJson(prompt: prompt),
+        ),
+      );
+
+  @override
+  Future<CollectionDto> saveNlVirtualView({
+    required String name,
+    required String prompt,
+  }) =>
+      _guard(() async => decodeCollectionJson(
+            await frb.saveNlVirtualViewJson(name: name, prompt: prompt),
+          ));
+
+  @override
+  Future<MultimodalIndexStatusDto> checkMultimodalTools({
+    String? whisperModelPath,
+  }) =>
+      _guard(() async => decodeMultimodalIndexStatusJson(
+            await frb.checkMultimodalToolsJson(
+              whisperModelPath: whisperModelPath,
+            ),
+          ));
+
+  @override
+  Future<MultimodalIndexResultDto> indexFileMultimodal({
+    required int fileId,
+    String? language,
+    String? whisperModelPath,
+  }) =>
+      _guard(() async => decodeMultimodalIndexResultJson(
+            await frb.indexFileMultimodalJson(
+              fileId: BigInt.from(fileId),
+              language: language,
+              whisperModelPath: whisperModelPath,
+            ),
+          ));
+
+  @override
+  Future<List<ExpiryFindingDto>> scanExpiryRadar({
+    int maxFiles = 200,
+    int limit = 20,
+  }) =>
+      _guard(() async => decodeExpiryFindingsJson(
+            await frb.scanExpiryRadarJson(
+              maxFiles: BigInt.from(maxFiles),
+              limit: BigInt.from(limit),
+            ),
+          ));
+
+  @override
+  Future<List<ExpiryFindingDto>> listExpiryFindings({int limit = 20}) =>
+      _guard(() async => decodeExpiryFindingsJson(
+            await frb.listExpiryFindingsJson(limit: BigInt.from(limit)),
+          ));
+
+  @override
+  Future<McpStatusDto> getMcpStatus({List<String> allowedRoots = const []}) =>
+      _guard(() async => decodeMcpStatusJson(
+            await frb.getMcpStatusJson(
+              allowedRootsJson: jsonEncode(allowedRoots),
+            ),
+          ));
+
+  @override
+  Future<McpStatusDto> setMcpEnabled({
+    required bool enabled,
+    List<String> allowedRoots = const [],
+  }) =>
+      _guard(() async => decodeMcpStatusJson(
+            await frb.setMcpEnabledJson(
+              enabled: enabled,
+              allowedRootsJson: jsonEncode(allowedRoots),
+            ),
+          ));
 }
 
 /// Resolve a private per-user directory for NEXUS canonical SQLite DB & Tantivy index.

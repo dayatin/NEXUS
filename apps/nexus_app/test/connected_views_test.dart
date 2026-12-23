@@ -32,7 +32,6 @@ class _FakeLinkedRepository implements NexusEngineRepository {
     this.kgRelated = const [],
     this.recommendations = const [],
     this.tagPlan = const [],
-    this.failOnceWith,
   });
 
   List<RootDto> roots;
@@ -75,6 +74,9 @@ class _FakeLinkedRepository implements NexusEngineRepository {
           PlatformCap.nativeFilesystem,
         ],
       );
+
+  @override
+  Future<List<VolumeDto>> listVolumes() async => const [];
 
   @override
   Future<List<RootDto>> listRoots() async {
@@ -193,6 +195,18 @@ class _FakeLinkedRepository implements NexusEngineRepository {
             ),
     );
   }
+
+  @override
+  Future<SearchPageDto> scopedSearch(ScopedSearchQueryDto query) =>
+      searchFilesPage(
+        SearchRequestDto(
+          text: query.query,
+          rootId: query.rootIds.isNotEmpty ? query.rootIds.first : null,
+          minSizeBytes: query.minBytes,
+          limit: query.limit,
+          offset: query.offset,
+        ),
+      );
 
   @override
   Future<StorageSummaryDto> getStorageSummary() async {
@@ -453,6 +467,139 @@ class _FakeLinkedRepository implements NexusEngineRepository {
   Future<List<DuplicateGroupDto>> findDuplicates() async => const [];
 
   @override
+  Future<List<DuplicateClusterDto>> listDuplicateClusters({
+    bool includeVisual = true,
+    int hammingThreshold = 8,
+  }) async =>
+      const [];
+
+  @override
+  Future<CleanupResultDto> executeApprovedCleanup({
+    required List<int> fileIds,
+    CleanupMode mode = CleanupMode.recycleBin,
+    required String approvalToken,
+  }) async =>
+      CleanupResultDto(
+        mode: mode.wireValue,
+        removedFileIds: fileIds,
+        reclaimedBytes: 0,
+      );
+
+  @override
+  Future<LocalAiHealthDto> checkLocalAiHealth() async => const LocalAiHealthDto(
+        endpoint: 'http://127.0.0.1:11434',
+        available: false,
+        statusMessage: 'Ollama offline in test fake.',
+      );
+
+  @override
+  Future<RagAnswerDto> askLibraryRag({
+    required String prompt,
+    List<String> rootIds = const [],
+    String? model,
+  }) =>
+      askRag(prompt);
+
+  @override
+  Future<KnowledgeGraphSubgraphDto> getKnowledgeGraphSubgraph({
+    String? centerFileId,
+    int maxNodes = 40,
+  }) async =>
+      const KnowledgeGraphSubgraphDto();
+
+  @override
+  Future<List<SmartLensBucketDto>> listSmartLenses({
+    int maxItemsPerLens = 50,
+  }) async =>
+      const [];
+
+  @override
+  Future<ParsedVirtualViewDto> parseNlVirtualView(String prompt) async =>
+      ParsedVirtualViewDto(
+        originalPrompt: prompt,
+        query: prompt.toLowerCase(),
+        summary: prompt,
+      );
+
+  @override
+  Future<CollectionDto> saveNlVirtualView({
+    required String name,
+    required String prompt,
+  }) async =>
+      CollectionDto(id: 'sv-fake', name: name, kind: 'smart');
+
+  @override
+  Future<MultimodalIndexStatusDto> checkMultimodalTools({
+    String? whisperModelPath,
+  }) async =>
+      const MultimodalIndexStatusDto(
+        tesseractAvailable: false,
+        whisperAvailable: false,
+        policyDecision: 'normal',
+        maxWorkers: 2,
+      );
+
+  @override
+  Future<MultimodalIndexResultDto> indexFileMultimodal({
+    required int fileId,
+    String? language,
+    String? whisperModelPath,
+  }) async =>
+      MultimodalIndexResultDto(
+        fileId: fileId,
+        modality: 'transcript',
+        chunksIndexed: 0,
+        engineUsed: 'whisper-cli',
+        status: 'empty',
+      );
+
+  @override
+  Future<List<ExpiryFindingDto>> scanExpiryRadar({
+    int maxFiles = 200,
+    int limit = 20,
+  }) async =>
+      const [];
+
+  @override
+  Future<List<ExpiryFindingDto>> listExpiryFindings({int limit = 20}) async =>
+      const [];
+
+  @override
+  Future<McpStatusDto> getMcpStatus({
+    List<String> allowedRoots = const [],
+  }) async =>
+      McpStatusDto(
+        enabled: false,
+        bindAddr: '127.0.0.1:47470',
+        allowedRoots: allowedRoots,
+        configSnippetJson: '{}',
+        tools: const [
+          'nexus_list_roots',
+          'nexus_search',
+          'nexus_read_preview',
+          'nexus_graph_neighbors',
+        ],
+      );
+
+  @override
+  Future<McpStatusDto> setMcpEnabled({
+    required bool enabled,
+    List<String> allowedRoots = const [],
+  }) async =>
+      McpStatusDto(
+        enabled: enabled,
+        bindAddr: '127.0.0.1:47470',
+        allowedRoots: allowedRoots,
+        configSnippetJson: '{}',
+        tools: const [
+          'nexus_list_roots',
+          'nexus_search',
+          'nexus_read_preview',
+          'nexus_graph_neighbors',
+        ],
+      );
+
+  @override
   Future<List<AuditDto>> listAuditLog({int limit = 50}) async => const [];
 
   @override
@@ -523,13 +670,53 @@ class _FakeLinkedRepository implements NexusEngineRepository {
 
   @override
   Future<String> resolveFilePath(int fileId) async => 'C:/fake/file_$fileId.txt';
+
+  @override
+  Future<ThumbnailDto> getOrGenerateThumbnail(int fileId, {int maxPx = 320}) async =>
+      ThumbnailDto(
+        fileId: fileId,
+        cacheKey: '000000000000000000000001',
+        cachePath: 'C:/fake/thumbs/000000000000000000000001.png',
+        sourcePath: 'C:/fake/file_$fileId.txt',
+        kind: 'unavailable',
+        ext: 'txt',
+        maxPx: maxPx,
+      );
+
+  @override
+  Future<List<MediaTimelineBucketDto>> listMediaTimeline({
+    List<String> rootIds = const [],
+    String mediaType = 'images',
+  }) async =>
+      const [];
+
+  @override
+  Future<MediaIntelligenceDto> getMediaIntelligence(int fileId) async =>
+      MediaIntelligenceDto(
+        fileId: fileId,
+        ext: 'wav',
+        mediaKind: 'audio',
+      );
 }
 
 Future<void> _navigateTo(WidgetTester tester, NexusDestination dest) async {
-  final scrollable = find.byType(Scrollable).first;
-  final tile = find.widgetWithText(ListTile, dest.label);
-  await tester.scrollUntilVisible(tile, 140, scrollable: scrollable);
-  await tester.tap(tile.first);
+  // Use the Quick Jump palette now that the sidebar is consolidated into 6 spaces.
+  await tester.tap(find.byTooltip('Quick jump (Ctrl/Cmd+K)'));
+  await tester.pumpAndSettle();
+  await tester.enterText(
+    find.descendant(
+      of: find.byType(Dialog),
+      matching: find.byType(TextField),
+    ),
+    dest.label,
+  );
+  await tester.pumpAndSettle();
+  await tester.tap(
+    find.descendant(
+      of: find.byType(Dialog),
+      matching: find.widgetWithText(ListTile, dest.label),
+    ).first,
+  );
   await tester.pumpAndSettle();
 }
 
@@ -627,11 +814,6 @@ void main() {
           skipped: 0,
         ),
       },
-      failOnceWith: const NexusError(
-        code: NexusErrorCode.permissionDenied,
-        message: 'Folder access denied by OS.',
-        retryable: false,
-      ),
     );
 
     await tester.pumpWidget(
@@ -642,7 +824,15 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await _navigateTo(tester, NexusDestination.browse);
+    // Inject the transient failure right before clicking Library (defaults to Browse)
+    // so neither Home nor Spotlight consumes it before Browse mounts.
+    repo.failOnceWith = const NexusError(
+      code: NexusErrorCode.permissionDenied,
+      message: 'Folder access denied by OS.',
+      retryable: false,
+    );
+    await tester.tap(find.widgetWithText(ListTile, 'Library'));
+    await tester.pumpAndSettle();
     expect(find.text('Could not load storage roots'), findsOneWidget);
     expect(find.text('permission_denied'), findsOneWidget);
 
@@ -687,7 +877,12 @@ void main() {
     expect(find.text('notes'), findsOneWidget);
     expect(find.text('file_1.txt'), findsNothing);
 
-    await tester.tap(find.widgetWithText(ChoiceChip, 'All'));
+    await tester.tap(
+      find.descendant(
+        of: find.byType(NexusBrowseView),
+        matching: find.widgetWithText(ChoiceChip, 'All'),
+      ),
+    );
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).first, 'file_49');
     await tester.pumpAndSettle();
@@ -759,8 +954,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // Compact bottom nav has Browse directly pinned.
-    await tester.tap(find.text('Browse').first);
+    // Compact bottom nav pins Library directly (defaults to All / Browse).
+    await tester.tap(find.text('Library').first);
     await tester.pumpAndSettle();
     expect(find.text('readme.md'), findsOneWidget);
 
@@ -893,11 +1088,14 @@ void main() {
     await _navigateTo(tester, NexusDestination.storageIntelligence);
     expect(find.text('120'), findsOneWidget);
     expect(find.text('10.0 MiB'), findsOneWidget);
+    expect(find.text('Storage Treemap'), findsOneWidget);
+    await tester.drag(find.byType(ListView).last, const Offset(0, -450));
+    await tester.pumpAndSettle();
     expect(find.text('Usage by Storage Root'), findsOneWidget);
     expect(find.text('docs-root'), findsOneWidget);
     expect(find.text('Usage by Extension'), findsOneWidget);
     expect(find.text('.pdf'), findsOneWidget);
-    await tester.drag(find.byType(ListView).last, const Offset(0, -400));
+    await tester.drag(find.byType(ListView).last, const Offset(0, -450));
     await tester.pumpAndSettle();
     expect(find.text('Dry-run only'), findsOneWidget);
     expect(find.text('Requires approval'), findsOneWidget);

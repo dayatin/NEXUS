@@ -3,6 +3,7 @@ import '../../core/bridge/open_external.dart';
 import '../../core/contracts/nexus_contracts.dart';
 import '../../core/contracts/nexus_preview_dto.dart';
 import '../../core/contracts/nexus_repository.dart';
+import '../../core/contracts/path_formatter.dart';
 import '../../core/theme/nexus_theme.dart';
 import '../../features/views/connected_views.dart' show formatBytes;
 import 'local_image_view.dart';
@@ -35,6 +36,7 @@ Future<void> showNexusFilePreview(
   required String relPath,
   required String rootId,
   required String ext,
+  int? initialPositionMs,
   void Function(String rootId, String relPath)? onOpenInEditor,
 }) {
   return showDialog<void>(
@@ -48,6 +50,7 @@ Future<void> showNexusFilePreview(
       relPath: relPath,
       rootId: rootId,
       ext: ext.toLowerCase(),
+      initialPositionMs: initialPositionMs,
       onOpenInEditor: onOpenInEditor,
     ),
   );
@@ -61,6 +64,7 @@ class _NexusPreviewDialog extends StatefulWidget {
     required this.relPath,
     required this.rootId,
     required this.ext,
+    this.initialPositionMs,
     this.onOpenInEditor,
   });
 
@@ -70,6 +74,7 @@ class _NexusPreviewDialog extends StatefulWidget {
   final String relPath;
   final String rootId;
   final String ext;
+  final int? initialPositionMs;
   final void Function(String rootId, String relPath)? onOpenInEditor;
 
   @override
@@ -101,6 +106,7 @@ class _NexusPreviewDialogState extends State<_NexusPreviewDialog> {
           relPath: widget.relPath,
           rootId: widget.rootId,
           ext: widget.ext,
+          initialPositionMs: widget.initialPositionMs,
           onOpenInEditor: widget.onOpenInEditor,
           maximized: _maximized,
           hideHeader: _hideHeader,
@@ -124,6 +130,7 @@ class _NexusPreviewBody extends StatefulWidget {
     required this.hideHeader,
     required this.onToggleMaximize,
     required this.onToggleHeader,
+    this.initialPositionMs,
     this.onOpenInEditor,
   });
 
@@ -137,6 +144,7 @@ class _NexusPreviewBody extends StatefulWidget {
   final bool hideHeader;
   final VoidCallback onToggleMaximize;
   final VoidCallback onToggleHeader;
+  final int? initialPositionMs;
   final void Function(String rootId, String relPath)? onOpenInEditor;
 
   @override
@@ -150,6 +158,7 @@ class _NexusPreviewBodyState extends State<_NexusPreviewBody> {
   Object? _error;
   FilePreviewDto? _preview;
   String? _absPath;
+  String? _offlineDriveLabel;
   String? _actionMessage;
   bool _pdfTextMode = false;
 
@@ -165,6 +174,20 @@ class _NexusPreviewBodyState extends State<_NexusPreviewBody> {
       _error = null;
       _actionMessage = null;
     });
+    String? offlineLabel;
+    try {
+      final roots = await widget.repository.listRoots();
+      for (final r in roots) {
+        if (r.id == widget.rootId &&
+            (r.availability == Availability.offlineDrive ||
+                r.availability == Availability.missing)) {
+          offlineLabel = formatFriendlyRootLabel(r.id, roots);
+          break;
+        }
+      }
+    } catch (_) {
+      offlineLabel = null;
+    }
     String? absPath;
     try {
       absPath = await widget.repository.resolveFilePath(widget.fileId);
@@ -179,6 +202,7 @@ class _NexusPreviewBodyState extends State<_NexusPreviewBody> {
       if (!mounted) return;
       setState(() {
         _absPath = absPath;
+        _offlineDriveLabel = offlineLabel;
         _preview = preview;
         _loading = false;
       });
@@ -186,6 +210,7 @@ class _NexusPreviewBodyState extends State<_NexusPreviewBody> {
       if (!mounted) return;
       setState(() {
         _absPath = absPath;
+        _offlineDriveLabel = offlineLabel;
         _error = e;
         _loading = false;
       });
@@ -280,11 +305,12 @@ class _NexusPreviewBodyState extends State<_NexusPreviewBody> {
                       label: const Text('Edit'),
                     ),
                   ),
-                if (_absPath != null)
+                if (_absPath != null || _offlineDriveLabel != null)
                   Padding(
                     padding: const EdgeInsets.only(right: 6),
                     child: OutlinedButton.icon(
-                      onPressed: _openExternally,
+                      key: const ValueKey('preview-open-external'),
+                      onPressed: _offlineDriveLabel != null ? null : _openExternally,
                       icon: const Icon(Icons.open_in_new, size: 18),
                       label: const Text('Open externally'),
                     ),
@@ -311,7 +337,20 @@ class _NexusPreviewBodyState extends State<_NexusPreviewBody> {
               ],
             ),
           ),
-          if (_actionMessage != null)
+          if (_offlineDriveLabel != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 6),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: NexusStatusPill(
+                key: const ValueKey('preview-offline-badge'),
+                icon: Icons.cloud_off_outlined,
+                label: 'Offline · Plug in $_offlineDriveLabel',
+                color: Colors.amber,
+              ),
+            ),
+          ),
+        if (_actionMessage != null)
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
               color: scheme.secondaryContainer,
@@ -380,6 +419,9 @@ class _NexusPreviewBodyState extends State<_NexusPreviewBody> {
         absPath: _absPath!,
         isVideo: isVideo,
         displayName: widget.displayName,
+        initialPosition: widget.initialPositionMs != null
+            ? Duration(milliseconds: widget.initialPositionMs!)
+            : null,
       );
     }
 

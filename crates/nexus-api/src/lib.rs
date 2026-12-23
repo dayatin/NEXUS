@@ -3,8 +3,14 @@
 //! All Flutter/UI calls route exclusively through this crate via `flutter_rust_bridge` (P1.1/S2).
 
 pub mod engine;
+pub mod mcp_server;
 pub mod slice2;
 pub mod slice3;
+
+pub use mcp_server::{
+    DEFAULT_MCP_BIND_ADDR, MCP_CONSENT_PROVIDER, MCP_CONSENT_SCOPE, MCP_READ_ONLY_TOOLS,
+    McpStatusDto, build_mcp_config_snippet, handle_mcp_jsonrpc, validate_loopback_bind_addr,
+};
 
 pub use engine::{
     AuditDto, BrowseRequest, DiagnosticsDto, DirEntryDto, DirPageDto, EngineSession, FileOpDto,
@@ -12,15 +18,20 @@ pub use engine::{
 };
 pub use slice2::{
     ArchiveEntryDto, CollectionDto, DuplicateGroupDto, FacetBucketDto, FilePreviewDto,
-    OutboxSyncDto, PreviewChunkDto, RichSearchHitDto, SearchFacetsDto, SearchHitDto, SearchPageDto,
-    SearchRequestDto, TextPreviewDto,
+    MediaIntelligenceDto, MediaTimelineBucketDto, MediaTimelineItemDto, OutboxSyncDto,
+    PreviewChunkDto, RichSearchHitDto, SceneBoundaryDto, ScopedSearchQuery, SearchFacetsDto,
+    SearchHitDto, SearchPageDto, SearchRequestDto, TextPreviewDto, ThumbnailDto,
 };
 pub use slice3::{
-    CleanupRecDto, ConsentGrantDto, EditSessionDto, ExtensionUsageDto, FormatFidelityDto,
-    FormatSupportDto, HybridHitDto, OrganizationPlanItemDto, RecommendationDto, RecoveryDraftDto,
-    RecoveryResultDto, RelatedFileDto, RootUsageDto, SecurityPostureDto, StorageSummaryDto,
-    SyncStatusDto, TabularPreviewDto, TagSuggestionDto, TextMetaDto, VideoRecipeCheckDto,
-    WavExportRequestDto, WorkflowActionInfoDto, WorkflowPreviewDto,
+    CleanupFailureDto, CleanupMode, CleanupRecDto, CleanupResultDto, ConsentGrantDto,
+    DuplicateClusterDto, EditSessionDto, ExpiryFindingDto, ExtensionUsageDto, FormatFidelityDto,
+    FormatSupportDto, GraphEdgeDto, GraphNodeDto, HybridHitDto, KnowledgeGraphSubgraphDto,
+    LocalAiHealthDto, MultimodalIndexResultDto, MultimodalIndexStatusDto, OrganizationPlanItemDto,
+    ParsedVirtualViewDto, RagAnswerWireDto, RagCitationWireDto, RecommendationDto,
+    RecoveryDraftDto, RecoveryResultDto, RelatedFileDto, RootUsageDto, SecurityPostureDto,
+    SmartLensBucketDto, StorageSummaryDto, SyncStatusDto, TabularPreviewDto, TagSuggestionDto,
+    TextMetaDto, VideoRecipeCheckDto, WavExportRequestDto, WorkflowActionInfoDto,
+    WorkflowPreviewDto,
 };
 
 use nexus_kernel::API_VERSION;

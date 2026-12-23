@@ -6,6 +6,7 @@ import '../../core/navigation/nexus_destinations.dart';
 import '../../core/theme/nexus_theme.dart';
 import '../../core/theme/theme_controller.dart';
 import '../../shared/widgets/nexus_status_pill.dart';
+import '../../shared/widgets/local_ai_status_button.dart';
 import '../views/nexus_view_body.dart';
 import 'command_palette.dart';
 
@@ -13,7 +14,8 @@ class _OpenCommandPaletteIntent extends Intent {
   const _OpenCommandPaletteIntent();
 }
 
-/// Responsive 3-breakpoint shell (`<600 dp`, `600-1024 dp`, `>1024 dp`) hosting all 16 views.
+/// Responsive 3-breakpoint shell (`<600 dp`, `600-1024 dp`, `>1024 dp`)
+/// consolidated into 6 primary spaces with top sub-tabs (`Subphase 1.1.3`).
 class AdaptiveShell extends StatefulWidget {
   const AdaptiveShell({
     super.key,
@@ -30,7 +32,9 @@ class AdaptiveShell extends StatefulWidget {
 
 class _AdaptiveShellState extends State<AdaptiveShell> {
   NexusDestination _selected = NexusDestination.home;
+  String? _activeTabId;
   bool _sidebarCollapsed = false;
+  String? _selectedAiModel;
   late final Future<ContractInfo> _contractFuture;
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
 
@@ -40,10 +44,34 @@ class _AdaptiveShellState extends State<AdaptiveShell> {
     _contractFuture = widget.repository.getContractInfo();
   }
 
-  void _select(NexusDestination dest) {
-    if (_selected != dest) {
-      setState(() => _selected = dest);
-    }
+  NexusSpace get _activeSpace => _selected.space;
+
+  void _selectDestination(NexusDestination dest, {String? tabId}) {
+    setState(() {
+      _selected = dest;
+      if (tabId != null) {
+        _activeTabId = tabId;
+      } else {
+        final match = dest.space.tabs
+            .where((t) => !t.isPending && t.destination == dest)
+            .firstOrNull;
+        _activeTabId = match?.id;
+      }
+    });
+  }
+
+  void _selectSpace(NexusSpace space) {
+    final firstTab = space.tabs.firstOrNull;
+    _selectDestination(space.defaultDestination, tabId: firstTab?.id);
+  }
+
+  void _selectTab(NexusSpaceTab tab) {
+    setState(() {
+      _activeTabId = tab.id;
+      if (!tab.isPending) {
+        _selected = tab.destination;
+      }
+    });
   }
 
   Future<void> _openMoreSheet() async {
@@ -52,79 +80,103 @@ class _AdaptiveShellState extends State<AdaptiveShell> {
       isScrollControlled: true,
       showDragHandle: true,
       builder: (ctx) {
-        return DraggableScrollableSheet(
-          expand: false,
-          initialChildSize: 0.72,
-          minChildSize: 0.4,
-          maxChildSize: 0.92,
-          builder: (_, controller) {
-            return ListView(
-              controller: controller,
-              padding: const EdgeInsets.only(bottom: 24),
-              children: _buildGroupedTiles(
-                onTap: (dest) {
+        return SafeArea(
+          child: ListView(
+            shrinkWrap: true,
+            padding: const EdgeInsets.fromLTRB(8, 0, 8, 24),
+            children: [
+              const Padding(
+                padding: EdgeInsets.fromLTRB(12, 4, 12, 8),
+                child: Text(
+                  'Workspaces',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                ),
+              ),
+              ..._buildSpaceTiles(
+                onTap: (space) {
                   Navigator.of(ctx).pop();
-                  _select(dest);
+                  _selectSpace(space);
                 },
               ),
-            );
-          },
+            ],
+          ),
         );
       },
     );
   }
 
-  List<Widget> _buildGroupedTiles({required ValueChanged<NexusDestination> onTap}) {
-    final widgets = <Widget>[];
+  List<Widget> _buildSpaceTiles({required ValueChanged<NexusSpace> onTap}) {
     final scheme = Theme.of(context).colorScheme;
-    for (final group in NexusNavGroup.values) {
-      widgets.add(
+    final surfaces = NexusSurfaceColors.of(context);
+    return [
+      for (final space in NexusSpace.values)
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
-          child: Text(
-            group.label.toUpperCase(),
-            style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                  color: scheme.onSurfaceVariant,
-                  letterSpacing: 0.9,
-                  fontWeight: FontWeight.w700,
-                ),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+          child: ListTile(
+            dense: true,
+            selected: space == _activeSpace,
+            selectedTileColor: surfaces.elevated,
+            selectedColor: surfaces.accentPrimary,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(NexusTokens.radiusMd),
+              side: space == _activeSpace
+                  ? BorderSide(
+                      color: surfaces.accentPrimary.withValues(alpha: 0.35),
+                    )
+                  : BorderSide.none,
+            ),
+            leading: Icon(
+              space == _activeSpace ? space.selectedIcon : space.icon,
+              color: space == _activeSpace
+                  ? surfaces.accentPrimary
+                  : scheme.onSurfaceVariant,
+            ),
+            title: Text(
+              space.label,
+              style: TextStyle(
+                fontWeight:
+                    space == _activeSpace ? FontWeight.w600 : FontWeight.w500,
+              ),
+              overflow: TextOverflow.ellipsis,
+            ),
+            onTap: () => onTap(space),
           ),
         ),
-      );
-      for (final dest in NexusDestination.values.where((d) => d.group == group)) {
-        final active = dest == _selected;
-        widgets.add(
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
-            child: ListTile(
-              dense: true,
-              selected: active,
-              selectedTileColor: scheme.secondaryContainer,
-              selectedColor: scheme.onSecondaryContainer,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(NexusTokens.radiusMd),
-              ),
-              leading: Icon(active ? dest.selectedIcon : dest.icon),
-              title: Text(dest.label, overflow: TextOverflow.ellipsis),
-              onTap: () => onTap(dest),
-            ),
-          ),
-        );
-      }
-    }
-    return widgets;
+    ];
   }
 
   void _openPalette() {
     showNexusCommandPalette(
       context: context,
-      onNavigate: _select,
+      onNavigate: (dest) => _selectDestination(dest),
       themeController: widget.themeController,
+      repository: widget.repository,
     );
+  }
+
+  NexusSpaceTab? get _resolvedTab {
+    final tabs = _activeSpace.tabs;
+    if (tabs.isEmpty) return null;
+    if (_activeTabId != null) {
+      final exact = tabs.where((t) => t.id == _activeTabId).firstOrNull;
+      if (exact != null) return exact;
+    }
+    if (_selected == NexusDestination.search &&
+        _activeSpace == NexusSpace.library) {
+      return null;
+    }
+    return tabs.where((t) => !t.isPending && t.destination == _selected).firstOrNull ??
+        tabs.first;
   }
 
   @override
   Widget build(BuildContext context) {
+    final surfaces = NexusSurfaceColors.of(context);
+    final activeTab = _resolvedTab;
+    final appBarTitle = _selected == NexusDestination.search
+        ? 'Search'
+        : _activeSpace.label;
+
     return Shortcuts(
       shortcuts: const <ShortcutActivator, Intent>{
         SingleActivator(LogicalKeyboardKey.keyK, control: true):
@@ -144,192 +196,242 @@ class _AdaptiveShellState extends State<AdaptiveShell> {
         child: Focus(
           autofocus: true,
           child: LayoutBuilder(
-      builder: (context, constraints) {
-        final width = constraints.maxWidth;
-        final isCompact = width < NexusTokens.compactMax;
-        final isMedium = width >= NexusTokens.compactMax && width <= NexusTokens.mediumMax;
-        final isExpanded = width > NexusTokens.mediumMax;
+            builder: (context, constraints) {
+              final width = constraints.maxWidth;
+              final isCompact = width < NexusTokens.compactMax;
+              final isMedium = width >= NexusTokens.compactMax &&
+                  width <= NexusTokens.mediumMax;
+              final isExpanded = width > NexusTokens.mediumMax;
 
-        final body = FutureBuilder<ContractInfo>(
-          future: _contractFuture,
-          builder: (context, snapshot) {
-            return NexusViewBody(
-              destination: _selected,
-              repository: widget.repository,
-              contractInfo: snapshot.data,
-              contractError: snapshot.error,
-              isEngineLinked: widget.repository.isEngineLinked,
-              themeController: widget.themeController,
-              onNavigate: _select,
-            );
-          },
-        );
-
-        return Scaffold(
-          key: _scaffoldKey,
-          appBar: AppBar(
-            title: Text(_selected.label),
-            leading: isMedium
-                ? IconButton(
-                    tooltip: 'All views',
-                    icon: const Icon(Icons.menu),
-                    onPressed: () => _scaffoldKey.currentState?.openDrawer(),
-                  )
-                : isExpanded
-                    ? IconButton(
-                        tooltip: _sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar',
-                        icon: Icon(_sidebarCollapsed ? Icons.menu_open : Icons.menu),
-                        onPressed: () => setState(() => _sidebarCollapsed = !_sidebarCollapsed),
-                      )
-                    : null,
-            actions: [
-              IconButton(
-                tooltip: 'Quick jump (Ctrl/Cmd+K)',
-                icon: const Icon(Icons.search),
-                onPressed: _openPalette,
-              ),
-              _EngineStatusChip(
-                isLinked: widget.repository.isEngineLinked,
-                compact: isCompact,
-              ),
-              ValueListenableBuilder<ThemeMode>(
-                valueListenable: widget.themeController,
-                builder: (context, mode, _) {
-                  final icon = switch (mode) {
-                    ThemeMode.system => Icons.brightness_auto_outlined,
-                    ThemeMode.light => Icons.light_mode_outlined,
-                    ThemeMode.dark => Icons.dark_mode_outlined,
-                  };
-                  return IconButton(
-                    tooltip: 'Theme: ${mode.name} (tap to cycle)',
-                    icon: Icon(icon),
-                    onPressed: widget.themeController.cycle,
+              final body = FutureBuilder<ContractInfo>(
+                future: _contractFuture,
+                builder: (context, snapshot) {
+                  return NexusViewBody(
+                    destination: _selected,
+                    activeTab: activeTab,
+                    onSelectTab: _selectTab,
+                    onOpenSpotlight: _openPalette,
+                    selectedAiModel: _selectedAiModel,
+                    onOpenSpaceTab: (space, tabId) {
+                      final tab = space.tabs
+                          .where((t) => t.id == tabId)
+                          .firstOrNull;
+                      _selectDestination(
+                        tab?.destination ?? space.defaultDestination,
+                        tabId: tabId,
+                      );
+                    },
+                    repository: widget.repository,
+                    contractInfo: snapshot.data,
+                    contractError: snapshot.error,
+                    isEngineLinked: widget.repository.isEngineLinked,
+                    themeController: widget.themeController,
+                    onNavigate: (dest) => _selectDestination(dest),
                   );
                 },
-              ),
-              const SizedBox(width: 8),
-            ],
-          ),
-          drawer: isMedium
-              ? Drawer(
-                  child: SafeArea(
-                    child: ListView(
-                      padding: const EdgeInsets.only(bottom: 24),
-                      children: [
-                        const Padding(
-                          padding: EdgeInsets.fromLTRB(16, 16, 16, 4),
-                          child: Text(
-                            'NEXUS',
-                            style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
-                          ),
-                        ),
-                        ..._buildGroupedTiles(
-                          onTap: (dest) {
-                            Navigator.of(context).pop();
-                            _select(dest);
-                          },
-                        ),
-                      ],
-                    ),
+              );
+
+              return Scaffold(
+                key: _scaffoldKey,
+                appBar: AppBar(
+                  title: Text(appBarTitle),
+                  bottom: PreferredSize(
+                    preferredSize: const Size.fromHeight(1),
+                    child: Divider(height: 1, color: surfaces.hairline),
                   ),
-                )
-              : null,
-          body: Row(
-            children: [
-              if (isExpanded && !_sidebarCollapsed)
-                SizedBox(
-                  width: NexusTokens.sidebarWidth,
-                  child: Material(
-                    color: Theme.of(context).colorScheme.surfaceContainerLowest,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Padding(
-                          padding: EdgeInsets.fromLTRB(16, 12, 16, 4),
-                          child: Text(
-                            'NEXUS',
-                            style: TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: 1.2,
-                            ),
-                          ),
-                        ),
-                        Expanded(
+                  leading: isMedium
+                      ? IconButton(
+                          tooltip: 'All spaces',
+                          icon: const Icon(Icons.menu),
+                          onPressed: () =>
+                              _scaffoldKey.currentState?.openDrawer(),
+                        )
+                      : isExpanded
+                          ? IconButton(
+                              tooltip: _sidebarCollapsed
+                                  ? 'Expand sidebar'
+                                  : 'Collapse sidebar',
+                              icon: Icon(
+                                _sidebarCollapsed
+                                    ? Icons.menu_open
+                                    : Icons.menu,
+                              ),
+                              onPressed: () => setState(
+                                () => _sidebarCollapsed = !_sidebarCollapsed,
+                              ),
+                            )
+                          : null,
+                  actions: [
+                    IconButton(
+                      tooltip: 'Quick jump (Ctrl/Cmd+K)',
+                      icon: const Icon(Icons.search),
+                      onPressed: _openPalette,
+                    ),
+                    _EngineStatusChip(
+                      isLinked: widget.repository.isEngineLinked,
+                      compact: isCompact,
+                    ),
+                    LocalAiStatusButton(
+                      repository: widget.repository,
+                      selectedModel: _selectedAiModel,
+                      compact: isCompact,
+                      onModelChanged: (m) =>
+                          setState(() => _selectedAiModel = m),
+                    ),
+                    ValueListenableBuilder<ThemeMode>(
+                      valueListenable: widget.themeController,
+                      builder: (context, mode, _) {
+                        final icon = switch (mode) {
+                          ThemeMode.system => Icons.brightness_auto_outlined,
+                          ThemeMode.light => Icons.light_mode_outlined,
+                          ThemeMode.dark => Icons.dark_mode_outlined,
+                        };
+                        return IconButton(
+                          tooltip: 'Theme: ${mode.name} (tap to cycle)',
+                          icon: Icon(icon),
+                          onPressed: widget.themeController.cycle,
+                        );
+                      },
+                    ),
+                    const SizedBox(width: 8),
+                  ],
+                ),
+                drawer: isMedium
+                    ? Drawer(
+                        backgroundColor: surfaces.surface,
+                        child: SafeArea(
                           child: ListView(
                             padding: const EdgeInsets.only(bottom: 24),
-                            children: _buildGroupedTiles(onTap: _select),
+                            children: [
+                              const Padding(
+                                padding: EdgeInsets.fromLTRB(20, 18, 16, 10),
+                                child: Text(
+                                  'NEXUS',
+                                  style: TextStyle(
+                                    fontSize: 20,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: 1.4,
+                                  ),
+                                ),
+                              ),
+                              ..._buildSpaceTiles(
+                                onTap: (space) {
+                                  Navigator.of(context).pop();
+                                  _selectSpace(space);
+                                },
+                              ),
+                            ],
                           ),
                         ),
-                      ],
-                    ),
-                  ),
-                ),
-              if (isMedium || (isExpanded && _sidebarCollapsed))
-                NavigationRail(
-                  selectedIndex: compactPinnedDestinations.contains(_selected)
-                      ? compactPinnedDestinations.indexOf(_selected)
-                      : 3,
-                  onDestinationSelected: (idx) {
-                    if (idx < compactPinnedDestinations.length) {
-                      _select(compactPinnedDestinations[idx]);
-                    } else if (isMedium) {
-                      _scaffoldKey.currentState?.openDrawer();
-                    } else {
-                      setState(() => _sidebarCollapsed = false);
-                    }
-                  },
-                  labelType: NavigationRailLabelType.all,
-                  destinations: [
-                    for (final d in compactPinnedDestinations)
-                      NavigationRailDestination(
-                        icon: Icon(d.icon),
-                        selectedIcon: Icon(d.selectedIcon),
-                        label: Text(d.label),
+                      )
+                    : null,
+                body: Row(
+                  children: [
+                    if (isExpanded && !_sidebarCollapsed)
+                      SizedBox(
+                        width: NexusTokens.sidebarWidth,
+                        child: Material(
+                          color: surfaces.canvas,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Padding(
+                                padding: EdgeInsets.fromLTRB(20, 16, 16, 12),
+                                child: Text(
+                                  'NEXUS',
+                                  style: TextStyle(
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: 1.4,
+                                  ),
+                                ),
+                              ),
+                              Expanded(
+                                child: ListView(
+                                  padding: const EdgeInsets.only(bottom: 24),
+                                  children: _buildSpaceTiles(
+                                    onTap: _selectSpace,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
-                    const NavigationRailDestination(
-                      icon: Icon(Icons.apps_outlined),
-                      selectedIcon: Icon(Icons.apps),
-                      label: Text('More'),
-                    ),
+                    if (isMedium || (isExpanded && _sidebarCollapsed))
+                      NavigationRail(
+                        backgroundColor: surfaces.canvas,
+                        selectedIndex: compactPinnedSpaces.contains(_activeSpace)
+                            ? compactPinnedSpaces.indexOf(_activeSpace)
+                            : 3,
+                        onDestinationSelected: (idx) {
+                          if (idx < compactPinnedSpaces.length) {
+                            _selectSpace(compactPinnedSpaces[idx]);
+                          } else if (isMedium) {
+                            _scaffoldKey.currentState?.openDrawer();
+                          } else {
+                            setState(() => _sidebarCollapsed = false);
+                          }
+                        },
+                        labelType: NavigationRailLabelType.all,
+                        destinations: [
+                          for (final s in compactPinnedSpaces)
+                            NavigationRailDestination(
+                              icon: Icon(s.icon),
+                              selectedIcon: Icon(s.selectedIcon),
+                              label: Text(
+                                s == NexusSpace.storageStudio
+                                    ? 'Storage'
+                                    : s.label,
+                              ),
+                            ),
+                          const NavigationRailDestination(
+                            icon: Icon(Icons.apps_outlined),
+                            selectedIcon: Icon(Icons.apps),
+                            label: Text('More'),
+                          ),
+                        ],
+                      ),
+                    if (!isCompact)
+                      VerticalDivider(width: 1, color: surfaces.hairline),
+                    Expanded(child: body),
                   ],
                 ),
-              if (!isCompact) const VerticalDivider(width: 1),
-              Expanded(child: body),
-            ],
+                bottomNavigationBar: isCompact
+                    ? NavigationBar(
+                        backgroundColor: surfaces.surface,
+                        selectedIndex: compactPinnedSpaces.contains(_activeSpace)
+                            ? compactPinnedSpaces.indexOf(_activeSpace)
+                            : 3,
+                        onDestinationSelected: (idx) {
+                          if (idx < compactPinnedSpaces.length) {
+                            _selectSpace(compactPinnedSpaces[idx]);
+                          } else {
+                            _openMoreSheet();
+                          }
+                        },
+                        destinations: [
+                          for (final s in compactPinnedSpaces)
+                            NavigationDestination(
+                              icon: Icon(s.icon),
+                              selectedIcon: Icon(s.selectedIcon),
+                              label: s == NexusSpace.storageStudio
+                                  ? 'Storage'
+                                  : s.label,
+                            ),
+                          const NavigationDestination(
+                            icon: Icon(Icons.apps_outlined),
+                            selectedIcon: Icon(Icons.apps),
+                            label: 'More',
+                          ),
+                        ],
+                      )
+                    : null,
+              );
+            },
           ),
-          bottomNavigationBar: isCompact
-              ? NavigationBar(
-                  selectedIndex: compactPinnedDestinations.contains(_selected)
-                      ? compactPinnedDestinations.indexOf(_selected)
-                      : 3,
-                  onDestinationSelected: (idx) {
-                    if (idx < compactPinnedDestinations.length) {
-                      _select(compactPinnedDestinations[idx]);
-                    } else {
-                      _openMoreSheet();
-                    }
-                  },
-                  destinations: [
-                    for (final d in compactPinnedDestinations)
-                      NavigationDestination(
-                        icon: Icon(d.icon),
-                        selectedIcon: Icon(d.selectedIcon),
-                        label: d.label,
-                      ),
-                    const NavigationDestination(
-                      icon: Icon(Icons.apps_outlined),
-                      selectedIcon: Icon(Icons.apps),
-                      label: 'More',
-                    ),
-                  ],
-                )
-              : null,
-        );
-      },
         ),
       ),
-    ),
     );
   }
 }
@@ -363,7 +465,8 @@ class _EngineStatusChip extends StatelessWidget {
         icon: isLinked ? Icons.verified_outlined : Icons.link_off,
         label: isLinked ? 'Engine Linked' : 'Unlinked Scaffold',
         color: color,
-        semanticLabel: isLinked ? 'Rust engine linked' : 'Rust engine unlinked scaffold',
+        semanticLabel:
+            isLinked ? 'Rust engine linked' : 'Rust engine unlinked scaffold',
       ),
     );
   }

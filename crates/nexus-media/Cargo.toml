@@ -12,6 +12,7 @@ nexus-domain.workspace = true
 nexus-filesystem.workspace = true
 nexus-metadata.workspace = true
 nexus-jobs.workspace = true
+sha2.workspace = true
 
 [lints]
 workspace = true

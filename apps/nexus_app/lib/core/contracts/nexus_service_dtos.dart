@@ -222,6 +222,40 @@ class SearchFacetsDto {
       );
 }
 
+/// Multi-root, modality, size, and modified-date scoped search query (`Subphase 2.1.1`).
+class ScopedSearchQueryDto {
+  const ScopedSearchQueryDto({
+    this.query = '',
+    this.rootIds = const [],
+    this.modalities = const [],
+    this.minBytes,
+    this.maxBytes,
+    this.modifiedAfterEpoch,
+    this.limit = 50,
+    this.offset = 0,
+  });
+
+  final String query;
+  final List<String> rootIds;
+  final List<String> modalities;
+  final int? minBytes;
+  final int? maxBytes;
+  final int? modifiedAfterEpoch;
+  final int limit;
+  final int offset;
+
+  Map<String, dynamic> toJson() => {
+        'query': query,
+        'root_ids': rootIds,
+        'modalities': modalities,
+        'min_bytes': minBytes,
+        'max_bytes': maxBytes,
+        'modified_after_epoch': modifiedAfterEpoch,
+        'limit': limit,
+        'offset': offset,
+      };
+}
+
 class RichSearchHitDto {
   const RichSearchHitDto({
     required this.fileId,
@@ -229,7 +263,10 @@ class RichSearchHitDto {
     required this.relPath,
     required this.rootId,
     required this.ext,
+    this.sizeBytes = 0,
+    this.mtimeMs = 0,
     this.snippet,
+    this.matchedTimestampMs,
     required this.score,
   });
 
@@ -238,7 +275,10 @@ class RichSearchHitDto {
   final String relPath;
   final String rootId;
   final String ext;
+  final int sizeBytes;
+  final int mtimeMs;
   final String? snippet;
+  final int? matchedTimestampMs;
   final double score;
 
   factory RichSearchHitDto.fromJson(Map<String, dynamic> json) =>
@@ -248,7 +288,10 @@ class RichSearchHitDto {
         relPath: json['rel_path'] as String,
         rootId: json['root_id'] as String,
         ext: json['ext'] as String,
+        sizeBytes: json['size_bytes'] as int? ?? 0,
+        mtimeMs: json['mtime_ms'] as int? ?? 0,
         snippet: json['snippet'] as String?,
+        matchedTimestampMs: json['matched_timestamp_ms'] as int?,
         score: (json['score'] as num).toDouble(),
       );
 }
@@ -508,18 +551,75 @@ class FileOpDto {
       };
 }
 
+/// Honest local Ollama loopback runtime health snapshot (`Subphase 5.1.1`).
+class LocalAiHealthDto {
+  const LocalAiHealthDto({
+    required this.endpoint,
+    required this.available,
+    this.models = const [],
+    this.defaultModel,
+    this.outboundNetworkUsed = false,
+    required this.statusMessage,
+  });
+
+  final String endpoint;
+  final bool available;
+  final List<String> models;
+  final String? defaultModel;
+  final bool outboundNetworkUsed;
+  final String statusMessage;
+
+  factory LocalAiHealthDto.fromJson(Map<String, dynamic> json) =>
+      LocalAiHealthDto(
+        endpoint: json['endpoint'] as String? ?? 'http://127.0.0.1:11434',
+        available: json['available'] as bool? ?? false,
+        models: (json['models'] as List<dynamic>? ?? const []).cast<String>(),
+        defaultModel: json['default_model'] as String?,
+        outboundNetworkUsed: json['outbound_network_used'] as bool? ?? false,
+        statusMessage: json['status_message'] as String? ?? '',
+      );
+}
+
 class RagCitationDto {
   const RagCitationDto({
+    this.marker = '',
     required this.fileId,
     required this.displayName,
+    this.rootId = '',
+    this.relPath = '',
+    this.ext = '',
     required this.spanSummary,
+    this.page,
+    this.excerpt = '',
+    this.confidence = 0.0,
     required this.verified,
   });
 
+  final String marker;
   final int fileId;
   final String displayName;
+  final String rootId;
+  final String relPath;
+  final String ext;
   final String spanSummary;
+  final int? page;
+  final String excerpt;
+  final double confidence;
   final bool verified;
+
+  factory RagCitationDto.fromJson(Map<String, dynamic> json) => RagCitationDto(
+        marker: json['marker'] as String? ?? '',
+        fileId: json['file_id'] as int,
+        displayName: json['display_name'] as String,
+        rootId: json['root_id'] as String? ?? '',
+        relPath: json['rel_path'] as String? ?? '',
+        ext: json['ext'] as String? ?? '',
+        spanSummary: json['span_summary'] as String? ?? '',
+        page: json['page'] as int?,
+        excerpt: json['excerpt'] as String? ?? '',
+        confidence: (json['confidence'] as num?)?.toDouble() ?? 0.0,
+        verified: json['verified'] as bool? ?? false,
+      );
 }
 
 class RagAnswerDto {
@@ -528,14 +628,37 @@ class RagAnswerDto {
     required this.modelId,
     required this.outboundNetworkUsed,
     this.citations = const [],
+    this.rejectedMarkers = const [],
     this.injectionWarnings = const [],
+    this.hasUngroundedClaims = false,
+    this.retrievedSourceCount = 0,
   });
 
   final String answer;
   final String modelId;
   final bool outboundNetworkUsed;
   final List<RagCitationDto> citations;
+  final List<String> rejectedMarkers;
   final List<String> injectionWarnings;
+  final bool hasUngroundedClaims;
+  final int retrievedSourceCount;
+
+  factory RagAnswerDto.fromJson(Map<String, dynamic> json) => RagAnswerDto(
+        answer: json['answer'] as String,
+        modelId: json['model_id'] as String,
+        outboundNetworkUsed: json['outbound_network_used'] as bool? ?? false,
+        citations: (json['citations'] as List<dynamic>? ?? const [])
+            .map((e) => RagCitationDto.fromJson(e as Map<String, dynamic>))
+            .toList(growable: false),
+        rejectedMarkers:
+            (json['rejected_markers'] as List<dynamic>? ?? const [])
+                .cast<String>(),
+        injectionWarnings:
+            (json['injection_warnings'] as List<dynamic>? ?? const [])
+                .cast<String>(),
+        hasUngroundedClaims: json['has_ungrounded_claims'] as bool? ?? false,
+        retrievedSourceCount: json['retrieved_source_count'] as int? ?? 0,
+      );
 }
 
 class RelatedFileDto {
@@ -553,6 +676,281 @@ class RelatedFileDto {
         fileId: json['file_id'] as int,
         sharedEntityCount: json['shared_entity_count'] as int,
         maxConfidence: (json['max_confidence'] as num).toDouble(),
+      );
+}
+
+/// 2D spatial Knowledge Graph node (`Subphase 5.2.1`).
+class GraphNodeDto {
+  const GraphNodeDto({
+    required this.id,
+    required this.fileId,
+    required this.label,
+    required this.modality,
+    required this.cluster,
+    this.rootId = '',
+    this.relPath = '',
+    this.ext = '',
+    this.sizeBytes = 0,
+  });
+
+  final String id;
+  final int fileId;
+  final String label;
+  final String modality; // document, image, video, audio, other
+  final String cluster;
+  final String rootId;
+  final String relPath;
+  final String ext;
+  final int sizeBytes;
+
+  factory GraphNodeDto.fromJson(Map<String, dynamic> json) => GraphNodeDto(
+        id: json['id'] as String,
+        fileId: json['file_id'] as int,
+        label: json['label'] as String,
+        modality: json['modality'] as String? ?? 'other',
+        cluster: json['cluster'] as String? ?? '',
+        rootId: json['root_id'] as String? ?? '',
+        relPath: json['rel_path'] as String? ?? '',
+        ext: json['ext'] as String? ?? '',
+        sizeBytes: json['size_bytes'] as int? ?? 0,
+      );
+}
+
+/// Weighted edge inside [KnowledgeGraphSubgraphDto] (`Subphase 5.2.1`).
+class GraphEdgeDto {
+  const GraphEdgeDto({
+    required this.source,
+    required this.target,
+    required this.weight,
+    required this.reason,
+  });
+
+  final String source;
+  final String target;
+  final double weight;
+  final String reason;
+
+  factory GraphEdgeDto.fromJson(Map<String, dynamic> json) => GraphEdgeDto(
+        source: json['source'] as String,
+        target: json['target'] as String,
+        weight: (json['weight'] as num?)?.toDouble() ?? 0.5,
+        reason: json['reason'] as String? ?? '',
+      );
+}
+
+/// Subgraph snapshot returned by `getKnowledgeGraphSubgraph` (`Subphase 5.2.1`).
+class KnowledgeGraphSubgraphDto {
+  const KnowledgeGraphSubgraphDto({
+    this.centerFileId,
+    this.nodes = const [],
+    this.edges = const [],
+  });
+
+  final String? centerFileId;
+  final List<GraphNodeDto> nodes;
+  final List<GraphEdgeDto> edges;
+
+  factory KnowledgeGraphSubgraphDto.fromJson(Map<String, dynamic> json) =>
+      KnowledgeGraphSubgraphDto(
+        centerFileId: json['center_file_id'] as String?,
+        nodes: (json['nodes'] as List<dynamic>? ?? const [])
+            .map((e) => GraphNodeDto.fromJson(e as Map<String, dynamic>))
+            .toList(growable: false),
+        edges: (json['edges'] as List<dynamic>? ?? const [])
+            .map((e) => GraphEdgeDto.fromJson(e as Map<String, dynamic>))
+            .toList(growable: false),
+      );
+}
+
+/// Ambient Smart Lens bucket returned by `listSmartLenses` (`Subphase 6.1.1`).
+class SmartLensBucketDto {
+  const SmartLensBucketDto({
+    required this.id,
+    required this.title,
+    required this.description,
+    required this.fileCount,
+    required this.totalBytes,
+    this.files = const [],
+  });
+
+  final String id;
+  final String title;
+  final String description;
+  final int fileCount;
+  final int totalBytes;
+  final List<FileRef> files;
+
+  factory SmartLensBucketDto.fromJson(Map<String, dynamic> json) =>
+      SmartLensBucketDto(
+        id: json['id'] as String,
+        title: json['title'] as String,
+        description: json['description'] as String? ?? '',
+        fileCount: json['file_count'] as int? ?? 0,
+        totalBytes: json['total_bytes'] as int? ?? 0,
+        files: (json['files'] as List<dynamic>? ?? const [])
+            .map((e) => FileRef.fromJson(e as Map<String, dynamic>))
+            .toList(growable: false),
+      );
+}
+
+/// Status & copyable client config for the consent-gated local MCP server (`Subphase 6.3.2`).
+class McpStatusDto {
+  const McpStatusDto({
+    required this.enabled,
+    required this.bindAddr,
+    this.allowedRoots = const [],
+    required this.configSnippetJson,
+    this.tools = const [],
+  });
+
+  final bool enabled;
+  final String bindAddr;
+  final List<String> allowedRoots;
+  final String configSnippetJson;
+  final List<String> tools;
+
+  factory McpStatusDto.fromJson(Map<String, dynamic> json) => McpStatusDto(
+        enabled: json['enabled'] as bool? ?? false,
+        bindAddr: json['bind_addr'] as String? ?? '127.0.0.1:47470',
+        allowedRoots: (json['allowed_roots'] as List<dynamic>? ?? const [])
+            .map((e) => e as String)
+            .toList(growable: false),
+        configSnippetJson: json['config_snippet_json'] as String? ?? '{}',
+        tools: (json['tools'] as List<dynamic>? ?? const [])
+            .map((e) => e as String)
+            .toList(growable: false),
+      );
+}
+
+/// Local document expiry/renewal/action-date finding (`Subphase 6.2.2`).
+class ExpiryFindingDto {
+  const ExpiryFindingDto({
+    required this.fileId,
+    required this.displayName,
+    required this.relPath,
+    required this.rootId,
+    required this.ext,
+    required this.category,
+    required this.dateIso,
+    required this.excerpt,
+    this.detectedAtMs = 0,
+  });
+
+  final int fileId;
+  final String displayName;
+  final String relPath;
+  final String rootId;
+  final String ext;
+  final String category;
+  final String dateIso;
+  final String excerpt;
+  final int detectedAtMs;
+
+  factory ExpiryFindingDto.fromJson(Map<String, dynamic> json) =>
+      ExpiryFindingDto(
+        fileId: json['file_id'] as int,
+        displayName: json['display_name'] as String,
+        relPath: json['rel_path'] as String,
+        rootId: json['root_id'] as String,
+        ext: json['ext'] as String,
+        category: json['category'] as String,
+        dateIso: json['date_iso'] as String,
+        excerpt: json['excerpt'] as String? ?? '',
+        detectedAtMs: json['detected_at_ms'] as int? ?? 0,
+      );
+}
+
+/// Honest local OCR/STT tool availability & adaptive resource policy status (`Subphase 6.2.1`).
+class MultimodalIndexStatusDto {
+  const MultimodalIndexStatusDto({
+    required this.tesseractAvailable,
+    required this.whisperAvailable,
+    required this.policyDecision,
+    required this.maxWorkers,
+    this.throttleReason,
+  });
+
+  final bool tesseractAvailable;
+  final bool whisperAvailable;
+  final String policyDecision;
+  final int maxWorkers;
+  final String? throttleReason;
+
+  factory MultimodalIndexStatusDto.fromJson(Map<String, dynamic> json) =>
+      MultimodalIndexStatusDto(
+        tesseractAvailable: json['tesseract_available'] as bool? ?? false,
+        whisperAvailable: json['whisper_available'] as bool? ?? false,
+        policyDecision: json['policy_decision'] as String? ?? 'normal',
+        maxWorkers: json['max_workers'] as int? ?? 1,
+        throttleReason: json['throttle_reason'] as String?,
+      );
+}
+
+/// Summary of policy-governed local OCR or speech transcription (`Subphase 6.2.1`).
+class MultimodalIndexResultDto {
+  const MultimodalIndexResultDto({
+    required this.fileId,
+    required this.modality,
+    required this.chunksIndexed,
+    required this.engineUsed,
+    this.throttleReason,
+    required this.status,
+  });
+
+  final int fileId;
+  final String modality;
+  final int chunksIndexed;
+  final String engineUsed;
+  final String? throttleReason;
+  final String status;
+
+  factory MultimodalIndexResultDto.fromJson(Map<String, dynamic> json) =>
+      MultimodalIndexResultDto(
+        fileId: json['file_id'] as int,
+        modality: json['modality'] as String,
+        chunksIndexed: json['chunks_indexed'] as int? ?? 0,
+        engineUsed: json['engine_used'] as String,
+        throttleReason: json['throttle_reason'] as String?,
+        status: json['status'] as String,
+      );
+}
+
+/// Parsed plain-English virtual view specification (`Subphase 6.1.2`).
+class ParsedVirtualViewDto {
+  const ParsedVirtualViewDto({
+    required this.originalPrompt,
+    required this.query,
+    this.ext,
+    this.modalities = const [],
+    this.minBytes,
+    this.maxBytes,
+    this.modifiedAfterDays,
+    this.tag,
+    required this.summary,
+  });
+
+  final String originalPrompt;
+  final String query;
+  final String? ext;
+  final List<String> modalities;
+  final int? minBytes;
+  final int? maxBytes;
+  final int? modifiedAfterDays;
+  final String? tag;
+  final String summary;
+
+  factory ParsedVirtualViewDto.fromJson(Map<String, dynamic> json) =>
+      ParsedVirtualViewDto(
+        originalPrompt: json['original_prompt'] as String? ?? '',
+        query: json['query'] as String? ?? '',
+        ext: json['ext'] as String?,
+        modalities:
+            (json['modalities'] as List<dynamic>? ?? const []).cast<String>(),
+        minBytes: json['min_bytes'] as int?,
+        maxBytes: json['max_bytes'] as int?,
+        modifiedAfterDays: json['modified_after_days'] as int?,
+        tag: json['tag'] as String?,
+        summary: json['summary'] as String? ?? '',
       );
 }
 
@@ -816,5 +1214,313 @@ class ConsentGrantDto {
         scope: json['scope'] as String,
         grantedAtMs: json['granted_at_ms'] as int,
         revokedAtMs: json['revoked_at_ms'] as int?,
+      );
+}
+
+/// Detected local or removable storage volume descriptor (`EngineSession::list_volumes`).
+class VolumeDto {
+  const VolumeDto({
+    required this.id,
+    required this.label,
+    required this.mountPath,
+    required this.kind,
+    required this.access,
+    required this.available,
+    required this.isRemovable,
+    this.freeBytes,
+    this.totalBytes,
+  });
+
+  final String id;
+  final String label;
+  final String mountPath;
+  final String kind;
+  final String access;
+  final bool available;
+  final bool isRemovable;
+  final int? freeBytes;
+  final int? totalBytes;
+
+  factory VolumeDto.fromJson(Map<String, dynamic> json) => VolumeDto(
+        id: json['id'] as String,
+        label: json['label'] as String,
+        mountPath: json['mount_path'] as String,
+        kind: json['kind'] as String,
+        access: json['access'] as String,
+        available: json['available'] as bool,
+        isRemovable: json['is_removable'] as bool,
+        freeBytes: json['free_bytes'] as int?,
+        totalBytes: json['total_bytes'] as int?,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'label': label,
+        'mount_path': mountPath,
+        'kind': kind,
+        'access': access,
+        'available': available,
+        'is_removable': isRemovable,
+        'free_bytes': freeBytes,
+        'total_bytes': totalBytes,
+      };
+}
+
+/// Thumbnail cache descriptor returned by `getOrGenerateThumbnail` (`Subphase 3.1.1`).
+class ThumbnailDto {
+  const ThumbnailDto({
+    required this.fileId,
+    required this.cacheKey,
+    required this.cachePath,
+    required this.sourcePath,
+    required this.kind,
+    required this.ext,
+    required this.maxPx,
+    this.width,
+    this.height,
+    this.durationMs,
+    this.note,
+  });
+
+  final int fileId;
+  final String cacheKey;
+  final String cachePath;
+  final String sourcePath;
+  final String kind;
+  final String ext;
+  final int maxPx;
+  final int? width;
+  final int? height;
+  final int? durationMs;
+  final String? note;
+
+  bool get isCached => kind == 'cached';
+  bool get isImageSource => kind == 'image_source';
+  bool get isPdfClientRender => kind == 'pdf_client_render';
+  bool get isVideoPoster => kind == 'video_metadata_poster';
+
+  factory ThumbnailDto.fromJson(Map<String, dynamic> json) => ThumbnailDto(
+        fileId: json['file_id'] as int,
+        cacheKey: json['cache_key'] as String,
+        cachePath: json['cache_path'] as String,
+        sourcePath: json['source_path'] as String,
+        kind: json['kind'] as String,
+        ext: json['ext'] as String,
+        maxPx: json['max_px'] as int,
+        width: json['width'] as int?,
+        height: json['height'] as int?,
+        durationMs: json['duration_ms'] as int?,
+        note: json['note'] as String?,
+      );
+}
+
+/// Chronological media item returned inside a [MediaTimelineBucketDto] (`Subphase 3.2.1`).
+class MediaTimelineItemDto {
+  const MediaTimelineItemDto({
+    required this.fileId,
+    required this.displayName,
+    required this.relPath,
+    required this.rootId,
+    required this.ext,
+    required this.sizeBytes,
+    required this.mtimeMs,
+    this.width,
+    this.height,
+    this.dateSource = 'mtime',
+  });
+
+  final int fileId;
+  final String displayName;
+  final String relPath;
+  final String rootId;
+  final String ext;
+  final int sizeBytes;
+  final int mtimeMs;
+  final int? width;
+  final int? height;
+  final String dateSource;
+
+  bool get isLandscape => width != null && height != null && width! > height!;
+  bool get isPortrait => width != null && height != null && height! > width!;
+  bool get isSquare => width != null && height != null && width! == height!;
+  int get maxDim => (width ?? 0) > (height ?? 0) ? (width ?? 0) : (height ?? 0);
+
+  RichSearchHitDto toSearchHit() => RichSearchHitDto(
+        fileId: fileId,
+        displayName: displayName,
+        relPath: relPath,
+        rootId: rootId,
+        ext: ext,
+        sizeBytes: sizeBytes,
+        mtimeMs: mtimeMs,
+        score: 1.0,
+      );
+
+  factory MediaTimelineItemDto.fromJson(Map<String, dynamic> json) =>
+      MediaTimelineItemDto(
+        fileId: json['file_id'] as int,
+        displayName: json['display_name'] as String,
+        relPath: json['rel_path'] as String,
+        rootId: json['root_id'] as String,
+        ext: json['ext'] as String,
+        sizeBytes: json['size_bytes'] as int,
+        mtimeMs: json['mtime_ms'] as int,
+        width: json['width'] as int?,
+        height: json['height'] as int?,
+        dateSource: json['date_source'] as String? ?? 'mtime',
+      );
+}
+
+/// Monthly `YYYY-MM` media timeline bucket (`Subphase 3.2.1`).
+class MediaTimelineBucketDto {
+  const MediaTimelineBucketDto({
+    required this.monthKey,
+    required this.items,
+  });
+
+  final String monthKey;
+  final List<MediaTimelineItemDto> items;
+
+  factory MediaTimelineBucketDto.fromJson(Map<String, dynamic> json) =>
+      MediaTimelineBucketDto(
+        monthKey: json['month_key'] as String,
+        items: (json['items'] as List<dynamic>)
+            .map((e) => MediaTimelineItemDto.fromJson(e as Map<String, dynamic>))
+            .toList(growable: false),
+      );
+}
+
+/// Timestamped video scene boundary (`Subphase 3.2.2`).
+class SceneBoundaryDto {
+  const SceneBoundaryDto({required this.startMs, required this.endMs});
+
+  final int startMs;
+  final int endMs;
+
+  factory SceneBoundaryDto.fromJson(Map<String, dynamic> json) =>
+      SceneBoundaryDto(
+        startMs: json['start_ms'] as int,
+        endMs: json['end_ms'] as int,
+      );
+}
+
+/// Audio/video intelligence metadata returned by `getMediaIntelligence` (`Subphase 3.2.2`).
+class MediaIntelligenceDto {
+  const MediaIntelligenceDto({
+    required this.fileId,
+    required this.ext,
+    required this.mediaKind,
+    this.durationMs,
+    this.sampleRateHz,
+    this.channels,
+    this.waveformPeaks = const [],
+    this.sceneBoundaries = const [],
+    this.note,
+  });
+
+  final int fileId;
+  final String ext;
+  final String mediaKind;
+  final int? durationMs;
+  final int? sampleRateHz;
+  final int? channels;
+  final List<double> waveformPeaks;
+  final List<SceneBoundaryDto> sceneBoundaries;
+  final String? note;
+
+  factory MediaIntelligenceDto.fromJson(Map<String, dynamic> json) =>
+      MediaIntelligenceDto(
+        fileId: json['file_id'] as int,
+        ext: json['ext'] as String,
+        mediaKind: json['media_kind'] as String,
+        durationMs: json['duration_ms'] as int?,
+        sampleRateHz: json['sample_rate_hz'] as int?,
+        channels: json['channels'] as int?,
+        waveformPeaks: (json['waveform_peaks'] as List<dynamic>? ?? const [])
+            .map((e) => (e as num).toDouble())
+            .toList(growable: false),
+        sceneBoundaries: (json['scene_boundaries'] as List<dynamic>? ?? const [])
+            .map((e) => SceneBoundaryDto.fromJson(e as Map<String, dynamic>))
+            .toList(growable: false),
+        note: json['note'] as String?,
+      );
+}
+
+/// Unified exact (SHA-256) or visual (`dHash`) duplicate cluster (`Subphase 4.1.1`).
+class DuplicateClusterDto {
+  const DuplicateClusterDto({
+    required this.clusterId,
+    required this.matchType,
+    required this.reclaimableBytes,
+    required this.files,
+  });
+
+  final String clusterId;
+  final String matchType; // 'exact' or 'visual'
+  final int reclaimableBytes;
+  final List<FileRef> files;
+
+  bool get isExact => matchType == 'exact';
+  bool get isVisual => matchType == 'visual';
+
+  factory DuplicateClusterDto.fromJson(Map<String, dynamic> json) =>
+      DuplicateClusterDto(
+        clusterId: json['cluster_id'] as String,
+        matchType: json['match_type'] as String,
+        reclaimableBytes: json['reclaimable_bytes'] as int,
+        files: (json['files'] as List<dynamic>)
+            .map((e) => FileRef.fromJson(e as Map<String, dynamic>))
+            .toList(growable: false),
+      );
+}
+
+/// Execution mode for approval-gated cleanup (`Subphase 4.1.3`).
+enum CleanupMode {
+  recycleBin('recycle_bin'),
+  permanentDelete('permanent_delete');
+
+  const CleanupMode(this.wireValue);
+  final String wireValue;
+}
+
+/// Per-file failure detail returned by `executeApprovedCleanup`.
+class CleanupFailureDto {
+  const CleanupFailureDto({required this.fileId, required this.reason});
+
+  final String fileId;
+  final String reason;
+
+  factory CleanupFailureDto.fromJson(Map<String, dynamic> json) =>
+      CleanupFailureDto(
+        fileId: json['file_id'] as String,
+        reason: json['reason'] as String,
+      );
+}
+
+/// Outcome returned by `executeApprovedCleanup` (`Subphase 4.1.3`).
+class CleanupResultDto {
+  const CleanupResultDto({
+    required this.mode,
+    required this.removedFileIds,
+    required this.reclaimedBytes,
+    this.failed = const [],
+    this.searchOutboxSynced = false,
+  });
+
+  final String mode;
+  final List<int> removedFileIds;
+  final int reclaimedBytes;
+  final List<CleanupFailureDto> failed;
+  final bool searchOutboxSynced;
+
+  factory CleanupResultDto.fromJson(Map<String, dynamic> json) =>
+      CleanupResultDto(
+        mode: json['mode'] as String,
+        removedFileIds: (json['removed_file_ids'] as List<dynamic>).cast<int>(),
+        reclaimedBytes: json['reclaimed_bytes'] as int,
+        failed: (json['failed'] as List<dynamic>? ?? const [])
+            .map((e) => CleanupFailureDto.fromJson(e as Map<String, dynamic>))
+            .toList(growable: false),
+        searchOutboxSynced: json['search_outbox_synced'] as bool? ?? false,
       );
 }

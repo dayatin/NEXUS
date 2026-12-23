@@ -6,8 +6,8 @@ use nexus_documents::{ExtractionLimits, extract_text_document};
 use nexus_domain::{CollectionKind, FileRef};
 use nexus_kernel::{CancelToken, FileId, NexusError, NexusErrorCode, NexusResult, RootId};
 use nexus_search::{
-    FacetBucket, NexusSearchIndex, OutboxSyncStats, SearchFacets, SearchHit, SearchHitRich,
-    SearchPage, SearchQuery,
+    FacetBucket, NexusSearchIndex, OutboxSyncStats, ScopedSearchQuery as SearchScopedQuery,
+    SearchFacets, SearchHit, SearchHitRich, SearchPage, SearchQuery,
 };
 use nexus_storage::collections::{CollectionRecord, SmartCollectionRule};
 use serde::{Deserialize, Serialize};
@@ -75,6 +75,36 @@ impl From<SearchFacets> for SearchFacetsDto {
     }
 }
 
+/// Serializable multi-root, modality, size, and date scoped search query (`Subphase 2.1.1`).
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ScopedSearchQuery {
+    /// Free-text query (empty matches all documents inside active scopes).
+    #[serde(default)]
+    pub query: String,
+    /// Optional root ID allowlist (empty = all indexed roots).
+    #[serde(default)]
+    pub root_ids: Vec<String>,
+    /// Optional modality names (`documents`/`docs`, `images`, `videos`, `audio`).
+    #[serde(default)]
+    pub modalities: Vec<String>,
+    /// Optional inclusive minimum file size in bytes.
+    pub min_bytes: Option<u64>,
+    /// Optional inclusive maximum file size in bytes.
+    pub max_bytes: Option<u64>,
+    /// Optional inclusive modification cutoff as Unix epoch seconds.
+    pub modified_after_epoch: Option<i64>,
+    /// Maximum hits (`1..=500`).
+    #[serde(default = "default_scoped_limit")]
+    pub limit: usize,
+    /// Zero-based pagination offset.
+    #[serde(default)]
+    pub offset: usize,
+}
+
+const fn default_scoped_limit() -> usize {
+    50
+}
+
 /// Serializable hydrated search hit with snippet and canonical metadata (`BUG-009`).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct RichSearchHitDto {
@@ -88,8 +118,17 @@ pub struct RichSearchHitDto {
     pub root_id: String,
     /// Lowercase extension without leading dot.
     pub ext: String,
+    /// Canonical file size in bytes.
+    #[serde(default)]
+    pub size_bytes: u64,
+    /// Last modification timestamp in Unix ms.
+    #[serde(default)]
+    pub mtime_ms: i64,
     /// Plain-text UTF-8 excerpt (untrusted data).
     pub snippet: Option<String>,
+    /// Optional start timestamp (ms) of the first matching transcript chunk (`Subphase 6.2.1`).
+    #[serde(default)]
+    pub matched_timestamp_ms: Option<u64>,
     /// BM25 relevance score.
     pub score: f32,
 }
@@ -102,7 +141,10 @@ impl From<SearchHitRich> for RichSearchHitDto {
             rel_path: h.rel_path,
             root_id: h.root_id.0,
             ext: h.ext,
+            size_bytes: h.size_bytes,
+            mtime_ms: h.mtime_ms,
             snippet: h.snippet,
+            matched_timestamp_ms: h.matched_timestamp_ms,
             score: h.score,
         }
     }
@@ -395,6 +437,28 @@ impl EngineSession {
             &self.store,
             cancel,
         )?))
+    }
+
+    /// Execute a multi-root, modality, size, and modified-date scoped search (`Subphase 2.1.1`).
+    pub fn scoped_search(
+        &self,
+        req: &ScopedSearchQuery,
+        cancel: &CancelToken,
+    ) -> NexusResult<SearchPageDto> {
+        let q = SearchScopedQuery {
+            query: req.query.clone(),
+            root_ids: req.root_ids.clone(),
+            modalities: req.modalities.clone(),
+            min_bytes: req.min_bytes,
+            max_bytes: req.max_bytes,
+            modified_after_epoch: req.modified_after_epoch,
+            limit: req.limit.clamp(1, MAX_PAGE_LIMIT),
+            offset: req.offset,
+        };
+        Ok(SearchPageDto::from(
+            self.require_search()?
+                .scoped_search_page(&q, &self.store, cancel)?,
+        ))
     }
 
     /// Exact untokenized lookup by root-relative path (`_`-safe).
@@ -710,9 +774,264 @@ impl EngineSession {
         Ok(abs.to_string_lossy().into_owned())
     }
 
+    /// Look up or plan a safe local thumbnail inside the per-user thumbnail cache (`Subphase 3.1.1`).
+    pub fn get_or_generate_thumbnail(
+        &self,
+        file_id: u64,
+        max_px: u32,
+    ) -> NexusResult<ThumbnailDto> {
+        let file = self.store.get_file(FileId(file_id))?.ok_or_else(|| {
+            NexusError::new(
+                NexusErrorCode::NotFound,
+                format!("file not found: {file_id}"),
+                false,
+            )
+        })?;
+        let root_path = self.canonical_root_path(&file.root_id.0)?;
+        let abs = nexus_filesystem::resolve_within_root(&root_path, &file.rel_path)?;
+        let hash_hex = file.content_hash.as_ref().map(|h| bytes_to_hex(h));
+        let cache_dir = nexus_media::resolve_default_thumbs_dir();
+        let desc = nexus_media::plan_or_lookup_thumbnail(
+            file_id,
+            &abs,
+            &file.ext,
+            file.size_bytes,
+            file.mtime_ms,
+            hash_hex.as_deref(),
+            &cache_dir,
+            max_px,
+        )?;
+        Ok(ThumbnailDto {
+            file_id: desc.file_id,
+            cache_key: desc.cache_key,
+            cache_path: desc.cache_path.to_string_lossy().into_owned(),
+            source_path: desc.source_path.to_string_lossy().into_owned(),
+            kind: desc.kind.as_str().to_owned(),
+            ext: desc.ext,
+            max_px: desc.max_px,
+            width: desc.width,
+            height: desc.height,
+            duration_ms: desc.duration_ms,
+            note: desc.note,
+        })
+    }
+
+    /// Group indexed media items chronologically by `YYYY-MM` (UTC `mtime` fallback when EXIF is absent).
+    pub fn list_media_timeline(
+        &self,
+        root_ids: &[String],
+        media_type: &str,
+    ) -> NexusResult<Vec<MediaTimelineBucketDto>> {
+        let exts = nexus_search::modality_extensions(media_type);
+        let filter_roots: std::collections::HashSet<&str> = root_ids
+            .iter()
+            .map(|r| r.trim())
+            .filter(|r| !r.is_empty())
+            .collect();
+        let files = self
+            .store
+            .browse_files(&nexus_storage::collections::BrowseFilter {
+                limit: MAX_PAGE_LIMIT,
+                offset: 0,
+                ..nexus_storage::collections::BrowseFilter::default()
+            })?;
+
+        let mut by_month: std::collections::BTreeMap<String, Vec<MediaTimelineItemDto>> =
+            std::collections::BTreeMap::new();
+        let lim = nexus_media::MediaLimits::default();
+
+        for f in files {
+            if !filter_roots.is_empty() && !filter_roots.contains(f.root_id.0.as_str()) {
+                continue;
+            }
+            let ext_lower = f.ext.to_ascii_lowercase();
+            if !exts.is_empty() && !exts.contains(&ext_lower.as_str()) {
+                continue;
+            }
+            let (width, height) = if matches!(
+                ext_lower.as_str(),
+                "png" | "jpg" | "jpeg" | "webp" | "gif" | "bmp"
+            ) {
+                self.canonical_root_path(&f.root_id.0)
+                    .ok()
+                    .and_then(|rp| nexus_filesystem::resolve_within_root(&rp, &f.rel_path).ok())
+                    .and_then(|abs| nexus_media::inspect_image_file_header(&abs, &lim).ok())
+                    .map(|h| (Some(h.width), Some(h.height)))
+                    .unwrap_or((None, None))
+            } else {
+                (None, None)
+            };
+            let month_key = epoch_ms_to_year_month(f.mtime_ms);
+            by_month
+                .entry(month_key)
+                .or_default()
+                .push(MediaTimelineItemDto {
+                    file_id: f.id.0,
+                    display_name: f.display_name,
+                    rel_path: f.rel_path,
+                    root_id: f.root_id.0,
+                    ext: ext_lower,
+                    size_bytes: f.size_bytes,
+                    mtime_ms: f.mtime_ms,
+                    width,
+                    height,
+                    date_source: "mtime".to_owned(),
+                });
+        }
+
+        let mut buckets: Vec<MediaTimelineBucketDto> = by_month
+            .into_iter()
+            .rev()
+            .map(|(month_key, mut items)| {
+                items.sort_by_key(|item| std::cmp::Reverse(item.mtime_ms));
+                MediaTimelineBucketDto { month_key, items }
+            })
+            .collect();
+        // Ensure any "unknown" bucket sorts to the end cleanly.
+        if let Some(pos) = buckets.iter().position(|b| b.month_key == "unknown") {
+            let unknown = buckets.remove(pos);
+            buckets.push(unknown);
+        }
+        Ok(buckets)
+    }
+
+    /// Inspect audio/video header metadata, PCM16 WAV waveform peaks, and scene boundaries (`Subphase 3.2.2`).
+    pub fn get_media_intelligence(&self, file_id: u64) -> NexusResult<MediaIntelligenceDto> {
+        let file = self.store.get_file(FileId(file_id))?.ok_or_else(|| {
+            NexusError::new(
+                NexusErrorCode::NotFound,
+                format!("file not found: {file_id}"),
+                false,
+            )
+        })?;
+        let root_path = self.canonical_root_path(&file.root_id.0)?;
+        let abs = nexus_filesystem::resolve_within_root(&root_path, &file.rel_path)?;
+        let ext = file.ext.to_ascii_lowercase();
+        let lim = nexus_media::MediaLimits::default();
+        let header = nexus_media::inspect_av_file_header(&abs, &lim)?;
+
+        let mut note = header.note;
+        let waveform_peaks = if ext == "wav" {
+            extract_wav_pcm16_peaks(&abs, 48)
+        } else {
+            if header.media_kind == "audio" && note.is_none() {
+                note = Some("Compressed audio waveform requires an optional decoder.".to_owned());
+            }
+            Vec::new()
+        };
+        if header.media_kind == "video" && note.is_none() {
+            note = Some("Scene boundaries require decoded video keyframes.".to_owned());
+        }
+
+        Ok(MediaIntelligenceDto {
+            file_id,
+            ext,
+            media_kind: header.media_kind,
+            duration_ms: header.duration_ms,
+            sample_rate_hz: header.sample_rate_hz,
+            channels: header.channels,
+            waveform_peaks,
+            scene_boundaries: Vec::new(),
+            note,
+        })
+    }
+
     fn require_search(&self) -> NexusResult<&NexusSearchIndex> {
         self.search_index.as_ref().ok_or_else(search_not_open_err)
     }
+}
+
+/// Serializable media item returned inside a [`MediaTimelineBucketDto`].
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MediaTimelineItemDto {
+    /// Canonical file ID.
+    pub file_id: u64,
+    /// Display filename.
+    pub display_name: String,
+    /// Root-relative path.
+    pub rel_path: String,
+    /// Owning storage root ID.
+    pub root_id: String,
+    /// Lowercase extension without leading dot.
+    pub ext: String,
+    /// Canonical file size in bytes.
+    pub size_bytes: u64,
+    /// Modification timestamp (Unix ms).
+    pub mtime_ms: i64,
+    /// Image width in pixels when inspected safely.
+    pub width: Option<u32>,
+    /// Image height in pixels when inspected safely.
+    pub height: Option<u32>,
+    /// Source of the timeline date (`"exif"` or `"mtime"`).
+    pub date_source: String,
+}
+
+/// Chronological `YYYY-MM` media bucket (`Subphase 3.2.1`).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MediaTimelineBucketDto {
+    /// Bucket key in `YYYY-MM` UTC format (or `"unknown"` when timestamp unavailable).
+    pub month_key: String,
+    /// Items ordered newest-first inside the bucket.
+    pub items: Vec<MediaTimelineItemDto>,
+}
+
+/// Timestamped video scene boundary (`Subphase 3.2.2`).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SceneBoundaryDto {
+    /// Inclusive start timestamp in milliseconds.
+    pub start_ms: u64,
+    /// Exclusive end timestamp in milliseconds.
+    pub end_ms: u64,
+}
+
+/// Audio/video intelligence summary returned by [`EngineSession::get_media_intelligence`].
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct MediaIntelligenceDto {
+    /// Canonical file ID.
+    pub file_id: u64,
+    /// Lowercase extension without leading dot.
+    pub ext: String,
+    /// Coarse media kind (`audio`, `video`, or `other`).
+    pub media_kind: String,
+    /// Container duration in milliseconds when parsed safely.
+    pub duration_ms: Option<u64>,
+    /// Audio sample rate in Hz when parsed safely.
+    pub sample_rate_hz: Option<u32>,
+    /// Audio channel count when parsed safely.
+    pub channels: Option<u16>,
+    /// Normalized waveform peaks (`0.0..=1.0`); empty when compressed/unavailable.
+    pub waveform_peaks: Vec<f32>,
+    /// Video scene boundaries; empty honestly when no decoder frames are indexed.
+    pub scene_boundaries: Vec<SceneBoundaryDto>,
+    /// Honest note describing unavailable decoded features.
+    pub note: Option<String>,
+}
+
+/// Serializable thumbnail descriptor returned by [`EngineSession::get_or_generate_thumbnail`].
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ThumbnailDto {
+    /// Canonical file ID.
+    pub file_id: u64,
+    /// Deterministic 24-hex-char SHA-256 cache key.
+    pub cache_key: String,
+    /// Absolute target `.png` path inside the local thumbnail cache dir.
+    pub cache_path: String,
+    /// Original file absolute path (never moved or mutated).
+    pub source_path: String,
+    /// Resolution strategy (`cached`, `image_source`, `pdf_client_render`, `video_metadata_poster`, `unavailable`).
+    pub kind: String,
+    /// Lowercase extension without leading dot.
+    pub ext: String,
+    /// Clamped max edge length in pixels.
+    pub max_px: u32,
+    /// Verified image width when available.
+    pub width: Option<u32>,
+    /// Verified image height when available.
+    pub height: Option<u32>,
+    /// Parsed video duration in ms when available.
+    pub duration_ms: Option<u64>,
+    /// Honest diagnostic note for fallback kinds.
+    pub note: Option<String>,
 }
 
 fn search_not_open_err() -> NexusError {
@@ -738,4 +1057,74 @@ fn now_ms() -> i64 {
         .ok()
         .and_then(|d| i64::try_from(d.as_millis()).ok())
         .unwrap_or(0)
+}
+
+/// Pure-safe Gregorian UTC `YYYY-MM` formatter using Howard Hinnant's civil-from-days algorithm.
+fn epoch_ms_to_year_month(mtime_ms: i64) -> String {
+    if mtime_ms <= 0 {
+        return "unknown".to_owned();
+    }
+    let days = mtime_ms.div_euclid(86_400_000);
+    let z = days + 719_468;
+    let era = if z >= 0 { z } else { z - 146_096 } / 146_097;
+    let doe = (z - era * 146_097) as u64; // [0, 146096]
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365; // [0, 399]
+    let y = (yoe as i64) + era * 400;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100); // [0, 365]
+    let mp = (5 * doy + 2) / 153; // [0, 11]
+    let m = if mp < 10 { mp + 3 } else { mp - 9 }; // [1, 12]
+    let year = if m <= 2 { y + 1 } else { y };
+    format!("{year:04}-{m:02}")
+}
+
+/// Bounded PCM16 WAV peak extractor (reads at most 2 MiB, zero `unsafe`, zero GPL codecs).
+fn extract_wav_pcm16_peaks(path: &Path, bins: usize) -> Vec<f32> {
+    use std::io::Read;
+    const MAX_SCAN_BYTES: usize = 2 * 1024 * 1024;
+    let Ok(f) = std::fs::File::open(path) else {
+        return Vec::new();
+    };
+    let mut buf = Vec::new();
+    if f.take(MAX_SCAN_BYTES as u64).read_to_end(&mut buf).is_err() {
+        return Vec::new();
+    }
+    if buf.len() < 44 || &buf[0..4] != b"RIFF" || &buf[8..12] != b"WAVE" {
+        return Vec::new();
+    }
+    let mut pos = 12usize;
+    let mut bits_per_sample: u16 = 0;
+    let mut audio_format: u16 = 0;
+    let mut data_slice: Option<&[u8]> = None;
+    while pos + 8 <= buf.len() {
+        let id = &buf[pos..pos + 4];
+        let size =
+            u32::from_le_bytes([buf[pos + 4], buf[pos + 5], buf[pos + 6], buf[pos + 7]]) as usize;
+        let payload_start = pos + 8;
+        let payload_end = payload_start.saturating_add(size).min(buf.len());
+        if id == b"fmt " && payload_end - payload_start >= 16 {
+            audio_format = u16::from_le_bytes([buf[payload_start], buf[payload_start + 1]]);
+            bits_per_sample =
+                u16::from_le_bytes([buf[payload_start + 14], buf[payload_start + 15]]);
+        } else if id == b"data" {
+            data_slice = Some(&buf[payload_start..payload_end]);
+            break;
+        }
+        pos = payload_start.saturating_add(size).saturating_add(size % 2);
+    }
+    if audio_format != 1 || bits_per_sample != 16 {
+        return Vec::new();
+    }
+    let Some(data) = data_slice else {
+        return Vec::new();
+    };
+    let samples: Vec<f32> = data
+        .as_chunks::<2>()
+        .0
+        .iter()
+        .map(|c| f32::from(i16::from_le_bytes(*c)) / 32_768.0)
+        .collect();
+    if samples.is_empty() {
+        return Vec::new();
+    }
+    nexus_media::compute_waveform_peaks(&samples, bins)
 }

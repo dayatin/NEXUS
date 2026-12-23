@@ -91,6 +91,12 @@ mod tests {
         let db = base.join("db.sqlite").to_string_lossy().into_owned();
         let idx = base.join("idx").to_string_lossy().into_owned();
         api::open_engine(db, Some(idx)).expect("open engine");
+        let vols_raw = api::list_volumes_json().expect("list volumes");
+        let vols: Vec<serde_json::Value> = serde_json::from_str(&vols_raw).expect("volumes json");
+        assert!(
+            !vols.is_empty(),
+            "at least one local volume should be visible"
+        );
         api::add_root_json(
             "r1".to_owned(),
             "WS".to_owned(),

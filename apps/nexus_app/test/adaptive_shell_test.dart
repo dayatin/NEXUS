@@ -23,27 +23,37 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('Expanded desktop shell navigates across all 16 views with zero overflow',
+  testWidgets('Expanded desktop shell navigates across all 6 primary spaces and top tabs',
       (tester) async {
     final controller = ThemeController(ThemeMode.light);
     await pumpAtSize(tester, const Size(1280, 800), controller);
 
+    expect(NexusSpace.values.length, 6);
     expect(NexusDestination.values.length, 16);
-    final sidebarScrollable = find.byType(Scrollable).first;
-    for (final dest in NexusDestination.values) {
-      final target = find.widgetWithText(ListTile, dest.label);
-      await tester.scrollUntilVisible(
-        target,
-        120,
-        scrollable: sidebarScrollable,
-      );
-      await tester.tap(target.first);
+
+    for (final space in NexusSpace.values) {
+      final target = find.widgetWithText(ListTile, space.label);
+      expect(target, findsOneWidget, reason: 'sidebar space ${space.label}');
+      await tester.tap(target);
       await tester.pumpAndSettle();
-      expect(tester.takeException(), isNull, reason: 'overflow on ${dest.label}');
+      expect(tester.takeException(), isNull, reason: 'overflow on ${space.label}');
+
+      for (final tab in space.tabs) {
+        final chip = find.byKey(ValueKey('tab-${space.name}-${tab.id}'));
+        await tester.ensureVisible(chip);
+        await tester.tap(chip);
+        await tester.pumpAndSettle();
+        expect(
+          tester.takeException(),
+          isNull,
+          reason: 'overflow on ${space.label} -> ${tab.label}',
+        );
+      }
     }
   });
 
-  testWidgets('Medium tablet shell renders NavigationRail and drawer', (tester) async {
+  testWidgets('Medium tablet shell renders NavigationRail and 6-space drawer',
+      (tester) async {
     final controller = ThemeController(ThemeMode.system);
     await pumpAtSize(tester, const Size(800, 900), controller);
 
@@ -52,38 +62,67 @@ void main() {
     await tester.tap(find.byIcon(Icons.menu));
     await tester.pumpAndSettle();
     expect(find.byType(Drawer), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(Drawer),
+        matching: find.text('Storage Studio'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byType(Drawer),
+        matching: find.text('Intelligence'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byType(Drawer),
+        matching: find.text('Automation'),
+      ),
+      findsOneWidget,
+    );
   });
 
-  testWidgets('Compact mobile shell renders NavigationBar and More sheet', (tester) async {
+  testWidgets('Compact mobile shell renders NavigationBar and 6-space More sheet',
+      (tester) async {
     final controller = ThemeController(ThemeMode.dark);
     await pumpAtSize(tester, const Size(400, 800), controller);
 
     expect(find.byType(NavigationBar), findsOneWidget);
     await tester.tap(find.text('More'));
     await tester.pumpAndSettle();
-    final sheetScrollable = find.byType(Scrollable).last;
-    await tester.scrollUntilVisible(
-      find.text('Knowledge Graph'),
-      120,
-      scrollable: sheetScrollable,
+    expect(
+      find.descendant(
+        of: find.byType(BottomSheet),
+        matching: find.text('Intelligence'),
+      ),
+      findsOneWidget,
     );
-    expect(find.text('AI Workspace'), findsOneWidget);
-    expect(find.text('Knowledge Graph'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(BottomSheet),
+        matching: find.text('Automation'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byType(BottomSheet),
+        matching: find.text('Settings'),
+      ),
+      findsOneWidget,
+    );
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Live ThemeMode switching works in Settings without restart', (tester) async {
+  testWidgets('Live ThemeMode switching works in Settings without restart',
+      (tester) async {
     final controller = ThemeController(ThemeMode.system);
     await pumpAtSize(tester, const Size(1280, 800), controller);
 
-    final sidebarScrollable = find.byType(Scrollable).first;
-    final settingsTile = find.widgetWithText(ListTile, 'Settings');
-    await tester.scrollUntilVisible(
-      settingsTile,
-      150,
-      scrollable: sidebarScrollable,
-    );
-    await tester.tap(settingsTile.first);
+    await tester.tap(find.widgetWithText(ListTile, 'Settings'));
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Dark'));

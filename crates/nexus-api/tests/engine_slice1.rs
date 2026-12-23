@@ -158,3 +158,59 @@ fn engine_volume_discovery_permission_probe_and_root_availability_refresh() {
 
     let _ = fs::remove_dir_all(&base);
 }
+
+#[test]
+fn engine_cold_storage_retains_metadata_and_search_when_drive_offline() {
+    use nexus_domain::Availability;
+
+    let base = temp_dir("cold-storage");
+    let root = base.join("usb_archive");
+    fs::create_dir_all(&root).expect("mkdir root");
+    fs::write(
+        root.join("backup_notes.txt"),
+        "cold archive searchable text",
+    )
+    .expect("write");
+
+    let mut engine = EngineSession::open_in_memory().expect("open");
+    engine.open_search_in_ram().expect("search");
+    engine
+        .add_root("usb-cold", "USB Archive", &root)
+        .expect("add");
+    assert_eq!(
+        engine
+            .index_root("usb-cold", true, None)
+            .expect("idx")
+            .indexed,
+        1
+    );
+    engine.sync_search_outbox(50).expect("sync");
+    let fid = engine
+        .exact_path_lookup("backup_notes.txt")
+        .expect("lookup")
+        .expect("fid");
+
+    // Simulate unplugging the removable drive.
+    fs::remove_dir_all(&root).expect("unplug");
+    let refreshed = engine.refresh_root_availability().expect("refresh offline");
+    assert_eq!(refreshed[0].availability, Availability::OfflineDrive);
+
+    // SQLite metadata AND Tantivy search remain completely intact!
+    let stat = engine.stat_file(fid).expect("stat").expect("file retained");
+    assert_eq!(stat.availability, Availability::OfflineDrive);
+    assert_eq!(
+        engine
+            .exact_path_lookup("backup_notes.txt")
+            .expect("still searchable"),
+        Some(fid)
+    );
+
+    // Reconnect drive -> availability restores to Online cleanly.
+    fs::create_dir_all(&root).expect("remount");
+    let back = engine.refresh_root_availability().expect("refresh online");
+    assert_eq!(back[0].availability, Availability::Online);
+    let stat_back = engine.stat_file(fid).expect("stat back").expect("file");
+    assert_eq!(stat_back.availability, Availability::Online);
+
+    let _ = fs::remove_dir_all(&base);
+}

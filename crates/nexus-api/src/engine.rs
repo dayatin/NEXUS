@@ -60,6 +60,12 @@ pub struct VolumeDto {
     pub available: bool,
     /// True only when mount evidence indicates a removable device.
     pub is_removable: bool,
+    /// Free capacity in bytes when reported safely by the OS (`None` if unavailable).
+    #[serde(default)]
+    pub free_bytes: Option<u64>,
+    /// Total capacity in bytes when reported safely by the OS (`None` if unavailable).
+    #[serde(default)]
+    pub total_bytes: Option<u64>,
 }
 
 /// Serializable non-destructive root permission probe result (`S3-P3.1-01`).
@@ -247,9 +253,9 @@ pub struct EngineSession {
     pub(crate) search_index: Option<NexusSearchIndex>,
     pub(crate) vector_store: Option<QuantizedVectorStore>,
     pub(crate) edit_sessions: HashMap<String, EditSession>,
-    scheduler: JobScheduler,
+    pub(crate) scheduler: JobScheduler,
     cancel_tokens: HashMap<String, CancelToken>,
-    next_job_seq: u64,
+    pub(crate) next_job_seq: u64,
 }
 
 impl EngineSession {
@@ -318,6 +324,8 @@ impl EngineSession {
                 access: v.access.as_str().to_owned(),
                 available: v.available,
                 is_removable: v.is_removable,
+                free_bytes: None,
+                total_bytes: None,
             })
             .collect()
     }
@@ -344,18 +352,29 @@ impl EngineSession {
         let mut updated = Vec::with_capacity(existing.len());
         for mut rec in existing {
             let (online, status) = check_root_availability(&rec.canonical_uri);
+            let has_indexed_files = !self.store.list_active_files_for_root(&rec.id)?.is_empty();
             let (next_avail, outcome) = if online {
                 (Availability::Online, "online")
             } else if status.reason.as_deref() == Some("permission_denied") {
                 (Availability::Revoked, "revoked")
-            } else if !status.exists {
+            } else if !status.exists && !has_indexed_files {
                 (Availability::Missing, "missing")
             } else {
+                // Keep cold-storage catalog entries searchable as OfflineDrive without purging.
                 (Availability::OfflineDrive, "offline_drive")
             };
             if rec.availability != next_avail {
                 rec.availability = next_avail;
-                self.store.upsert_root(&rec)?;
+                if next_avail == Availability::OfflineDrive {
+                    let _ = nexus_indexer::mark_root_offline(&mut self.store, &rec.id)?;
+                } else {
+                    self.store.upsert_root(&rec)?;
+                    if next_avail == Availability::Online {
+                        let _ = self
+                            .store
+                            .set_root_files_availability(&rec.id, Availability::Online)?;
+                    }
+                }
                 self.store.append_audit(
                     "system",
                     "root_availability_changed",

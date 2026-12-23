@@ -145,3 +145,61 @@ List<ConsentGrantDto> decodeConsentGrantsJson(String raw) =>
 
 FilePreviewDto decodeFilePreviewJson(String raw) =>
     FilePreviewDto.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+
+List<VolumeDto> decodeVolumesJson(String raw) =>
+    (jsonDecode(raw) as List<dynamic>)
+        .map((e) => VolumeDto.fromJson(e as Map<String, dynamic>))
+        .toList(growable: false);
+
+ThumbnailDto decodeThumbnailJson(String raw) =>
+    ThumbnailDto.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+
+List<MediaTimelineBucketDto> decodeMediaTimelineJson(String raw) =>
+    (jsonDecode(raw) as List<dynamic>)
+        .map((e) => MediaTimelineBucketDto.fromJson(e as Map<String, dynamic>))
+        .toList(growable: false);
+
+MediaIntelligenceDto decodeMediaIntelligenceJson(String raw) =>
+    MediaIntelligenceDto.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+
+List<DuplicateClusterDto> decodeDuplicateClustersJson(String raw) =>
+    (jsonDecode(raw) as List<dynamic>)
+        .map((e) => DuplicateClusterDto.fromJson(e as Map<String, dynamic>))
+        .toList(growable: false);
+
+CleanupResultDto decodeCleanupResultJson(String raw) =>
+    CleanupResultDto.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+
+LocalAiHealthDto decodeLocalAiHealthJson(String raw) =>
+    LocalAiHealthDto.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+
+RagAnswerDto decodeRagAnswerJson(String raw) =>
+    RagAnswerDto.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+
+KnowledgeGraphSubgraphDto decodeKnowledgeGraphSubgraphJson(String raw) =>
+    KnowledgeGraphSubgraphDto.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+
+List<SmartLensBucketDto> decodeSmartLensesJson(String raw) =>
+    (jsonDecode(raw) as List<dynamic>)
+        .map((e) => SmartLensBucketDto.fromJson(e as Map<String, dynamic>))
+        .toList(growable: false);
+
+ParsedVirtualViewDto decodeParsedVirtualViewJson(String raw) =>
+    ParsedVirtualViewDto.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+
+CollectionDto decodeCollectionJson(String raw) =>
+    CollectionDto.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+
+MultimodalIndexStatusDto decodeMultimodalIndexStatusJson(String raw) =>
+    MultimodalIndexStatusDto.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+
+MultimodalIndexResultDto decodeMultimodalIndexResultJson(String raw) =>
+    MultimodalIndexResultDto.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+
+List<ExpiryFindingDto> decodeExpiryFindingsJson(String raw) =>
+    (jsonDecode(raw) as List<dynamic>)
+        .map((e) => ExpiryFindingDto.fromJson(e as Map<String, dynamic>))
+        .toList(growable: false);
+
+McpStatusDto decodeMcpStatusJson(String raw) =>
+    McpStatusDto.fromJson(jsonDecode(raw) as Map<String, dynamic>);

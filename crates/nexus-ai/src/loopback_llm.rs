@@ -218,6 +218,107 @@ impl LlmRunner for LoopbackLlmRunner {
     }
 }
 
+/// Query a loopback-only Ollama-compatible `/api/tags` endpoint for installed model names.
+///
+/// Enforces strict loopback resolution (`127.0.0.1` / `localhost` / `::1`) and bounded reads.
+pub fn probe_ollama_models(host: &str, port: u16, timeout: Duration) -> NexusResult<Vec<String>> {
+    let endpoint = LoopbackEndpoint::parse(host, port, "/api/tags")?;
+    let target = if endpoint.host.contains(':') {
+        format!("[{}]:{}", endpoint.host, endpoint.port)
+    } else {
+        format!("{}:{}", endpoint.host, endpoint.port)
+    };
+    let addr = target
+        .to_socket_addrs()
+        .ok()
+        .and_then(|mut it| it.find(|a| a.ip().is_loopback()))
+        .ok_or_else(|| {
+            NexusError::new(
+                NexusErrorCode::PermissionDenied,
+                format!("Ollama endpoint '{target}' did not resolve to loopback"),
+                false,
+            )
+        })?;
+    let mut stream = std::net::TcpStream::connect_timeout(&addr, timeout).map_err(|e| {
+        NexusError::new(
+            NexusErrorCode::ModelUnavailable,
+            format!("Ollama unavailable at {addr} ({e})"),
+            true,
+        )
+    })?;
+    let _ = stream.set_read_timeout(Some(timeout));
+    let _ = stream.set_write_timeout(Some(timeout));
+    let http = format!(
+        "GET {} HTTP/1.1\r\nHost: {}:{}\r\nConnection: close\r\n\r\n",
+        endpoint.path, endpoint.host, endpoint.port
+    );
+    stream.write_all(http.as_bytes()).map_err(|e| {
+        NexusError::new(
+            NexusErrorCode::ModelUnavailable,
+            format!("failed probing Ollama /api/tags: {e}"),
+            true,
+        )
+    })?;
+    const MAX_TAGS_BYTES: usize = 2 * 1024 * 1024;
+    let mut raw = Vec::new();
+    stream
+        .take(MAX_TAGS_BYTES as u64 + 1)
+        .read_to_end(&mut raw)
+        .map_err(|e| {
+            NexusError::new(
+                NexusErrorCode::ModelUnavailable,
+                format!("failed reading Ollama /api/tags: {e}"),
+                true,
+            )
+        })?;
+    if raw.len() > MAX_TAGS_BYTES {
+        return Err(NexusError::new(
+            NexusErrorCode::ResourceLimit,
+            "Ollama /api/tags response exceeded 2 MiB cap",
+            false,
+        ));
+    }
+    let resp = String::from_utf8_lossy(&raw);
+    let (headers, body) = resp.split_once("\r\n\r\n").ok_or_else(|| {
+        NexusError::new(
+            NexusErrorCode::CorruptData,
+            "malformed HTTP response from Ollama /api/tags",
+            false,
+        )
+    })?;
+    let status_line = headers.lines().next().unwrap_or("");
+    if !status_line.contains(" 200") {
+        return Err(NexusError::new(
+            NexusErrorCode::ModelUnavailable,
+            format!("Ollama /api/tags returned '{status_line}'"),
+            true,
+        ));
+    }
+    Ok(parse_ollama_tags_body(body))
+}
+
+/// Extract model names from an Ollama `/api/tags` JSON payload (supports chunked or plain JSON).
+pub fn parse_ollama_tags_body(body: &str) -> Vec<String> {
+    let mut models = Vec::new();
+    let mut rest = body;
+    while let Some(idx) = rest.find("\"name\"") {
+        let after_key = &rest[idx + "\"name\"".len()..];
+        let Some(colon) = after_key.find(':') else {
+            break;
+        };
+        let after_colon = after_key[colon + 1..].trim_start();
+        if let Some(stripped) = after_colon.strip_prefix('"')
+            && let Ok(name) = parse_json_string(stripped)
+            && !name.trim().is_empty()
+            && !models.contains(&name)
+        {
+            models.push(name);
+        }
+        rest = after_colon;
+    }
+    models
+}
+
 fn json_escape(input: &str) -> String {
     let mut out = String::with_capacity(input.len() + 2);
     out.push('"');

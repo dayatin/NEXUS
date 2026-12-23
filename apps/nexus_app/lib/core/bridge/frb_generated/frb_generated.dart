@@ -7,1769 +7,2807 @@ import 'api.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'frb_generated.dart';
-import 'frb_generated.io.dart' if (dart.library.js_interop) 'frb_generated.web.dart';
+import 'frb_generated.io.dart'
+    if (dart.library.js_interop) 'frb_generated.web.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
+/// Main entrypoint of the Rust API
+class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
+  @internal
+  static final instance = RustLib._();
+
+  RustLib._();
+
+  /// Initialize flutter_rust_bridge
+  static Future<void> init({
+    RustLibApi? api,
+    BaseHandler? handler,
+    ExternalLibrary? externalLibrary,
+    bool forceSameCodegenVersion = true,
+  }) async {
+    await instance.initImpl(
+      api: api,
+      handler: handler,
+      externalLibrary: externalLibrary,
+      forceSameCodegenVersion: forceSameCodegenVersion,
+    );
+  }
+
+  /// Initialize flutter_rust_bridge in mock mode.
+  /// No libraries for FFI are loaded.
+  static void initMock({required RustLibApi api}) {
+    instance.initMockImpl(api: api);
+  }
+
+  /// Dispose flutter_rust_bridge
+  ///
+  /// The call to this function is optional, since flutter_rust_bridge (and everything else)
+  /// is automatically disposed when the app stops.
+  static void dispose() => instance.disposeImpl();
+
+  @override
+  ApiImplConstructor<RustLibApiImpl, RustLibWire> get apiImplConstructor =>
+      RustLibApiImpl.new;
+
+  @override
+  WireConstructor<RustLibWire> get wireConstructor =>
+      RustLibWire.fromExternalLibrary;
+
+  @override
+  Future<void> executeRustInitializers() async {}
+
+  @override
+  ExternalLibraryLoaderConfig get defaultExternalLibraryLoaderConfig =>
+      kDefaultExternalLibraryLoaderConfig;
+
+  @override
+  String get codegenVersion => '2.13.0';
+
+  @override
+  int get rustContentHash => -1081756566;
+
+  static const kDefaultExternalLibraryLoaderConfig =
+      ExternalLibraryLoaderConfig(
+        stem: 'nexus_frb_glue',
+        ioDirectory: '../../crates/nexus-frb-glue/target/release/',
+        webPrefix: 'pkg/',
+        wasmBindgenName: 'wasm_bindgen',
+      );
+}
+
+abstract class RustLibApi extends BaseApi {
+  Future<String> crateApiAddRootJson({
+    required String rootId,
+    required String label,
+    required String path,
+  });
+
+  Future<String> crateApiApplyEditTextJson({
+    required String sessionId,
+    required String newText,
+  });
+
+  Future<void> crateApiApproveTagSuggestion({
+    required BigInt fileId,
+    required String tag,
+    required double confidence,
+  });
+
+  Future<String> crateApiAskLibraryRagJson({
+    required String prompt,
+    required String rootIdsJson,
+    String? model,
+  });
+
+  Future<String> crateApiAskRagHonest({required String question});
+
+  Future<void> crateApiAttachTag({
+    required BigInt fileId,
+    required String tagName,
+  });
+
+  Future<String> crateApiBrowseFilesJson({required String reqJson});
+
+  Future<bool> crateApiCancelOp({required String opId});
+
+  Future<String> crateApiCheckLocalAiHealthJson();
+
+  Future<String> crateApiCheckMultimodalToolsJson({String? whisperModelPath});
 
-                /// Main entrypoint of the Rust API
-                class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
-                  @internal
-                  static final instance = RustLib._();
+  Future<String> crateApiCleanupRecommendationsJson({
+    required BigInt minLargeBytes,
+    required PlatformInt64 staleBeforeMs,
+    required int limit,
+  });
 
-                  RustLib._();
+  Future<bool> crateApiCloseEditSession({required String sessionId});
 
-                  /// Initialize flutter_rust_bridge
-                  static Future<void> init({
-                    RustLibApi? api,
-                    BaseHandler? handler,
-                    ExternalLibrary? externalLibrary,
-                    bool forceSameCodegenVersion = true,
-                  }) async {
-                    await instance.initImpl(
-                      api: api,
-                      handler: handler,
-                      externalLibrary: externalLibrary,
-                      forceSameCodegenVersion: forceSameCodegenVersion,
-                    );
-                  }
+  Future<void> crateApiCloseEngine();
 
-                  /// Initialize flutter_rust_bridge in mock mode.
-                  /// No libraries for FFI are loaded.
-                  static void initMock({
-                    required RustLibApi api,
-                  }) {
-                    instance.initMockImpl(
-                      api: api,
-                    );
-                  }
+  Future<String> crateApiCopyFileJson({
+    required String rootId,
+    required String fromRel,
+    required String toRel,
+  });
 
-                  /// Dispose flutter_rust_bridge
-                  ///
-                  /// The call to this function is optional, since flutter_rust_bridge (and everything else)
-                  /// is automatically disposed when the app stops.
-                  static void dispose() => instance.disposeImpl();
+  Future<void> crateApiCreateCollectionJson({required String collectionJson});
 
-                  @override
-                  ApiImplConstructor<RustLibApiImpl, RustLibWire> get apiImplConstructor => RustLibApiImpl.new;
+  Future<bool> crateApiDeleteCollection({required String id});
 
-                  @override
-                  WireConstructor<RustLibWire> get wireConstructor => RustLibWire.fromExternalLibrary;
+  Future<bool> crateApiDetachTag({
+    required BigInt fileId,
+    required String tagName,
+  });
 
-                  @override
-                  Future<void> executeRustInitializers() async {
-                    
-                    
-                  }
+  Future<String> crateApiDiagnosticsJson();
 
-                  @override
-                  ExternalLibraryLoaderConfig get defaultExternalLibraryLoaderConfig => kDefaultExternalLibraryLoaderConfig;
+  Future<bool> crateApiDiscardRecoveryDraft({
+    required String recoveryDir,
+    required String sessionId,
+  });
 
-                  @override
-                  String get codegenVersion => '2.13.0';
+  Future<BigInt?> crateApiExactPathLookup({required String relPath});
 
-                  @override
-                  int get rustContentHash => 1866881690;
+  Future<String> crateApiExecuteApprovedCleanupJson({
+    required String fileIdsJson,
+    required String mode,
+    required String approvalToken,
+  });
 
-                  static const kDefaultExternalLibraryLoaderConfig = ExternalLibraryLoaderConfig(
-                    stem: 'nexus_frb_glue',
-                    ioDirectory: '../../crates/nexus-frb-glue/target/release/',
-                    webPrefix: 'pkg/',
-                    wasmBindgenName: 'wasm_bindgen',
-                  );
-                }
-                
+  Future<String> crateApiExtractTextPreviewJson({
+    required BigInt fileId,
+    required BigInt maxBytes,
+  });
 
-                abstract class RustLibApi extends BaseApi {
-                  Future<String> crateApiAddRootJson({required String rootId , required String label , required String path });
+  Future<String> crateApiFindDuplicatesJson();
 
-Future<String> crateApiApplyEditTextJson({required String sessionId , required String newText });
+  Future<String> crateApiFormatFidelityReportJson();
 
-Future<void> crateApiApproveTagSuggestion({required BigInt fileId , required String tag , required double confidence });
+  Future<String> crateApiGetContractInfoJson();
 
-Future<String> crateApiAskRagHonest({required String question });
+  Future<String> crateApiGetKnowledgeGraphSubgraphJson({
+    String? centerFileId,
+    required int maxNodes,
+  });
 
-Future<void> crateApiAttachTag({required BigInt fileId , required String tagName });
+  Future<String> crateApiGetMcpStatusJson({required String allowedRootsJson});
 
-Future<String> crateApiBrowseFilesJson({required String reqJson });
+  Future<String> crateApiGetMediaIntelligenceJson({required BigInt fileId});
 
-Future<bool> crateApiCancelOp({required String opId });
+  Future<String> crateApiGetOrGenerateThumbnailJson({
+    required BigInt fileId,
+    required int maxPx,
+  });
 
-Future<String> crateApiCleanupRecommendationsJson({required BigInt minLargeBytes , required PlatformInt64 staleBeforeMs , required int limit });
+  Future<String> crateApiHandleMcpJsonrpcJson({
+    required String allowedRootsJson,
+    required String requestJson,
+  });
 
-Future<bool> crateApiCloseEditSession({required String sessionId });
+  Future<String> crateApiIndexFileMultimodalJson({
+    required BigInt fileId,
+    String? language,
+    String? whisperModelPath,
+  });
 
-Future<void> crateApiCloseEngine();
+  Future<String> crateApiIndexRootJson({
+    required String rootId,
+    required bool computeHashes,
+    String? opId,
+  });
 
-Future<String> crateApiCopyFileJson({required String rootId , required String fromRel , required String toRel });
+  Future<bool> crateApiIntegrityCheck();
 
-Future<void> crateApiCreateCollectionJson({required String collectionJson });
+  Future<String> crateApiKgRelatedFilesJson({
+    required BigInt fileId,
+    required double minConfidence,
+    required int limit,
+  });
 
-Future<bool> crateApiDeleteCollection({required String id });
+  Future<String> crateApiListAllowlistedWorkflowActionsJson();
 
-Future<bool> crateApiDetachTag({required BigInt fileId , required String tagName });
+  Future<String> crateApiListAuditLogJson({required int limit});
 
-Future<String> crateApiDiagnosticsJson();
+  Future<String> crateApiListCollectionsJson();
 
-Future<bool> crateApiDiscardRecoveryDraft({required String recoveryDir , required String sessionId });
+  Future<String> crateApiListConsentGrantsJson();
 
-Future<BigInt?> crateApiExactPathLookup({required String relPath });
+  Future<String> crateApiListDirectoryJson({
+    required String rootId,
+    required String relDir,
+    required int limit,
+    required int offset,
+  });
 
-Future<String> crateApiExtractTextPreviewJson({required BigInt fileId , required BigInt maxBytes });
+  Future<String> crateApiListDuplicateClustersJson({
+    required bool includeVisual,
+    required int hammingThreshold,
+  });
 
-Future<String> crateApiFindDuplicatesJson();
+  Future<String> crateApiListExpiryFindingsJson({required BigInt limit});
 
-Future<String> crateApiFormatFidelityReportJson();
+  Future<String> crateApiListMediaTimelineJson({
+    required String rootIdsJson,
+    required String mediaType,
+  });
 
-Future<String> crateApiGetContractInfoJson();
+  Future<String> crateApiListModulesJson();
 
-Future<String> crateApiIndexRootJson({required String rootId , required bool computeHashes , String? opId });
+  Future<String> crateApiListRecoveryDraftsJson({required String recoveryDir});
 
-Future<bool> crateApiIntegrityCheck();
+  Future<String> crateApiListRootsJson();
 
-Future<String> crateApiKgRelatedFilesJson({required BigInt fileId , required double minConfidence , required int limit });
+  Future<String> crateApiListSmartLensesJson({required int maxItemsPerLens});
 
-Future<String> crateApiListAllowlistedWorkflowActionsJson();
+  Future<String> crateApiListTagsForFileJson({required BigInt fileId});
 
-Future<String> crateApiListAuditLogJson({required int limit });
+  Future<String> crateApiListVolumesJson();
 
-Future<String> crateApiListCollectionsJson();
+  Future<String> crateApiMoveFileJson({
+    required String rootId,
+    required String fromRel,
+    required String toRel,
+  });
 
-Future<String> crateApiListConsentGrantsJson();
+  Future<String> crateApiOpenEditSessionJson({
+    required String sessionId,
+    required BigInt fileId,
+  });
 
-Future<String> crateApiListDirectoryJson({required String rootId , required String relDir , required int limit , required int offset });
+  Future<String> crateApiOpenEngine({
+    required String dbPath,
+    String? searchDir,
+  });
 
-Future<String> crateApiListModulesJson();
+  Future<String> crateApiParseNlVirtualViewJson({required String prompt});
 
-Future<String> crateApiListRecoveryDraftsJson({required String recoveryDir });
+  Future<String> crateApiPlanTagOrganizationJson({required BigInt fileId});
 
-Future<String> crateApiListRootsJson();
+  Future<String> crateApiPreviewFileJson({
+    required BigInt fileId,
+    required BigInt maxBytes,
+  });
 
-Future<String> crateApiListTagsForFileJson({required BigInt fileId });
+  Future<String> crateApiPreviewWorkflowTagRuleJson({
+    required String ruleId,
+    required String name,
+    required BigInt fileId,
+    String? extFilter,
+    required String tag,
+    required bool sourceIsUntrustedContent,
+  });
 
-Future<String> crateApiMoveFileJson({required String rootId , required String fromRel , required String toRel });
+  Future<String> crateApiRecommendRelatedFilesJson({
+    required BigInt fileId,
+    required double minKgConfidence,
+    required int limit,
+  });
 
-Future<String> crateApiOpenEditSessionJson({required String sessionId , required BigInt fileId });
+  Future<String> crateApiRecoverEditSessionJson({
+    required String rootId,
+    required String recoveryDir,
+    required String sessionId,
+  });
 
-Future<String> crateApiOpenEngine({required String dbPath , String? searchDir });
+  Future<String> crateApiRedoEditJson({required String sessionId});
 
-Future<String> crateApiPlanTagOrganizationJson({required BigInt fileId });
+  Future<void> crateApiRejectTagSuggestion({
+    required BigInt fileId,
+    required String tag,
+    String? reason,
+  });
 
-Future<String> crateApiPreviewFileJson({required BigInt fileId , required BigInt maxBytes });
+  Future<bool> crateApiRemoveRoot({required String rootId});
 
-Future<String> crateApiPreviewWorkflowTagRuleJson({required String ruleId , required String name , required BigInt fileId , String? extFilter , required String tag , required bool sourceIsUntrustedContent });
+  Future<String> crateApiRenameFileJson({
+    required String rootId,
+    required String fromRel,
+    required String toRel,
+  });
 
-Future<String> crateApiRecommendRelatedFilesJson({required BigInt fileId , required double minKgConfidence , required int limit });
+  Future<String> crateApiResolveFilePath({required BigInt fileId});
 
-Future<String> crateApiRecoverEditSessionJson({required String rootId , required String recoveryDir , required String sessionId });
+  Future<int> crateApiRevokeConsent({
+    required String provider,
+    required String scope,
+  });
 
-Future<String> crateApiRedoEditJson({required String sessionId });
+  Future<String> crateApiSaveEditConflictCopy({
+    required String sessionId,
+    required String rootId,
+    required String stamp,
+  });
 
-Future<void> crateApiRejectTagSuggestion({required BigInt fileId , required String tag , String? reason });
+  Future<String> crateApiSaveEditSessionJson({
+    required String sessionId,
+    required String rootId,
+  });
 
-Future<bool> crateApiRemoveRoot({required String rootId });
+  Future<String> crateApiSaveNlVirtualViewJson({
+    required String name,
+    required String prompt,
+  });
 
-Future<String> crateApiRenameFileJson({required String rootId , required String fromRel , required String toRel });
+  Future<String> crateApiScanExpiryRadarJson({
+    required BigInt maxFiles,
+    required BigInt limit,
+  });
 
-Future<String> crateApiResolveFilePath({required BigInt fileId });
+  Future<String> crateApiScopedSearchJson({required String queryJson});
 
-Future<int> crateApiRevokeConsent({required String provider , required String scope });
+  Future<String> crateApiSearchFilesJson({required String reqJson});
 
-Future<String> crateApiSaveEditConflictCopy({required String sessionId , required String rootId , required String stamp });
+  Future<String> crateApiSearchFilesPageJson({required String reqJson});
 
-Future<String> crateApiSaveEditSessionJson({required String sessionId , required String rootId });
+  Future<String> crateApiSecurityPostureJson();
 
-Future<String> crateApiSearchFilesJson({required String reqJson });
+  Future<String> crateApiSetMcpEnabledJson({
+    required bool enabled,
+    required String allowedRootsJson,
+  });
 
-Future<String> crateApiSearchFilesPageJson({required String reqJson });
+  Future<String> crateApiStorageSummaryJson();
 
-Future<String> crateApiSecurityPostureJson();
+  Future<String> crateApiSupportedEditFormatsJson();
 
-Future<String> crateApiStorageSummaryJson();
+  Future<String> crateApiSyncSearchOutboxJson({required int batchLimit});
 
-Future<String> crateApiSupportedEditFormatsJson();
+  Future<String> crateApiSyncStatusJson();
 
-Future<String> crateApiSyncSearchOutboxJson({required int batchLimit });
+  Future<String> crateApiUndoEditJson({required String sessionId});
+}
 
-Future<String> crateApiSyncStatusJson();
+class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
+  RustLibApiImpl({
+    required super.handler,
+    required super.wire,
+    required super.generalizedFrbRustBinding,
+    required super.portManager,
+  });
 
-Future<String> crateApiUndoEditJson({required String sessionId });
-
-
-                }
-                
-
-                class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
-                  RustLibApiImpl({
-                    required super.handler,
-                    required super.wire,
-                    required super.generalizedFrbRustBinding,
-                    required super.portManager,
-                  });
-
-                  @override Future<String> crateApiAddRootJson({required String rootId , required String label , required String path })  { return handler.executeNormal(NormalTask(
-            callFfi: (port_) {
-              var arg0 = cst_encode_String(rootId);
-var arg1 = cst_encode_String(label);
-var arg2 = cst_encode_String(path);
-            return wire.wire__crate__api__add_root_json(port_, arg0, arg1, arg2);
-            
-            },
-            codec: 
-        DcoCodec(
+  @override
+  Future<String> crateApiAddRootJson({
+    required String rootId,
+    required String label,
+    required String path,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          var arg0 = cst_encode_String(rootId);
+          var arg1 = cst_encode_String(label);
+          var arg2 = cst_encode_String(path);
+          return wire.wire__crate__api__add_root_json(port_, arg0, arg1, arg2);
+        },
+        codec: DcoCodec(
           decodeSuccessData: dco_decode_String,
           decodeErrorData: dco_decode_String,
-        )
-        ,
-            constMeta: kCrateApiAddRootJsonConstMeta,
-            argValues: [rootId, label, path],
-            apiImpl: this,
-        )); }
+        ),
+        constMeta: kCrateApiAddRootJsonConstMeta,
+        argValues: [rootId, label, path],
+        apiImpl: this,
+      ),
+    );
+  }
 
+  TaskConstMeta get kCrateApiAddRootJsonConstMeta => const TaskConstMeta(
+    debugName: "add_root_json",
+    argNames: ["rootId", "label", "path"],
+  );
 
-        TaskConstMeta get kCrateApiAddRootJsonConstMeta => const TaskConstMeta(
-            debugName: "add_root_json",
-            argNames: ["rootId", "label", "path"],
-        );
-        
-
-@override Future<String> crateApiApplyEditTextJson({required String sessionId , required String newText })  { return handler.executeNormal(NormalTask(
-            callFfi: (port_) {
-              var arg0 = cst_encode_String(sessionId);
-var arg1 = cst_encode_String(newText);
-            return wire.wire__crate__api__apply_edit_text_json(port_, arg0, arg1);
-            
-            },
-            codec: 
-        DcoCodec(
+  @override
+  Future<String> crateApiApplyEditTextJson({
+    required String sessionId,
+    required String newText,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          var arg0 = cst_encode_String(sessionId);
+          var arg1 = cst_encode_String(newText);
+          return wire.wire__crate__api__apply_edit_text_json(port_, arg0, arg1);
+        },
+        codec: DcoCodec(
           decodeSuccessData: dco_decode_String,
           decodeErrorData: dco_decode_String,
-        )
-        ,
-            constMeta: kCrateApiApplyEditTextJsonConstMeta,
-            argValues: [sessionId, newText],
-            apiImpl: this,
-        )); }
+        ),
+        constMeta: kCrateApiApplyEditTextJsonConstMeta,
+        argValues: [sessionId, newText],
+        apiImpl: this,
+      ),
+    );
+  }
 
+  TaskConstMeta get kCrateApiApplyEditTextJsonConstMeta => const TaskConstMeta(
+    debugName: "apply_edit_text_json",
+    argNames: ["sessionId", "newText"],
+  );
 
-        TaskConstMeta get kCrateApiApplyEditTextJsonConstMeta => const TaskConstMeta(
-            debugName: "apply_edit_text_json",
-            argNames: ["sessionId", "newText"],
-        );
-        
-
-@override Future<void> crateApiApproveTagSuggestion({required BigInt fileId , required String tag , required double confidence })  { return handler.executeNormal(NormalTask(
-            callFfi: (port_) {
-              var arg0 = cst_encode_u_64(fileId);
-var arg1 = cst_encode_String(tag);
-var arg2 = cst_encode_f_64(confidence);
-            return wire.wire__crate__api__approve_tag_suggestion(port_, arg0, arg1, arg2);
-            
-            },
-            codec: 
-        DcoCodec(
+  @override
+  Future<void> crateApiApproveTagSuggestion({
+    required BigInt fileId,
+    required String tag,
+    required double confidence,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          var arg0 = cst_encode_u_64(fileId);
+          var arg1 = cst_encode_String(tag);
+          var arg2 = cst_encode_f_64(confidence);
+          return wire.wire__crate__api__approve_tag_suggestion(
+            port_,
+            arg0,
+            arg1,
+            arg2,
+          );
+        },
+        codec: DcoCodec(
           decodeSuccessData: dco_decode_unit,
           decodeErrorData: dco_decode_String,
-        )
-        ,
-            constMeta: kCrateApiApproveTagSuggestionConstMeta,
-            argValues: [fileId, tag, confidence],
-            apiImpl: this,
-        )); }
+        ),
+        constMeta: kCrateApiApproveTagSuggestionConstMeta,
+        argValues: [fileId, tag, confidence],
+        apiImpl: this,
+      ),
+    );
+  }
 
+  TaskConstMeta get kCrateApiApproveTagSuggestionConstMeta =>
+      const TaskConstMeta(
+        debugName: "approve_tag_suggestion",
+        argNames: ["fileId", "tag", "confidence"],
+      );
 
-        TaskConstMeta get kCrateApiApproveTagSuggestionConstMeta => const TaskConstMeta(
-            debugName: "approve_tag_suggestion",
-            argNames: ["fileId", "tag", "confidence"],
-        );
-        
-
-@override Future<String> crateApiAskRagHonest({required String question })  { return handler.executeNormal(NormalTask(
-            callFfi: (port_) {
-              var arg0 = cst_encode_String(question);
-            return wire.wire__crate__api__ask_rag_honest(port_, arg0);
-            
-            },
-            codec: 
-        DcoCodec(
+  @override
+  Future<String> crateApiAskLibraryRagJson({
+    required String prompt,
+    required String rootIdsJson,
+    String? model,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          var arg0 = cst_encode_String(prompt);
+          var arg1 = cst_encode_String(rootIdsJson);
+          var arg2 = cst_encode_opt_String(model);
+          return wire.wire__crate__api__ask_library_rag_json(
+            port_,
+            arg0,
+            arg1,
+            arg2,
+          );
+        },
+        codec: DcoCodec(
           decodeSuccessData: dco_decode_String,
           decodeErrorData: dco_decode_String,
-        )
-        ,
-            constMeta: kCrateApiAskRagHonestConstMeta,
-            argValues: [question],
-            apiImpl: this,
-        )); }
+        ),
+        constMeta: kCrateApiAskLibraryRagJsonConstMeta,
+        argValues: [prompt, rootIdsJson, model],
+        apiImpl: this,
+      ),
+    );
+  }
 
+  TaskConstMeta get kCrateApiAskLibraryRagJsonConstMeta => const TaskConstMeta(
+    debugName: "ask_library_rag_json",
+    argNames: ["prompt", "rootIdsJson", "model"],
+  );
 
-        TaskConstMeta get kCrateApiAskRagHonestConstMeta => const TaskConstMeta(
-            debugName: "ask_rag_honest",
-            argNames: ["question"],
-        );
-        
+  @override
+  Future<String> crateApiAskRagHonest({required String question}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          var arg0 = cst_encode_String(question);
+          return wire.wire__crate__api__ask_rag_honest(port_, arg0);
+        },
+        codec: DcoCodec(
+          decodeSuccessData: dco_decode_String,
+          decodeErrorData: dco_decode_String,
+        ),
+        constMeta: kCrateApiAskRagHonestConstMeta,
+        argValues: [question],
+        apiImpl: this,
+      ),
+    );
+  }
 
-@override Future<void> crateApiAttachTag({required BigInt fileId , required String tagName })  { return handler.executeNormal(NormalTask(
-            callFfi: (port_) {
-              var arg0 = cst_encode_u_64(fileId);
-var arg1 = cst_encode_String(tagName);
-            return wire.wire__crate__api__attach_tag(port_, arg0, arg1);
-            
-            },
-            codec: 
-        DcoCodec(
+  TaskConstMeta get kCrateApiAskRagHonestConstMeta =>
+      const TaskConstMeta(debugName: "ask_rag_honest", argNames: ["question"]);
+
+  @override
+  Future<void> crateApiAttachTag({
+    required BigInt fileId,
+    required String tagName,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          var arg0 = cst_encode_u_64(fileId);
+          var arg1 = cst_encode_String(tagName);
+          return wire.wire__crate__api__attach_tag(port_, arg0, arg1);
+        },
+        codec: DcoCodec(
           decodeSuccessData: dco_decode_unit,
           decodeErrorData: dco_decode_String,
-        )
-        ,
-            constMeta: kCrateApiAttachTagConstMeta,
-            argValues: [fileId, tagName],
-            apiImpl: this,
-        )); }
+        ),
+        constMeta: kCrateApiAttachTagConstMeta,
+        argValues: [fileId, tagName],
+        apiImpl: this,
+      ),
+    );
+  }
 
+  TaskConstMeta get kCrateApiAttachTagConstMeta => const TaskConstMeta(
+    debugName: "attach_tag",
+    argNames: ["fileId", "tagName"],
+  );
 
-        TaskConstMeta get kCrateApiAttachTagConstMeta => const TaskConstMeta(
-            debugName: "attach_tag",
-            argNames: ["fileId", "tagName"],
-        );
-        
-
-@override Future<String> crateApiBrowseFilesJson({required String reqJson })  { return handler.executeNormal(NormalTask(
-            callFfi: (port_) {
-              var arg0 = cst_encode_String(reqJson);
-            return wire.wire__crate__api__browse_files_json(port_, arg0);
-            
-            },
-            codec: 
-        DcoCodec(
+  @override
+  Future<String> crateApiBrowseFilesJson({required String reqJson}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          var arg0 = cst_encode_String(reqJson);
+          return wire.wire__crate__api__browse_files_json(port_, arg0);
+        },
+        codec: DcoCodec(
           decodeSuccessData: dco_decode_String,
           decodeErrorData: dco_decode_String,
-        )
-        ,
-            constMeta: kCrateApiBrowseFilesJsonConstMeta,
-            argValues: [reqJson],
-            apiImpl: this,
-        )); }
+        ),
+        constMeta: kCrateApiBrowseFilesJsonConstMeta,
+        argValues: [reqJson],
+        apiImpl: this,
+      ),
+    );
+  }
 
+  TaskConstMeta get kCrateApiBrowseFilesJsonConstMeta => const TaskConstMeta(
+    debugName: "browse_files_json",
+    argNames: ["reqJson"],
+  );
 
-        TaskConstMeta get kCrateApiBrowseFilesJsonConstMeta => const TaskConstMeta(
-            debugName: "browse_files_json",
-            argNames: ["reqJson"],
-        );
-        
-
-@override Future<bool> crateApiCancelOp({required String opId })  { return handler.executeNormal(NormalTask(
-            callFfi: (port_) {
-              var arg0 = cst_encode_String(opId);
-            return wire.wire__crate__api__cancel_op(port_, arg0);
-            
-            },
-            codec: 
-        DcoCodec(
+  @override
+  Future<bool> crateApiCancelOp({required String opId}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          var arg0 = cst_encode_String(opId);
+          return wire.wire__crate__api__cancel_op(port_, arg0);
+        },
+        codec: DcoCodec(
           decodeSuccessData: dco_decode_bool,
           decodeErrorData: dco_decode_String,
-        )
-        ,
-            constMeta: kCrateApiCancelOpConstMeta,
-            argValues: [opId],
-            apiImpl: this,
-        )); }
+        ),
+        constMeta: kCrateApiCancelOpConstMeta,
+        argValues: [opId],
+        apiImpl: this,
+      ),
+    );
+  }
 
+  TaskConstMeta get kCrateApiCancelOpConstMeta =>
+      const TaskConstMeta(debugName: "cancel_op", argNames: ["opId"]);
 
-        TaskConstMeta get kCrateApiCancelOpConstMeta => const TaskConstMeta(
-            debugName: "cancel_op",
-            argNames: ["opId"],
-        );
-        
-
-@override Future<String> crateApiCleanupRecommendationsJson({required BigInt minLargeBytes , required PlatformInt64 staleBeforeMs , required int limit })  { return handler.executeNormal(NormalTask(
-            callFfi: (port_) {
-              var arg0 = cst_encode_u_64(minLargeBytes);
-var arg1 = cst_encode_i_64(staleBeforeMs);
-var arg2 = cst_encode_u_32(limit);
-            return wire.wire__crate__api__cleanup_recommendations_json(port_, arg0, arg1, arg2);
-            
-            },
-            codec: 
-        DcoCodec(
+  @override
+  Future<String> crateApiCheckLocalAiHealthJson() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          return wire.wire__crate__api__check_local_ai_health_json(port_);
+        },
+        codec: DcoCodec(
           decodeSuccessData: dco_decode_String,
           decodeErrorData: dco_decode_String,
-        )
-        ,
-            constMeta: kCrateApiCleanupRecommendationsJsonConstMeta,
-            argValues: [minLargeBytes, staleBeforeMs, limit],
-            apiImpl: this,
-        )); }
+        ),
+        constMeta: kCrateApiCheckLocalAiHealthJsonConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
 
+  TaskConstMeta get kCrateApiCheckLocalAiHealthJsonConstMeta =>
+      const TaskConstMeta(
+        debugName: "check_local_ai_health_json",
+        argNames: [],
+      );
 
-        TaskConstMeta get kCrateApiCleanupRecommendationsJsonConstMeta => const TaskConstMeta(
-            debugName: "cleanup_recommendations_json",
-            argNames: ["minLargeBytes", "staleBeforeMs", "limit"],
-        );
-        
+  @override
+  Future<String> crateApiCheckMultimodalToolsJson({String? whisperModelPath}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          var arg0 = cst_encode_opt_String(whisperModelPath);
+          return wire.wire__crate__api__check_multimodal_tools_json(
+            port_,
+            arg0,
+          );
+        },
+        codec: DcoCodec(
+          decodeSuccessData: dco_decode_String,
+          decodeErrorData: dco_decode_String,
+        ),
+        constMeta: kCrateApiCheckMultimodalToolsJsonConstMeta,
+        argValues: [whisperModelPath],
+        apiImpl: this,
+      ),
+    );
+  }
 
-@override Future<bool> crateApiCloseEditSession({required String sessionId })  { return handler.executeNormal(NormalTask(
-            callFfi: (port_) {
-              var arg0 = cst_encode_String(sessionId);
-            return wire.wire__crate__api__close_edit_session(port_, arg0);
-            
-            },
-            codec: 
-        DcoCodec(
+  TaskConstMeta get kCrateApiCheckMultimodalToolsJsonConstMeta =>
+      const TaskConstMeta(
+        debugName: "check_multimodal_tools_json",
+        argNames: ["whisperModelPath"],
+      );
+
+  @override
+  Future<String> crateApiCleanupRecommendationsJson({
+    required BigInt minLargeBytes,
+    required PlatformInt64 staleBeforeMs,
+    required int limit,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          var arg0 = cst_encode_u_64(minLargeBytes);
+          var arg1 = cst_encode_i_64(staleBeforeMs);
+          var arg2 = cst_encode_u_32(limit);
+          return wire.wire__crate__api__cleanup_recommendations_json(
+            port_,
+            arg0,
+            arg1,
+            arg2,
+          );
+        },
+        codec: DcoCodec(
+          decodeSuccessData: dco_decode_String,
+          decodeErrorData: dco_decode_String,
+        ),
+        constMeta: kCrateApiCleanupRecommendationsJsonConstMeta,
+        argValues: [minLargeBytes, staleBeforeMs, limit],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiCleanupRecommendationsJsonConstMeta =>
+      const TaskConstMeta(
+        debugName: "cleanup_recommendations_json",
+        argNames: ["minLargeBytes", "staleBeforeMs", "limit"],
+      );
+
+  @override
+  Future<bool> crateApiCloseEditSession({required String sessionId}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          var arg0 = cst_encode_String(sessionId);
+          return wire.wire__crate__api__close_edit_session(port_, arg0);
+        },
+        codec: DcoCodec(
           decodeSuccessData: dco_decode_bool,
           decodeErrorData: dco_decode_String,
-        )
-        ,
-            constMeta: kCrateApiCloseEditSessionConstMeta,
-            argValues: [sessionId],
-            apiImpl: this,
-        )); }
+        ),
+        constMeta: kCrateApiCloseEditSessionConstMeta,
+        argValues: [sessionId],
+        apiImpl: this,
+      ),
+    );
+  }
 
+  TaskConstMeta get kCrateApiCloseEditSessionConstMeta => const TaskConstMeta(
+    debugName: "close_edit_session",
+    argNames: ["sessionId"],
+  );
 
-        TaskConstMeta get kCrateApiCloseEditSessionConstMeta => const TaskConstMeta(
-            debugName: "close_edit_session",
-            argNames: ["sessionId"],
-        );
-        
-
-@override Future<void> crateApiCloseEngine()  { return handler.executeNormal(NormalTask(
-            callFfi: (port_) {
-              
-            return wire.wire__crate__api__close_engine(port_);
-            
-            },
-            codec: 
-        DcoCodec(
+  @override
+  Future<void> crateApiCloseEngine() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          return wire.wire__crate__api__close_engine(port_);
+        },
+        codec: DcoCodec(
           decodeSuccessData: dco_decode_unit,
           decodeErrorData: dco_decode_String,
-        )
-        ,
-            constMeta: kCrateApiCloseEngineConstMeta,
-            argValues: [],
-            apiImpl: this,
-        )); }
+        ),
+        constMeta: kCrateApiCloseEngineConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
 
+  TaskConstMeta get kCrateApiCloseEngineConstMeta =>
+      const TaskConstMeta(debugName: "close_engine", argNames: []);
 
-        TaskConstMeta get kCrateApiCloseEngineConstMeta => const TaskConstMeta(
-            debugName: "close_engine",
-            argNames: [],
-        );
-        
-
-@override Future<String> crateApiCopyFileJson({required String rootId , required String fromRel , required String toRel })  { return handler.executeNormal(NormalTask(
-            callFfi: (port_) {
-              var arg0 = cst_encode_String(rootId);
-var arg1 = cst_encode_String(fromRel);
-var arg2 = cst_encode_String(toRel);
-            return wire.wire__crate__api__copy_file_json(port_, arg0, arg1, arg2);
-            
-            },
-            codec: 
-        DcoCodec(
+  @override
+  Future<String> crateApiCopyFileJson({
+    required String rootId,
+    required String fromRel,
+    required String toRel,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          var arg0 = cst_encode_String(rootId);
+          var arg1 = cst_encode_String(fromRel);
+          var arg2 = cst_encode_String(toRel);
+          return wire.wire__crate__api__copy_file_json(port_, arg0, arg1, arg2);
+        },
+        codec: DcoCodec(
           decodeSuccessData: dco_decode_String,
           decodeErrorData: dco_decode_String,
-        )
-        ,
-            constMeta: kCrateApiCopyFileJsonConstMeta,
-            argValues: [rootId, fromRel, toRel],
-            apiImpl: this,
-        )); }
+        ),
+        constMeta: kCrateApiCopyFileJsonConstMeta,
+        argValues: [rootId, fromRel, toRel],
+        apiImpl: this,
+      ),
+    );
+  }
 
+  TaskConstMeta get kCrateApiCopyFileJsonConstMeta => const TaskConstMeta(
+    debugName: "copy_file_json",
+    argNames: ["rootId", "fromRel", "toRel"],
+  );
 
-        TaskConstMeta get kCrateApiCopyFileJsonConstMeta => const TaskConstMeta(
-            debugName: "copy_file_json",
-            argNames: ["rootId", "fromRel", "toRel"],
-        );
-        
-
-@override Future<void> crateApiCreateCollectionJson({required String collectionJson })  { return handler.executeNormal(NormalTask(
-            callFfi: (port_) {
-              var arg0 = cst_encode_String(collectionJson);
-            return wire.wire__crate__api__create_collection_json(port_, arg0);
-            
-            },
-            codec: 
-        DcoCodec(
+  @override
+  Future<void> crateApiCreateCollectionJson({required String collectionJson}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          var arg0 = cst_encode_String(collectionJson);
+          return wire.wire__crate__api__create_collection_json(port_, arg0);
+        },
+        codec: DcoCodec(
           decodeSuccessData: dco_decode_unit,
           decodeErrorData: dco_decode_String,
-        )
-        ,
-            constMeta: kCrateApiCreateCollectionJsonConstMeta,
-            argValues: [collectionJson],
-            apiImpl: this,
-        )); }
+        ),
+        constMeta: kCrateApiCreateCollectionJsonConstMeta,
+        argValues: [collectionJson],
+        apiImpl: this,
+      ),
+    );
+  }
 
+  TaskConstMeta get kCrateApiCreateCollectionJsonConstMeta =>
+      const TaskConstMeta(
+        debugName: "create_collection_json",
+        argNames: ["collectionJson"],
+      );
 
-        TaskConstMeta get kCrateApiCreateCollectionJsonConstMeta => const TaskConstMeta(
-            debugName: "create_collection_json",
-            argNames: ["collectionJson"],
-        );
-        
-
-@override Future<bool> crateApiDeleteCollection({required String id })  { return handler.executeNormal(NormalTask(
-            callFfi: (port_) {
-              var arg0 = cst_encode_String(id);
-            return wire.wire__crate__api__delete_collection(port_, arg0);
-            
-            },
-            codec: 
-        DcoCodec(
+  @override
+  Future<bool> crateApiDeleteCollection({required String id}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          var arg0 = cst_encode_String(id);
+          return wire.wire__crate__api__delete_collection(port_, arg0);
+        },
+        codec: DcoCodec(
           decodeSuccessData: dco_decode_bool,
           decodeErrorData: dco_decode_String,
-        )
-        ,
-            constMeta: kCrateApiDeleteCollectionConstMeta,
-            argValues: [id],
-            apiImpl: this,
-        )); }
+        ),
+        constMeta: kCrateApiDeleteCollectionConstMeta,
+        argValues: [id],
+        apiImpl: this,
+      ),
+    );
+  }
 
+  TaskConstMeta get kCrateApiDeleteCollectionConstMeta =>
+      const TaskConstMeta(debugName: "delete_collection", argNames: ["id"]);
 
-        TaskConstMeta get kCrateApiDeleteCollectionConstMeta => const TaskConstMeta(
-            debugName: "delete_collection",
-            argNames: ["id"],
-        );
-        
-
-@override Future<bool> crateApiDetachTag({required BigInt fileId , required String tagName })  { return handler.executeNormal(NormalTask(
-            callFfi: (port_) {
-              var arg0 = cst_encode_u_64(fileId);
-var arg1 = cst_encode_String(tagName);
-            return wire.wire__crate__api__detach_tag(port_, arg0, arg1);
-            
-            },
-            codec: 
-        DcoCodec(
+  @override
+  Future<bool> crateApiDetachTag({
+    required BigInt fileId,
+    required String tagName,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          var arg0 = cst_encode_u_64(fileId);
+          var arg1 = cst_encode_String(tagName);
+          return wire.wire__crate__api__detach_tag(port_, arg0, arg1);
+        },
+        codec: DcoCodec(
           decodeSuccessData: dco_decode_bool,
           decodeErrorData: dco_decode_String,
-        )
-        ,
-            constMeta: kCrateApiDetachTagConstMeta,
-            argValues: [fileId, tagName],
-            apiImpl: this,
-        )); }
+        ),
+        constMeta: kCrateApiDetachTagConstMeta,
+        argValues: [fileId, tagName],
+        apiImpl: this,
+      ),
+    );
+  }
 
+  TaskConstMeta get kCrateApiDetachTagConstMeta => const TaskConstMeta(
+    debugName: "detach_tag",
+    argNames: ["fileId", "tagName"],
+  );
 
-        TaskConstMeta get kCrateApiDetachTagConstMeta => const TaskConstMeta(
-            debugName: "detach_tag",
-            argNames: ["fileId", "tagName"],
-        );
-        
-
-@override Future<String> crateApiDiagnosticsJson()  { return handler.executeNormal(NormalTask(
-            callFfi: (port_) {
-              
-            return wire.wire__crate__api__diagnostics_json(port_);
-            
-            },
-            codec: 
-        DcoCodec(
+  @override
+  Future<String> crateApiDiagnosticsJson() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          return wire.wire__crate__api__diagnostics_json(port_);
+        },
+        codec: DcoCodec(
           decodeSuccessData: dco_decode_String,
           decodeErrorData: dco_decode_String,
-        )
-        ,
-            constMeta: kCrateApiDiagnosticsJsonConstMeta,
-            argValues: [],
-            apiImpl: this,
-        )); }
+        ),
+        constMeta: kCrateApiDiagnosticsJsonConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
 
+  TaskConstMeta get kCrateApiDiagnosticsJsonConstMeta =>
+      const TaskConstMeta(debugName: "diagnostics_json", argNames: []);
 
-        TaskConstMeta get kCrateApiDiagnosticsJsonConstMeta => const TaskConstMeta(
-            debugName: "diagnostics_json",
-            argNames: [],
-        );
-        
-
-@override Future<bool> crateApiDiscardRecoveryDraft({required String recoveryDir , required String sessionId })  { return handler.executeNormal(NormalTask(
-            callFfi: (port_) {
-              var arg0 = cst_encode_String(recoveryDir);
-var arg1 = cst_encode_String(sessionId);
-            return wire.wire__crate__api__discard_recovery_draft(port_, arg0, arg1);
-            
-            },
-            codec: 
-        DcoCodec(
+  @override
+  Future<bool> crateApiDiscardRecoveryDraft({
+    required String recoveryDir,
+    required String sessionId,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          var arg0 = cst_encode_String(recoveryDir);
+          var arg1 = cst_encode_String(sessionId);
+          return wire.wire__crate__api__discard_recovery_draft(
+            port_,
+            arg0,
+            arg1,
+          );
+        },
+        codec: DcoCodec(
           decodeSuccessData: dco_decode_bool,
           decodeErrorData: dco_decode_String,
-        )
-        ,
-            constMeta: kCrateApiDiscardRecoveryDraftConstMeta,
-            argValues: [recoveryDir, sessionId],
-            apiImpl: this,
-        )); }
+        ),
+        constMeta: kCrateApiDiscardRecoveryDraftConstMeta,
+        argValues: [recoveryDir, sessionId],
+        apiImpl: this,
+      ),
+    );
+  }
 
+  TaskConstMeta get kCrateApiDiscardRecoveryDraftConstMeta =>
+      const TaskConstMeta(
+        debugName: "discard_recovery_draft",
+        argNames: ["recoveryDir", "sessionId"],
+      );
 
-        TaskConstMeta get kCrateApiDiscardRecoveryDraftConstMeta => const TaskConstMeta(
-            debugName: "discard_recovery_draft",
-            argNames: ["recoveryDir", "sessionId"],
-        );
-        
-
-@override Future<BigInt?> crateApiExactPathLookup({required String relPath })  { return handler.executeNormal(NormalTask(
-            callFfi: (port_) {
-              var arg0 = cst_encode_String(relPath);
-            return wire.wire__crate__api__exact_path_lookup(port_, arg0);
-            
-            },
-            codec: 
-        DcoCodec(
+  @override
+  Future<BigInt?> crateApiExactPathLookup({required String relPath}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          var arg0 = cst_encode_String(relPath);
+          return wire.wire__crate__api__exact_path_lookup(port_, arg0);
+        },
+        codec: DcoCodec(
           decodeSuccessData: dco_decode_opt_box_autoadd_u_64,
           decodeErrorData: dco_decode_String,
-        )
-        ,
-            constMeta: kCrateApiExactPathLookupConstMeta,
-            argValues: [relPath],
-            apiImpl: this,
-        )); }
+        ),
+        constMeta: kCrateApiExactPathLookupConstMeta,
+        argValues: [relPath],
+        apiImpl: this,
+      ),
+    );
+  }
 
+  TaskConstMeta get kCrateApiExactPathLookupConstMeta => const TaskConstMeta(
+    debugName: "exact_path_lookup",
+    argNames: ["relPath"],
+  );
 
-        TaskConstMeta get kCrateApiExactPathLookupConstMeta => const TaskConstMeta(
-            debugName: "exact_path_lookup",
-            argNames: ["relPath"],
-        );
-        
-
-@override Future<String> crateApiExtractTextPreviewJson({required BigInt fileId , required BigInt maxBytes })  { return handler.executeNormal(NormalTask(
-            callFfi: (port_) {
-              var arg0 = cst_encode_u_64(fileId);
-var arg1 = cst_encode_u_64(maxBytes);
-            return wire.wire__crate__api__extract_text_preview_json(port_, arg0, arg1);
-            
-            },
-            codec: 
-        DcoCodec(
+  @override
+  Future<String> crateApiExecuteApprovedCleanupJson({
+    required String fileIdsJson,
+    required String mode,
+    required String approvalToken,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          var arg0 = cst_encode_String(fileIdsJson);
+          var arg1 = cst_encode_String(mode);
+          var arg2 = cst_encode_String(approvalToken);
+          return wire.wire__crate__api__execute_approved_cleanup_json(
+            port_,
+            arg0,
+            arg1,
+            arg2,
+          );
+        },
+        codec: DcoCodec(
           decodeSuccessData: dco_decode_String,
           decodeErrorData: dco_decode_String,
-        )
-        ,
-            constMeta: kCrateApiExtractTextPreviewJsonConstMeta,
-            argValues: [fileId, maxBytes],
-            apiImpl: this,
-        )); }
+        ),
+        constMeta: kCrateApiExecuteApprovedCleanupJsonConstMeta,
+        argValues: [fileIdsJson, mode, approvalToken],
+        apiImpl: this,
+      ),
+    );
+  }
 
+  TaskConstMeta get kCrateApiExecuteApprovedCleanupJsonConstMeta =>
+      const TaskConstMeta(
+        debugName: "execute_approved_cleanup_json",
+        argNames: ["fileIdsJson", "mode", "approvalToken"],
+      );
 
-        TaskConstMeta get kCrateApiExtractTextPreviewJsonConstMeta => const TaskConstMeta(
-            debugName: "extract_text_preview_json",
-            argNames: ["fileId", "maxBytes"],
-        );
-        
-
-@override Future<String> crateApiFindDuplicatesJson()  { return handler.executeNormal(NormalTask(
-            callFfi: (port_) {
-              
-            return wire.wire__crate__api__find_duplicates_json(port_);
-            
-            },
-            codec: 
-        DcoCodec(
+  @override
+  Future<String> crateApiExtractTextPreviewJson({
+    required BigInt fileId,
+    required BigInt maxBytes,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          var arg0 = cst_encode_u_64(fileId);
+          var arg1 = cst_encode_u_64(maxBytes);
+          return wire.wire__crate__api__extract_text_preview_json(
+            port_,
+            arg0,
+            arg1,
+          );
+        },
+        codec: DcoCodec(
           decodeSuccessData: dco_decode_String,
           decodeErrorData: dco_decode_String,
-        )
-        ,
-            constMeta: kCrateApiFindDuplicatesJsonConstMeta,
-            argValues: [],
-            apiImpl: this,
-        )); }
+        ),
+        constMeta: kCrateApiExtractTextPreviewJsonConstMeta,
+        argValues: [fileId, maxBytes],
+        apiImpl: this,
+      ),
+    );
+  }
 
+  TaskConstMeta get kCrateApiExtractTextPreviewJsonConstMeta =>
+      const TaskConstMeta(
+        debugName: "extract_text_preview_json",
+        argNames: ["fileId", "maxBytes"],
+      );
 
-        TaskConstMeta get kCrateApiFindDuplicatesJsonConstMeta => const TaskConstMeta(
-            debugName: "find_duplicates_json",
-            argNames: [],
-        );
-        
-
-@override Future<String> crateApiFormatFidelityReportJson()  { return handler.executeNormal(NormalTask(
-            callFfi: (port_) {
-              
-            return wire.wire__crate__api__format_fidelity_report_json(port_);
-            
-            },
-            codec: 
-        DcoCodec(
+  @override
+  Future<String> crateApiFindDuplicatesJson() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          return wire.wire__crate__api__find_duplicates_json(port_);
+        },
+        codec: DcoCodec(
           decodeSuccessData: dco_decode_String,
           decodeErrorData: dco_decode_String,
-        )
-        ,
-            constMeta: kCrateApiFormatFidelityReportJsonConstMeta,
-            argValues: [],
-            apiImpl: this,
-        )); }
+        ),
+        constMeta: kCrateApiFindDuplicatesJsonConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
 
+  TaskConstMeta get kCrateApiFindDuplicatesJsonConstMeta =>
+      const TaskConstMeta(debugName: "find_duplicates_json", argNames: []);
 
-        TaskConstMeta get kCrateApiFormatFidelityReportJsonConstMeta => const TaskConstMeta(
-            debugName: "format_fidelity_report_json",
-            argNames: [],
-        );
-        
+  @override
+  Future<String> crateApiFormatFidelityReportJson() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          return wire.wire__crate__api__format_fidelity_report_json(port_);
+        },
+        codec: DcoCodec(
+          decodeSuccessData: dco_decode_String,
+          decodeErrorData: dco_decode_String,
+        ),
+        constMeta: kCrateApiFormatFidelityReportJsonConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
 
-@override Future<String> crateApiGetContractInfoJson()  { return handler.executeNormal(NormalTask(
-            callFfi: (port_) {
-              
-            return wire.wire__crate__api__get_contract_info_json(port_);
-            
-            },
-            codec: 
-        DcoCodec(
+  TaskConstMeta get kCrateApiFormatFidelityReportJsonConstMeta =>
+      const TaskConstMeta(
+        debugName: "format_fidelity_report_json",
+        argNames: [],
+      );
+
+  @override
+  Future<String> crateApiGetContractInfoJson() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          return wire.wire__crate__api__get_contract_info_json(port_);
+        },
+        codec: DcoCodec(
           decodeSuccessData: dco_decode_String,
           decodeErrorData: null,
-        )
-        ,
-            constMeta: kCrateApiGetContractInfoJsonConstMeta,
-            argValues: [],
-            apiImpl: this,
-        )); }
+        ),
+        constMeta: kCrateApiGetContractInfoJsonConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
 
+  TaskConstMeta get kCrateApiGetContractInfoJsonConstMeta =>
+      const TaskConstMeta(debugName: "get_contract_info_json", argNames: []);
 
-        TaskConstMeta get kCrateApiGetContractInfoJsonConstMeta => const TaskConstMeta(
-            debugName: "get_contract_info_json",
-            argNames: [],
-        );
-        
-
-@override Future<String> crateApiIndexRootJson({required String rootId , required bool computeHashes , String? opId })  { return handler.executeNormal(NormalTask(
-            callFfi: (port_) {
-              var arg0 = cst_encode_String(rootId);
-var arg1 = cst_encode_bool(computeHashes);
-var arg2 = cst_encode_opt_String(opId);
-            return wire.wire__crate__api__index_root_json(port_, arg0, arg1, arg2);
-            
-            },
-            codec: 
-        DcoCodec(
+  @override
+  Future<String> crateApiGetKnowledgeGraphSubgraphJson({
+    String? centerFileId,
+    required int maxNodes,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          var arg0 = cst_encode_opt_String(centerFileId);
+          var arg1 = cst_encode_u_32(maxNodes);
+          return wire.wire__crate__api__get_knowledge_graph_subgraph_json(
+            port_,
+            arg0,
+            arg1,
+          );
+        },
+        codec: DcoCodec(
           decodeSuccessData: dco_decode_String,
           decodeErrorData: dco_decode_String,
-        )
-        ,
-            constMeta: kCrateApiIndexRootJsonConstMeta,
-            argValues: [rootId, computeHashes, opId],
-            apiImpl: this,
-        )); }
+        ),
+        constMeta: kCrateApiGetKnowledgeGraphSubgraphJsonConstMeta,
+        argValues: [centerFileId, maxNodes],
+        apiImpl: this,
+      ),
+    );
+  }
 
+  TaskConstMeta get kCrateApiGetKnowledgeGraphSubgraphJsonConstMeta =>
+      const TaskConstMeta(
+        debugName: "get_knowledge_graph_subgraph_json",
+        argNames: ["centerFileId", "maxNodes"],
+      );
 
-        TaskConstMeta get kCrateApiIndexRootJsonConstMeta => const TaskConstMeta(
-            debugName: "index_root_json",
-            argNames: ["rootId", "computeHashes", "opId"],
-        );
-        
+  @override
+  Future<String> crateApiGetMcpStatusJson({required String allowedRootsJson}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          var arg0 = cst_encode_String(allowedRootsJson);
+          return wire.wire__crate__api__get_mcp_status_json(port_, arg0);
+        },
+        codec: DcoCodec(
+          decodeSuccessData: dco_decode_String,
+          decodeErrorData: dco_decode_String,
+        ),
+        constMeta: kCrateApiGetMcpStatusJsonConstMeta,
+        argValues: [allowedRootsJson],
+        apiImpl: this,
+      ),
+    );
+  }
 
-@override Future<bool> crateApiIntegrityCheck()  { return handler.executeNormal(NormalTask(
-            callFfi: (port_) {
-              
-            return wire.wire__crate__api__integrity_check(port_);
-            
-            },
-            codec: 
-        DcoCodec(
+  TaskConstMeta get kCrateApiGetMcpStatusJsonConstMeta => const TaskConstMeta(
+    debugName: "get_mcp_status_json",
+    argNames: ["allowedRootsJson"],
+  );
+
+  @override
+  Future<String> crateApiGetMediaIntelligenceJson({required BigInt fileId}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          var arg0 = cst_encode_u_64(fileId);
+          return wire.wire__crate__api__get_media_intelligence_json(
+            port_,
+            arg0,
+          );
+        },
+        codec: DcoCodec(
+          decodeSuccessData: dco_decode_String,
+          decodeErrorData: dco_decode_String,
+        ),
+        constMeta: kCrateApiGetMediaIntelligenceJsonConstMeta,
+        argValues: [fileId],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiGetMediaIntelligenceJsonConstMeta =>
+      const TaskConstMeta(
+        debugName: "get_media_intelligence_json",
+        argNames: ["fileId"],
+      );
+
+  @override
+  Future<String> crateApiGetOrGenerateThumbnailJson({
+    required BigInt fileId,
+    required int maxPx,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          var arg0 = cst_encode_u_64(fileId);
+          var arg1 = cst_encode_u_32(maxPx);
+          return wire.wire__crate__api__get_or_generate_thumbnail_json(
+            port_,
+            arg0,
+            arg1,
+          );
+        },
+        codec: DcoCodec(
+          decodeSuccessData: dco_decode_String,
+          decodeErrorData: dco_decode_String,
+        ),
+        constMeta: kCrateApiGetOrGenerateThumbnailJsonConstMeta,
+        argValues: [fileId, maxPx],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiGetOrGenerateThumbnailJsonConstMeta =>
+      const TaskConstMeta(
+        debugName: "get_or_generate_thumbnail_json",
+        argNames: ["fileId", "maxPx"],
+      );
+
+  @override
+  Future<String> crateApiHandleMcpJsonrpcJson({
+    required String allowedRootsJson,
+    required String requestJson,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          var arg0 = cst_encode_String(allowedRootsJson);
+          var arg1 = cst_encode_String(requestJson);
+          return wire.wire__crate__api__handle_mcp_jsonrpc_json(
+            port_,
+            arg0,
+            arg1,
+          );
+        },
+        codec: DcoCodec(
+          decodeSuccessData: dco_decode_String,
+          decodeErrorData: dco_decode_String,
+        ),
+        constMeta: kCrateApiHandleMcpJsonrpcJsonConstMeta,
+        argValues: [allowedRootsJson, requestJson],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiHandleMcpJsonrpcJsonConstMeta =>
+      const TaskConstMeta(
+        debugName: "handle_mcp_jsonrpc_json",
+        argNames: ["allowedRootsJson", "requestJson"],
+      );
+
+  @override
+  Future<String> crateApiIndexFileMultimodalJson({
+    required BigInt fileId,
+    String? language,
+    String? whisperModelPath,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          var arg0 = cst_encode_u_64(fileId);
+          var arg1 = cst_encode_opt_String(language);
+          var arg2 = cst_encode_opt_String(whisperModelPath);
+          return wire.wire__crate__api__index_file_multimodal_json(
+            port_,
+            arg0,
+            arg1,
+            arg2,
+          );
+        },
+        codec: DcoCodec(
+          decodeSuccessData: dco_decode_String,
+          decodeErrorData: dco_decode_String,
+        ),
+        constMeta: kCrateApiIndexFileMultimodalJsonConstMeta,
+        argValues: [fileId, language, whisperModelPath],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiIndexFileMultimodalJsonConstMeta =>
+      const TaskConstMeta(
+        debugName: "index_file_multimodal_json",
+        argNames: ["fileId", "language", "whisperModelPath"],
+      );
+
+  @override
+  Future<String> crateApiIndexRootJson({
+    required String rootId,
+    required bool computeHashes,
+    String? opId,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          var arg0 = cst_encode_String(rootId);
+          var arg1 = cst_encode_bool(computeHashes);
+          var arg2 = cst_encode_opt_String(opId);
+          return wire.wire__crate__api__index_root_json(
+            port_,
+            arg0,
+            arg1,
+            arg2,
+          );
+        },
+        codec: DcoCodec(
+          decodeSuccessData: dco_decode_String,
+          decodeErrorData: dco_decode_String,
+        ),
+        constMeta: kCrateApiIndexRootJsonConstMeta,
+        argValues: [rootId, computeHashes, opId],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiIndexRootJsonConstMeta => const TaskConstMeta(
+    debugName: "index_root_json",
+    argNames: ["rootId", "computeHashes", "opId"],
+  );
+
+  @override
+  Future<bool> crateApiIntegrityCheck() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          return wire.wire__crate__api__integrity_check(port_);
+        },
+        codec: DcoCodec(
           decodeSuccessData: dco_decode_bool,
           decodeErrorData: dco_decode_String,
-        )
-        ,
-            constMeta: kCrateApiIntegrityCheckConstMeta,
-            argValues: [],
-            apiImpl: this,
-        )); }
+        ),
+        constMeta: kCrateApiIntegrityCheckConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
 
+  TaskConstMeta get kCrateApiIntegrityCheckConstMeta =>
+      const TaskConstMeta(debugName: "integrity_check", argNames: []);
 
-        TaskConstMeta get kCrateApiIntegrityCheckConstMeta => const TaskConstMeta(
-            debugName: "integrity_check",
-            argNames: [],
-        );
-        
-
-@override Future<String> crateApiKgRelatedFilesJson({required BigInt fileId , required double minConfidence , required int limit })  { return handler.executeNormal(NormalTask(
-            callFfi: (port_) {
-              var arg0 = cst_encode_u_64(fileId);
-var arg1 = cst_encode_f_64(minConfidence);
-var arg2 = cst_encode_u_32(limit);
-            return wire.wire__crate__api__kg_related_files_json(port_, arg0, arg1, arg2);
-            
-            },
-            codec: 
-        DcoCodec(
+  @override
+  Future<String> crateApiKgRelatedFilesJson({
+    required BigInt fileId,
+    required double minConfidence,
+    required int limit,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          var arg0 = cst_encode_u_64(fileId);
+          var arg1 = cst_encode_f_64(minConfidence);
+          var arg2 = cst_encode_u_32(limit);
+          return wire.wire__crate__api__kg_related_files_json(
+            port_,
+            arg0,
+            arg1,
+            arg2,
+          );
+        },
+        codec: DcoCodec(
           decodeSuccessData: dco_decode_String,
           decodeErrorData: dco_decode_String,
-        )
-        ,
-            constMeta: kCrateApiKgRelatedFilesJsonConstMeta,
-            argValues: [fileId, minConfidence, limit],
-            apiImpl: this,
-        )); }
+        ),
+        constMeta: kCrateApiKgRelatedFilesJsonConstMeta,
+        argValues: [fileId, minConfidence, limit],
+        apiImpl: this,
+      ),
+    );
+  }
 
+  TaskConstMeta get kCrateApiKgRelatedFilesJsonConstMeta => const TaskConstMeta(
+    debugName: "kg_related_files_json",
+    argNames: ["fileId", "minConfidence", "limit"],
+  );
 
-        TaskConstMeta get kCrateApiKgRelatedFilesJsonConstMeta => const TaskConstMeta(
-            debugName: "kg_related_files_json",
-            argNames: ["fileId", "minConfidence", "limit"],
-        );
-        
-
-@override Future<String> crateApiListAllowlistedWorkflowActionsJson()  { return handler.executeNormal(NormalTask(
-            callFfi: (port_) {
-              
-            return wire.wire__crate__api__list_allowlisted_workflow_actions_json(port_);
-            
-            },
-            codec: 
-        DcoCodec(
+  @override
+  Future<String> crateApiListAllowlistedWorkflowActionsJson() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          return wire.wire__crate__api__list_allowlisted_workflow_actions_json(
+            port_,
+          );
+        },
+        codec: DcoCodec(
           decodeSuccessData: dco_decode_String,
           decodeErrorData: dco_decode_String,
-        )
-        ,
-            constMeta: kCrateApiListAllowlistedWorkflowActionsJsonConstMeta,
-            argValues: [],
-            apiImpl: this,
-        )); }
+        ),
+        constMeta: kCrateApiListAllowlistedWorkflowActionsJsonConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
 
+  TaskConstMeta get kCrateApiListAllowlistedWorkflowActionsJsonConstMeta =>
+      const TaskConstMeta(
+        debugName: "list_allowlisted_workflow_actions_json",
+        argNames: [],
+      );
 
-        TaskConstMeta get kCrateApiListAllowlistedWorkflowActionsJsonConstMeta => const TaskConstMeta(
-            debugName: "list_allowlisted_workflow_actions_json",
-            argNames: [],
-        );
-        
-
-@override Future<String> crateApiListAuditLogJson({required int limit })  { return handler.executeNormal(NormalTask(
-            callFfi: (port_) {
-              var arg0 = cst_encode_u_32(limit);
-            return wire.wire__crate__api__list_audit_log_json(port_, arg0);
-            
-            },
-            codec: 
-        DcoCodec(
+  @override
+  Future<String> crateApiListAuditLogJson({required int limit}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          var arg0 = cst_encode_u_32(limit);
+          return wire.wire__crate__api__list_audit_log_json(port_, arg0);
+        },
+        codec: DcoCodec(
           decodeSuccessData: dco_decode_String,
           decodeErrorData: dco_decode_String,
-        )
-        ,
-            constMeta: kCrateApiListAuditLogJsonConstMeta,
-            argValues: [limit],
-            apiImpl: this,
-        )); }
+        ),
+        constMeta: kCrateApiListAuditLogJsonConstMeta,
+        argValues: [limit],
+        apiImpl: this,
+      ),
+    );
+  }
 
+  TaskConstMeta get kCrateApiListAuditLogJsonConstMeta => const TaskConstMeta(
+    debugName: "list_audit_log_json",
+    argNames: ["limit"],
+  );
 
-        TaskConstMeta get kCrateApiListAuditLogJsonConstMeta => const TaskConstMeta(
-            debugName: "list_audit_log_json",
-            argNames: ["limit"],
-        );
-        
-
-@override Future<String> crateApiListCollectionsJson()  { return handler.executeNormal(NormalTask(
-            callFfi: (port_) {
-              
-            return wire.wire__crate__api__list_collections_json(port_);
-            
-            },
-            codec: 
-        DcoCodec(
+  @override
+  Future<String> crateApiListCollectionsJson() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          return wire.wire__crate__api__list_collections_json(port_);
+        },
+        codec: DcoCodec(
           decodeSuccessData: dco_decode_String,
           decodeErrorData: dco_decode_String,
-        )
-        ,
-            constMeta: kCrateApiListCollectionsJsonConstMeta,
-            argValues: [],
-            apiImpl: this,
-        )); }
+        ),
+        constMeta: kCrateApiListCollectionsJsonConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
 
+  TaskConstMeta get kCrateApiListCollectionsJsonConstMeta =>
+      const TaskConstMeta(debugName: "list_collections_json", argNames: []);
 
-        TaskConstMeta get kCrateApiListCollectionsJsonConstMeta => const TaskConstMeta(
-            debugName: "list_collections_json",
-            argNames: [],
-        );
-        
-
-@override Future<String> crateApiListConsentGrantsJson()  { return handler.executeNormal(NormalTask(
-            callFfi: (port_) {
-              
-            return wire.wire__crate__api__list_consent_grants_json(port_);
-            
-            },
-            codec: 
-        DcoCodec(
+  @override
+  Future<String> crateApiListConsentGrantsJson() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          return wire.wire__crate__api__list_consent_grants_json(port_);
+        },
+        codec: DcoCodec(
           decodeSuccessData: dco_decode_String,
           decodeErrorData: dco_decode_String,
-        )
-        ,
-            constMeta: kCrateApiListConsentGrantsJsonConstMeta,
-            argValues: [],
-            apiImpl: this,
-        )); }
+        ),
+        constMeta: kCrateApiListConsentGrantsJsonConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
 
+  TaskConstMeta get kCrateApiListConsentGrantsJsonConstMeta =>
+      const TaskConstMeta(debugName: "list_consent_grants_json", argNames: []);
 
-        TaskConstMeta get kCrateApiListConsentGrantsJsonConstMeta => const TaskConstMeta(
-            debugName: "list_consent_grants_json",
-            argNames: [],
-        );
-        
-
-@override Future<String> crateApiListDirectoryJson({required String rootId , required String relDir , required int limit , required int offset })  { return handler.executeNormal(NormalTask(
-            callFfi: (port_) {
-              var arg0 = cst_encode_String(rootId);
-var arg1 = cst_encode_String(relDir);
-var arg2 = cst_encode_u_32(limit);
-var arg3 = cst_encode_u_32(offset);
-            return wire.wire__crate__api__list_directory_json(port_, arg0, arg1, arg2, arg3);
-            
-            },
-            codec: 
-        DcoCodec(
+  @override
+  Future<String> crateApiListDirectoryJson({
+    required String rootId,
+    required String relDir,
+    required int limit,
+    required int offset,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          var arg0 = cst_encode_String(rootId);
+          var arg1 = cst_encode_String(relDir);
+          var arg2 = cst_encode_u_32(limit);
+          var arg3 = cst_encode_u_32(offset);
+          return wire.wire__crate__api__list_directory_json(
+            port_,
+            arg0,
+            arg1,
+            arg2,
+            arg3,
+          );
+        },
+        codec: DcoCodec(
           decodeSuccessData: dco_decode_String,
           decodeErrorData: dco_decode_String,
-        )
-        ,
-            constMeta: kCrateApiListDirectoryJsonConstMeta,
-            argValues: [rootId, relDir, limit, offset],
-            apiImpl: this,
-        )); }
+        ),
+        constMeta: kCrateApiListDirectoryJsonConstMeta,
+        argValues: [rootId, relDir, limit, offset],
+        apiImpl: this,
+      ),
+    );
+  }
 
+  TaskConstMeta get kCrateApiListDirectoryJsonConstMeta => const TaskConstMeta(
+    debugName: "list_directory_json",
+    argNames: ["rootId", "relDir", "limit", "offset"],
+  );
 
-        TaskConstMeta get kCrateApiListDirectoryJsonConstMeta => const TaskConstMeta(
-            debugName: "list_directory_json",
-            argNames: ["rootId", "relDir", "limit", "offset"],
-        );
-        
+  @override
+  Future<String> crateApiListDuplicateClustersJson({
+    required bool includeVisual,
+    required int hammingThreshold,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          var arg0 = cst_encode_bool(includeVisual);
+          var arg1 = cst_encode_u_32(hammingThreshold);
+          return wire.wire__crate__api__list_duplicate_clusters_json(
+            port_,
+            arg0,
+            arg1,
+          );
+        },
+        codec: DcoCodec(
+          decodeSuccessData: dco_decode_String,
+          decodeErrorData: dco_decode_String,
+        ),
+        constMeta: kCrateApiListDuplicateClustersJsonConstMeta,
+        argValues: [includeVisual, hammingThreshold],
+        apiImpl: this,
+      ),
+    );
+  }
 
-@override Future<String> crateApiListModulesJson()  { return handler.executeNormal(NormalTask(
-            callFfi: (port_) {
-              
-            return wire.wire__crate__api__list_modules_json(port_);
-            
-            },
-            codec: 
-        DcoCodec(
+  TaskConstMeta get kCrateApiListDuplicateClustersJsonConstMeta =>
+      const TaskConstMeta(
+        debugName: "list_duplicate_clusters_json",
+        argNames: ["includeVisual", "hammingThreshold"],
+      );
+
+  @override
+  Future<String> crateApiListExpiryFindingsJson({required BigInt limit}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          var arg0 = cst_encode_usize(limit);
+          return wire.wire__crate__api__list_expiry_findings_json(port_, arg0);
+        },
+        codec: DcoCodec(
+          decodeSuccessData: dco_decode_String,
+          decodeErrorData: dco_decode_String,
+        ),
+        constMeta: kCrateApiListExpiryFindingsJsonConstMeta,
+        argValues: [limit],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiListExpiryFindingsJsonConstMeta =>
+      const TaskConstMeta(
+        debugName: "list_expiry_findings_json",
+        argNames: ["limit"],
+      );
+
+  @override
+  Future<String> crateApiListMediaTimelineJson({
+    required String rootIdsJson,
+    required String mediaType,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          var arg0 = cst_encode_String(rootIdsJson);
+          var arg1 = cst_encode_String(mediaType);
+          return wire.wire__crate__api__list_media_timeline_json(
+            port_,
+            arg0,
+            arg1,
+          );
+        },
+        codec: DcoCodec(
+          decodeSuccessData: dco_decode_String,
+          decodeErrorData: dco_decode_String,
+        ),
+        constMeta: kCrateApiListMediaTimelineJsonConstMeta,
+        argValues: [rootIdsJson, mediaType],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiListMediaTimelineJsonConstMeta =>
+      const TaskConstMeta(
+        debugName: "list_media_timeline_json",
+        argNames: ["rootIdsJson", "mediaType"],
+      );
+
+  @override
+  Future<String> crateApiListModulesJson() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          return wire.wire__crate__api__list_modules_json(port_);
+        },
+        codec: DcoCodec(
           decodeSuccessData: dco_decode_String,
           decodeErrorData: null,
-        )
-        ,
-            constMeta: kCrateApiListModulesJsonConstMeta,
-            argValues: [],
-            apiImpl: this,
-        )); }
+        ),
+        constMeta: kCrateApiListModulesJsonConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
 
+  TaskConstMeta get kCrateApiListModulesJsonConstMeta =>
+      const TaskConstMeta(debugName: "list_modules_json", argNames: []);
 
-        TaskConstMeta get kCrateApiListModulesJsonConstMeta => const TaskConstMeta(
-            debugName: "list_modules_json",
-            argNames: [],
-        );
-        
-
-@override Future<String> crateApiListRecoveryDraftsJson({required String recoveryDir })  { return handler.executeNormal(NormalTask(
-            callFfi: (port_) {
-              var arg0 = cst_encode_String(recoveryDir);
-            return wire.wire__crate__api__list_recovery_drafts_json(port_, arg0);
-            
-            },
-            codec: 
-        DcoCodec(
+  @override
+  Future<String> crateApiListRecoveryDraftsJson({required String recoveryDir}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          var arg0 = cst_encode_String(recoveryDir);
+          return wire.wire__crate__api__list_recovery_drafts_json(port_, arg0);
+        },
+        codec: DcoCodec(
           decodeSuccessData: dco_decode_String,
           decodeErrorData: dco_decode_String,
-        )
-        ,
-            constMeta: kCrateApiListRecoveryDraftsJsonConstMeta,
-            argValues: [recoveryDir],
-            apiImpl: this,
-        )); }
+        ),
+        constMeta: kCrateApiListRecoveryDraftsJsonConstMeta,
+        argValues: [recoveryDir],
+        apiImpl: this,
+      ),
+    );
+  }
 
+  TaskConstMeta get kCrateApiListRecoveryDraftsJsonConstMeta =>
+      const TaskConstMeta(
+        debugName: "list_recovery_drafts_json",
+        argNames: ["recoveryDir"],
+      );
 
-        TaskConstMeta get kCrateApiListRecoveryDraftsJsonConstMeta => const TaskConstMeta(
-            debugName: "list_recovery_drafts_json",
-            argNames: ["recoveryDir"],
-        );
-        
-
-@override Future<String> crateApiListRootsJson()  { return handler.executeNormal(NormalTask(
-            callFfi: (port_) {
-              
-            return wire.wire__crate__api__list_roots_json(port_);
-            
-            },
-            codec: 
-        DcoCodec(
+  @override
+  Future<String> crateApiListRootsJson() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          return wire.wire__crate__api__list_roots_json(port_);
+        },
+        codec: DcoCodec(
           decodeSuccessData: dco_decode_String,
           decodeErrorData: dco_decode_String,
-        )
-        ,
-            constMeta: kCrateApiListRootsJsonConstMeta,
-            argValues: [],
-            apiImpl: this,
-        )); }
+        ),
+        constMeta: kCrateApiListRootsJsonConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
 
+  TaskConstMeta get kCrateApiListRootsJsonConstMeta =>
+      const TaskConstMeta(debugName: "list_roots_json", argNames: []);
 
-        TaskConstMeta get kCrateApiListRootsJsonConstMeta => const TaskConstMeta(
-            debugName: "list_roots_json",
-            argNames: [],
-        );
-        
-
-@override Future<String> crateApiListTagsForFileJson({required BigInt fileId })  { return handler.executeNormal(NormalTask(
-            callFfi: (port_) {
-              var arg0 = cst_encode_u_64(fileId);
-            return wire.wire__crate__api__list_tags_for_file_json(port_, arg0);
-            
-            },
-            codec: 
-        DcoCodec(
+  @override
+  Future<String> crateApiListSmartLensesJson({required int maxItemsPerLens}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          var arg0 = cst_encode_u_32(maxItemsPerLens);
+          return wire.wire__crate__api__list_smart_lenses_json(port_, arg0);
+        },
+        codec: DcoCodec(
           decodeSuccessData: dco_decode_String,
           decodeErrorData: dco_decode_String,
-        )
-        ,
-            constMeta: kCrateApiListTagsForFileJsonConstMeta,
-            argValues: [fileId],
-            apiImpl: this,
-        )); }
+        ),
+        constMeta: kCrateApiListSmartLensesJsonConstMeta,
+        argValues: [maxItemsPerLens],
+        apiImpl: this,
+      ),
+    );
+  }
 
+  TaskConstMeta get kCrateApiListSmartLensesJsonConstMeta =>
+      const TaskConstMeta(
+        debugName: "list_smart_lenses_json",
+        argNames: ["maxItemsPerLens"],
+      );
 
-        TaskConstMeta get kCrateApiListTagsForFileJsonConstMeta => const TaskConstMeta(
-            debugName: "list_tags_for_file_json",
-            argNames: ["fileId"],
-        );
-        
-
-@override Future<String> crateApiMoveFileJson({required String rootId , required String fromRel , required String toRel })  { return handler.executeNormal(NormalTask(
-            callFfi: (port_) {
-              var arg0 = cst_encode_String(rootId);
-var arg1 = cst_encode_String(fromRel);
-var arg2 = cst_encode_String(toRel);
-            return wire.wire__crate__api__move_file_json(port_, arg0, arg1, arg2);
-            
-            },
-            codec: 
-        DcoCodec(
+  @override
+  Future<String> crateApiListTagsForFileJson({required BigInt fileId}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          var arg0 = cst_encode_u_64(fileId);
+          return wire.wire__crate__api__list_tags_for_file_json(port_, arg0);
+        },
+        codec: DcoCodec(
           decodeSuccessData: dco_decode_String,
           decodeErrorData: dco_decode_String,
-        )
-        ,
-            constMeta: kCrateApiMoveFileJsonConstMeta,
-            argValues: [rootId, fromRel, toRel],
-            apiImpl: this,
-        )); }
+        ),
+        constMeta: kCrateApiListTagsForFileJsonConstMeta,
+        argValues: [fileId],
+        apiImpl: this,
+      ),
+    );
+  }
 
+  TaskConstMeta get kCrateApiListTagsForFileJsonConstMeta =>
+      const TaskConstMeta(
+        debugName: "list_tags_for_file_json",
+        argNames: ["fileId"],
+      );
 
-        TaskConstMeta get kCrateApiMoveFileJsonConstMeta => const TaskConstMeta(
-            debugName: "move_file_json",
-            argNames: ["rootId", "fromRel", "toRel"],
-        );
-        
-
-@override Future<String> crateApiOpenEditSessionJson({required String sessionId , required BigInt fileId })  { return handler.executeNormal(NormalTask(
-            callFfi: (port_) {
-              var arg0 = cst_encode_String(sessionId);
-var arg1 = cst_encode_u_64(fileId);
-            return wire.wire__crate__api__open_edit_session_json(port_, arg0, arg1);
-            
-            },
-            codec: 
-        DcoCodec(
+  @override
+  Future<String> crateApiListVolumesJson() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          return wire.wire__crate__api__list_volumes_json(port_);
+        },
+        codec: DcoCodec(
           decodeSuccessData: dco_decode_String,
           decodeErrorData: dco_decode_String,
-        )
-        ,
-            constMeta: kCrateApiOpenEditSessionJsonConstMeta,
-            argValues: [sessionId, fileId],
-            apiImpl: this,
-        )); }
+        ),
+        constMeta: kCrateApiListVolumesJsonConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
 
+  TaskConstMeta get kCrateApiListVolumesJsonConstMeta =>
+      const TaskConstMeta(debugName: "list_volumes_json", argNames: []);
 
-        TaskConstMeta get kCrateApiOpenEditSessionJsonConstMeta => const TaskConstMeta(
-            debugName: "open_edit_session_json",
-            argNames: ["sessionId", "fileId"],
-        );
-        
-
-@override Future<String> crateApiOpenEngine({required String dbPath , String? searchDir })  { return handler.executeNormal(NormalTask(
-            callFfi: (port_) {
-              var arg0 = cst_encode_String(dbPath);
-var arg1 = cst_encode_opt_String(searchDir);
-            return wire.wire__crate__api__open_engine(port_, arg0, arg1);
-            
-            },
-            codec: 
-        DcoCodec(
+  @override
+  Future<String> crateApiMoveFileJson({
+    required String rootId,
+    required String fromRel,
+    required String toRel,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          var arg0 = cst_encode_String(rootId);
+          var arg1 = cst_encode_String(fromRel);
+          var arg2 = cst_encode_String(toRel);
+          return wire.wire__crate__api__move_file_json(port_, arg0, arg1, arg2);
+        },
+        codec: DcoCodec(
           decodeSuccessData: dco_decode_String,
           decodeErrorData: dco_decode_String,
-        )
-        ,
-            constMeta: kCrateApiOpenEngineConstMeta,
-            argValues: [dbPath, searchDir],
-            apiImpl: this,
-        )); }
+        ),
+        constMeta: kCrateApiMoveFileJsonConstMeta,
+        argValues: [rootId, fromRel, toRel],
+        apiImpl: this,
+      ),
+    );
+  }
 
+  TaskConstMeta get kCrateApiMoveFileJsonConstMeta => const TaskConstMeta(
+    debugName: "move_file_json",
+    argNames: ["rootId", "fromRel", "toRel"],
+  );
 
-        TaskConstMeta get kCrateApiOpenEngineConstMeta => const TaskConstMeta(
-            debugName: "open_engine",
-            argNames: ["dbPath", "searchDir"],
-        );
-        
-
-@override Future<String> crateApiPlanTagOrganizationJson({required BigInt fileId })  { return handler.executeNormal(NormalTask(
-            callFfi: (port_) {
-              var arg0 = cst_encode_u_64(fileId);
-            return wire.wire__crate__api__plan_tag_organization_json(port_, arg0);
-            
-            },
-            codec: 
-        DcoCodec(
+  @override
+  Future<String> crateApiOpenEditSessionJson({
+    required String sessionId,
+    required BigInt fileId,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          var arg0 = cst_encode_String(sessionId);
+          var arg1 = cst_encode_u_64(fileId);
+          return wire.wire__crate__api__open_edit_session_json(
+            port_,
+            arg0,
+            arg1,
+          );
+        },
+        codec: DcoCodec(
           decodeSuccessData: dco_decode_String,
           decodeErrorData: dco_decode_String,
-        )
-        ,
-            constMeta: kCrateApiPlanTagOrganizationJsonConstMeta,
-            argValues: [fileId],
-            apiImpl: this,
-        )); }
+        ),
+        constMeta: kCrateApiOpenEditSessionJsonConstMeta,
+        argValues: [sessionId, fileId],
+        apiImpl: this,
+      ),
+    );
+  }
 
+  TaskConstMeta get kCrateApiOpenEditSessionJsonConstMeta =>
+      const TaskConstMeta(
+        debugName: "open_edit_session_json",
+        argNames: ["sessionId", "fileId"],
+      );
 
-        TaskConstMeta get kCrateApiPlanTagOrganizationJsonConstMeta => const TaskConstMeta(
-            debugName: "plan_tag_organization_json",
-            argNames: ["fileId"],
-        );
-        
-
-@override Future<String> crateApiPreviewFileJson({required BigInt fileId , required BigInt maxBytes })  { return handler.executeNormal(NormalTask(
-            callFfi: (port_) {
-              var arg0 = cst_encode_u_64(fileId);
-var arg1 = cst_encode_u_64(maxBytes);
-            return wire.wire__crate__api__preview_file_json(port_, arg0, arg1);
-            
-            },
-            codec: 
-        DcoCodec(
+  @override
+  Future<String> crateApiOpenEngine({
+    required String dbPath,
+    String? searchDir,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          var arg0 = cst_encode_String(dbPath);
+          var arg1 = cst_encode_opt_String(searchDir);
+          return wire.wire__crate__api__open_engine(port_, arg0, arg1);
+        },
+        codec: DcoCodec(
           decodeSuccessData: dco_decode_String,
           decodeErrorData: dco_decode_String,
-        )
-        ,
-            constMeta: kCrateApiPreviewFileJsonConstMeta,
-            argValues: [fileId, maxBytes],
-            apiImpl: this,
-        )); }
+        ),
+        constMeta: kCrateApiOpenEngineConstMeta,
+        argValues: [dbPath, searchDir],
+        apiImpl: this,
+      ),
+    );
+  }
 
+  TaskConstMeta get kCrateApiOpenEngineConstMeta => const TaskConstMeta(
+    debugName: "open_engine",
+    argNames: ["dbPath", "searchDir"],
+  );
 
-        TaskConstMeta get kCrateApiPreviewFileJsonConstMeta => const TaskConstMeta(
-            debugName: "preview_file_json",
-            argNames: ["fileId", "maxBytes"],
-        );
-        
-
-@override Future<String> crateApiPreviewWorkflowTagRuleJson({required String ruleId , required String name , required BigInt fileId , String? extFilter , required String tag , required bool sourceIsUntrustedContent })  { return handler.executeNormal(NormalTask(
-            callFfi: (port_) {
-              var arg0 = cst_encode_String(ruleId);
-var arg1 = cst_encode_String(name);
-var arg2 = cst_encode_u_64(fileId);
-var arg3 = cst_encode_opt_String(extFilter);
-var arg4 = cst_encode_String(tag);
-var arg5 = cst_encode_bool(sourceIsUntrustedContent);
-            return wire.wire__crate__api__preview_workflow_tag_rule_json(port_, arg0, arg1, arg2, arg3, arg4, arg5);
-            
-            },
-            codec: 
-        DcoCodec(
+  @override
+  Future<String> crateApiParseNlVirtualViewJson({required String prompt}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          var arg0 = cst_encode_String(prompt);
+          return wire.wire__crate__api__parse_nl_virtual_view_json(port_, arg0);
+        },
+        codec: DcoCodec(
           decodeSuccessData: dco_decode_String,
           decodeErrorData: dco_decode_String,
-        )
-        ,
-            constMeta: kCrateApiPreviewWorkflowTagRuleJsonConstMeta,
-            argValues: [ruleId, name, fileId, extFilter, tag, sourceIsUntrustedContent],
-            apiImpl: this,
-        )); }
+        ),
+        constMeta: kCrateApiParseNlVirtualViewJsonConstMeta,
+        argValues: [prompt],
+        apiImpl: this,
+      ),
+    );
+  }
 
+  TaskConstMeta get kCrateApiParseNlVirtualViewJsonConstMeta =>
+      const TaskConstMeta(
+        debugName: "parse_nl_virtual_view_json",
+        argNames: ["prompt"],
+      );
 
-        TaskConstMeta get kCrateApiPreviewWorkflowTagRuleJsonConstMeta => const TaskConstMeta(
-            debugName: "preview_workflow_tag_rule_json",
-            argNames: ["ruleId", "name", "fileId", "extFilter", "tag", "sourceIsUntrustedContent"],
-        );
-        
-
-@override Future<String> crateApiRecommendRelatedFilesJson({required BigInt fileId , required double minKgConfidence , required int limit })  { return handler.executeNormal(NormalTask(
-            callFfi: (port_) {
-              var arg0 = cst_encode_u_64(fileId);
-var arg1 = cst_encode_f_64(minKgConfidence);
-var arg2 = cst_encode_u_32(limit);
-            return wire.wire__crate__api__recommend_related_files_json(port_, arg0, arg1, arg2);
-            
-            },
-            codec: 
-        DcoCodec(
+  @override
+  Future<String> crateApiPlanTagOrganizationJson({required BigInt fileId}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          var arg0 = cst_encode_u_64(fileId);
+          return wire.wire__crate__api__plan_tag_organization_json(port_, arg0);
+        },
+        codec: DcoCodec(
           decodeSuccessData: dco_decode_String,
           decodeErrorData: dco_decode_String,
-        )
-        ,
-            constMeta: kCrateApiRecommendRelatedFilesJsonConstMeta,
-            argValues: [fileId, minKgConfidence, limit],
-            apiImpl: this,
-        )); }
+        ),
+        constMeta: kCrateApiPlanTagOrganizationJsonConstMeta,
+        argValues: [fileId],
+        apiImpl: this,
+      ),
+    );
+  }
 
+  TaskConstMeta get kCrateApiPlanTagOrganizationJsonConstMeta =>
+      const TaskConstMeta(
+        debugName: "plan_tag_organization_json",
+        argNames: ["fileId"],
+      );
 
-        TaskConstMeta get kCrateApiRecommendRelatedFilesJsonConstMeta => const TaskConstMeta(
-            debugName: "recommend_related_files_json",
-            argNames: ["fileId", "minKgConfidence", "limit"],
-        );
-        
-
-@override Future<String> crateApiRecoverEditSessionJson({required String rootId , required String recoveryDir , required String sessionId })  { return handler.executeNormal(NormalTask(
-            callFfi: (port_) {
-              var arg0 = cst_encode_String(rootId);
-var arg1 = cst_encode_String(recoveryDir);
-var arg2 = cst_encode_String(sessionId);
-            return wire.wire__crate__api__recover_edit_session_json(port_, arg0, arg1, arg2);
-            
-            },
-            codec: 
-        DcoCodec(
+  @override
+  Future<String> crateApiPreviewFileJson({
+    required BigInt fileId,
+    required BigInt maxBytes,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          var arg0 = cst_encode_u_64(fileId);
+          var arg1 = cst_encode_u_64(maxBytes);
+          return wire.wire__crate__api__preview_file_json(port_, arg0, arg1);
+        },
+        codec: DcoCodec(
           decodeSuccessData: dco_decode_String,
           decodeErrorData: dco_decode_String,
-        )
-        ,
-            constMeta: kCrateApiRecoverEditSessionJsonConstMeta,
-            argValues: [rootId, recoveryDir, sessionId],
-            apiImpl: this,
-        )); }
+        ),
+        constMeta: kCrateApiPreviewFileJsonConstMeta,
+        argValues: [fileId, maxBytes],
+        apiImpl: this,
+      ),
+    );
+  }
 
+  TaskConstMeta get kCrateApiPreviewFileJsonConstMeta => const TaskConstMeta(
+    debugName: "preview_file_json",
+    argNames: ["fileId", "maxBytes"],
+  );
 
-        TaskConstMeta get kCrateApiRecoverEditSessionJsonConstMeta => const TaskConstMeta(
-            debugName: "recover_edit_session_json",
-            argNames: ["rootId", "recoveryDir", "sessionId"],
-        );
-        
-
-@override Future<String> crateApiRedoEditJson({required String sessionId })  { return handler.executeNormal(NormalTask(
-            callFfi: (port_) {
-              var arg0 = cst_encode_String(sessionId);
-            return wire.wire__crate__api__redo_edit_json(port_, arg0);
-            
-            },
-            codec: 
-        DcoCodec(
+  @override
+  Future<String> crateApiPreviewWorkflowTagRuleJson({
+    required String ruleId,
+    required String name,
+    required BigInt fileId,
+    String? extFilter,
+    required String tag,
+    required bool sourceIsUntrustedContent,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          var arg0 = cst_encode_String(ruleId);
+          var arg1 = cst_encode_String(name);
+          var arg2 = cst_encode_u_64(fileId);
+          var arg3 = cst_encode_opt_String(extFilter);
+          var arg4 = cst_encode_String(tag);
+          var arg5 = cst_encode_bool(sourceIsUntrustedContent);
+          return wire.wire__crate__api__preview_workflow_tag_rule_json(
+            port_,
+            arg0,
+            arg1,
+            arg2,
+            arg3,
+            arg4,
+            arg5,
+          );
+        },
+        codec: DcoCodec(
           decodeSuccessData: dco_decode_String,
           decodeErrorData: dco_decode_String,
-        )
-        ,
-            constMeta: kCrateApiRedoEditJsonConstMeta,
-            argValues: [sessionId],
-            apiImpl: this,
-        )); }
+        ),
+        constMeta: kCrateApiPreviewWorkflowTagRuleJsonConstMeta,
+        argValues: [
+          ruleId,
+          name,
+          fileId,
+          extFilter,
+          tag,
+          sourceIsUntrustedContent,
+        ],
+        apiImpl: this,
+      ),
+    );
+  }
 
+  TaskConstMeta get kCrateApiPreviewWorkflowTagRuleJsonConstMeta =>
+      const TaskConstMeta(
+        debugName: "preview_workflow_tag_rule_json",
+        argNames: [
+          "ruleId",
+          "name",
+          "fileId",
+          "extFilter",
+          "tag",
+          "sourceIsUntrustedContent",
+        ],
+      );
 
-        TaskConstMeta get kCrateApiRedoEditJsonConstMeta => const TaskConstMeta(
-            debugName: "redo_edit_json",
-            argNames: ["sessionId"],
-        );
-        
+  @override
+  Future<String> crateApiRecommendRelatedFilesJson({
+    required BigInt fileId,
+    required double minKgConfidence,
+    required int limit,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          var arg0 = cst_encode_u_64(fileId);
+          var arg1 = cst_encode_f_64(minKgConfidence);
+          var arg2 = cst_encode_u_32(limit);
+          return wire.wire__crate__api__recommend_related_files_json(
+            port_,
+            arg0,
+            arg1,
+            arg2,
+          );
+        },
+        codec: DcoCodec(
+          decodeSuccessData: dco_decode_String,
+          decodeErrorData: dco_decode_String,
+        ),
+        constMeta: kCrateApiRecommendRelatedFilesJsonConstMeta,
+        argValues: [fileId, minKgConfidence, limit],
+        apiImpl: this,
+      ),
+    );
+  }
 
-@override Future<void> crateApiRejectTagSuggestion({required BigInt fileId , required String tag , String? reason })  { return handler.executeNormal(NormalTask(
-            callFfi: (port_) {
-              var arg0 = cst_encode_u_64(fileId);
-var arg1 = cst_encode_String(tag);
-var arg2 = cst_encode_opt_String(reason);
-            return wire.wire__crate__api__reject_tag_suggestion(port_, arg0, arg1, arg2);
-            
-            },
-            codec: 
-        DcoCodec(
+  TaskConstMeta get kCrateApiRecommendRelatedFilesJsonConstMeta =>
+      const TaskConstMeta(
+        debugName: "recommend_related_files_json",
+        argNames: ["fileId", "minKgConfidence", "limit"],
+      );
+
+  @override
+  Future<String> crateApiRecoverEditSessionJson({
+    required String rootId,
+    required String recoveryDir,
+    required String sessionId,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          var arg0 = cst_encode_String(rootId);
+          var arg1 = cst_encode_String(recoveryDir);
+          var arg2 = cst_encode_String(sessionId);
+          return wire.wire__crate__api__recover_edit_session_json(
+            port_,
+            arg0,
+            arg1,
+            arg2,
+          );
+        },
+        codec: DcoCodec(
+          decodeSuccessData: dco_decode_String,
+          decodeErrorData: dco_decode_String,
+        ),
+        constMeta: kCrateApiRecoverEditSessionJsonConstMeta,
+        argValues: [rootId, recoveryDir, sessionId],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiRecoverEditSessionJsonConstMeta =>
+      const TaskConstMeta(
+        debugName: "recover_edit_session_json",
+        argNames: ["rootId", "recoveryDir", "sessionId"],
+      );
+
+  @override
+  Future<String> crateApiRedoEditJson({required String sessionId}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          var arg0 = cst_encode_String(sessionId);
+          return wire.wire__crate__api__redo_edit_json(port_, arg0);
+        },
+        codec: DcoCodec(
+          decodeSuccessData: dco_decode_String,
+          decodeErrorData: dco_decode_String,
+        ),
+        constMeta: kCrateApiRedoEditJsonConstMeta,
+        argValues: [sessionId],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiRedoEditJsonConstMeta =>
+      const TaskConstMeta(debugName: "redo_edit_json", argNames: ["sessionId"]);
+
+  @override
+  Future<void> crateApiRejectTagSuggestion({
+    required BigInt fileId,
+    required String tag,
+    String? reason,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          var arg0 = cst_encode_u_64(fileId);
+          var arg1 = cst_encode_String(tag);
+          var arg2 = cst_encode_opt_String(reason);
+          return wire.wire__crate__api__reject_tag_suggestion(
+            port_,
+            arg0,
+            arg1,
+            arg2,
+          );
+        },
+        codec: DcoCodec(
           decodeSuccessData: dco_decode_unit,
           decodeErrorData: dco_decode_String,
-        )
-        ,
-            constMeta: kCrateApiRejectTagSuggestionConstMeta,
-            argValues: [fileId, tag, reason],
-            apiImpl: this,
-        )); }
+        ),
+        constMeta: kCrateApiRejectTagSuggestionConstMeta,
+        argValues: [fileId, tag, reason],
+        apiImpl: this,
+      ),
+    );
+  }
 
+  TaskConstMeta get kCrateApiRejectTagSuggestionConstMeta =>
+      const TaskConstMeta(
+        debugName: "reject_tag_suggestion",
+        argNames: ["fileId", "tag", "reason"],
+      );
 
-        TaskConstMeta get kCrateApiRejectTagSuggestionConstMeta => const TaskConstMeta(
-            debugName: "reject_tag_suggestion",
-            argNames: ["fileId", "tag", "reason"],
-        );
-        
-
-@override Future<bool> crateApiRemoveRoot({required String rootId })  { return handler.executeNormal(NormalTask(
-            callFfi: (port_) {
-              var arg0 = cst_encode_String(rootId);
-            return wire.wire__crate__api__remove_root(port_, arg0);
-            
-            },
-            codec: 
-        DcoCodec(
+  @override
+  Future<bool> crateApiRemoveRoot({required String rootId}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          var arg0 = cst_encode_String(rootId);
+          return wire.wire__crate__api__remove_root(port_, arg0);
+        },
+        codec: DcoCodec(
           decodeSuccessData: dco_decode_bool,
           decodeErrorData: dco_decode_String,
-        )
-        ,
-            constMeta: kCrateApiRemoveRootConstMeta,
-            argValues: [rootId],
-            apiImpl: this,
-        )); }
+        ),
+        constMeta: kCrateApiRemoveRootConstMeta,
+        argValues: [rootId],
+        apiImpl: this,
+      ),
+    );
+  }
 
+  TaskConstMeta get kCrateApiRemoveRootConstMeta =>
+      const TaskConstMeta(debugName: "remove_root", argNames: ["rootId"]);
 
-        TaskConstMeta get kCrateApiRemoveRootConstMeta => const TaskConstMeta(
-            debugName: "remove_root",
-            argNames: ["rootId"],
-        );
-        
-
-@override Future<String> crateApiRenameFileJson({required String rootId , required String fromRel , required String toRel })  { return handler.executeNormal(NormalTask(
-            callFfi: (port_) {
-              var arg0 = cst_encode_String(rootId);
-var arg1 = cst_encode_String(fromRel);
-var arg2 = cst_encode_String(toRel);
-            return wire.wire__crate__api__rename_file_json(port_, arg0, arg1, arg2);
-            
-            },
-            codec: 
-        DcoCodec(
+  @override
+  Future<String> crateApiRenameFileJson({
+    required String rootId,
+    required String fromRel,
+    required String toRel,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          var arg0 = cst_encode_String(rootId);
+          var arg1 = cst_encode_String(fromRel);
+          var arg2 = cst_encode_String(toRel);
+          return wire.wire__crate__api__rename_file_json(
+            port_,
+            arg0,
+            arg1,
+            arg2,
+          );
+        },
+        codec: DcoCodec(
           decodeSuccessData: dco_decode_String,
           decodeErrorData: dco_decode_String,
-        )
-        ,
-            constMeta: kCrateApiRenameFileJsonConstMeta,
-            argValues: [rootId, fromRel, toRel],
-            apiImpl: this,
-        )); }
+        ),
+        constMeta: kCrateApiRenameFileJsonConstMeta,
+        argValues: [rootId, fromRel, toRel],
+        apiImpl: this,
+      ),
+    );
+  }
 
+  TaskConstMeta get kCrateApiRenameFileJsonConstMeta => const TaskConstMeta(
+    debugName: "rename_file_json",
+    argNames: ["rootId", "fromRel", "toRel"],
+  );
 
-        TaskConstMeta get kCrateApiRenameFileJsonConstMeta => const TaskConstMeta(
-            debugName: "rename_file_json",
-            argNames: ["rootId", "fromRel", "toRel"],
-        );
-        
-
-@override Future<String> crateApiResolveFilePath({required BigInt fileId })  { return handler.executeNormal(NormalTask(
-            callFfi: (port_) {
-              var arg0 = cst_encode_u_64(fileId);
-            return wire.wire__crate__api__resolve_file_path(port_, arg0);
-            
-            },
-            codec: 
-        DcoCodec(
+  @override
+  Future<String> crateApiResolveFilePath({required BigInt fileId}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          var arg0 = cst_encode_u_64(fileId);
+          return wire.wire__crate__api__resolve_file_path(port_, arg0);
+        },
+        codec: DcoCodec(
           decodeSuccessData: dco_decode_String,
           decodeErrorData: dco_decode_String,
-        )
-        ,
-            constMeta: kCrateApiResolveFilePathConstMeta,
-            argValues: [fileId],
-            apiImpl: this,
-        )); }
+        ),
+        constMeta: kCrateApiResolveFilePathConstMeta,
+        argValues: [fileId],
+        apiImpl: this,
+      ),
+    );
+  }
 
+  TaskConstMeta get kCrateApiResolveFilePathConstMeta =>
+      const TaskConstMeta(debugName: "resolve_file_path", argNames: ["fileId"]);
 
-        TaskConstMeta get kCrateApiResolveFilePathConstMeta => const TaskConstMeta(
-            debugName: "resolve_file_path",
-            argNames: ["fileId"],
-        );
-        
-
-@override Future<int> crateApiRevokeConsent({required String provider , required String scope })  { return handler.executeNormal(NormalTask(
-            callFfi: (port_) {
-              var arg0 = cst_encode_String(provider);
-var arg1 = cst_encode_String(scope);
-            return wire.wire__crate__api__revoke_consent(port_, arg0, arg1);
-            
-            },
-            codec: 
-        DcoCodec(
+  @override
+  Future<int> crateApiRevokeConsent({
+    required String provider,
+    required String scope,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          var arg0 = cst_encode_String(provider);
+          var arg1 = cst_encode_String(scope);
+          return wire.wire__crate__api__revoke_consent(port_, arg0, arg1);
+        },
+        codec: DcoCodec(
           decodeSuccessData: dco_decode_u_32,
           decodeErrorData: dco_decode_String,
-        )
-        ,
-            constMeta: kCrateApiRevokeConsentConstMeta,
-            argValues: [provider, scope],
-            apiImpl: this,
-        )); }
+        ),
+        constMeta: kCrateApiRevokeConsentConstMeta,
+        argValues: [provider, scope],
+        apiImpl: this,
+      ),
+    );
+  }
 
+  TaskConstMeta get kCrateApiRevokeConsentConstMeta => const TaskConstMeta(
+    debugName: "revoke_consent",
+    argNames: ["provider", "scope"],
+  );
 
-        TaskConstMeta get kCrateApiRevokeConsentConstMeta => const TaskConstMeta(
-            debugName: "revoke_consent",
-            argNames: ["provider", "scope"],
-        );
-        
-
-@override Future<String> crateApiSaveEditConflictCopy({required String sessionId , required String rootId , required String stamp })  { return handler.executeNormal(NormalTask(
-            callFfi: (port_) {
-              var arg0 = cst_encode_String(sessionId);
-var arg1 = cst_encode_String(rootId);
-var arg2 = cst_encode_String(stamp);
-            return wire.wire__crate__api__save_edit_conflict_copy(port_, arg0, arg1, arg2);
-            
-            },
-            codec: 
-        DcoCodec(
+  @override
+  Future<String> crateApiSaveEditConflictCopy({
+    required String sessionId,
+    required String rootId,
+    required String stamp,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          var arg0 = cst_encode_String(sessionId);
+          var arg1 = cst_encode_String(rootId);
+          var arg2 = cst_encode_String(stamp);
+          return wire.wire__crate__api__save_edit_conflict_copy(
+            port_,
+            arg0,
+            arg1,
+            arg2,
+          );
+        },
+        codec: DcoCodec(
           decodeSuccessData: dco_decode_String,
           decodeErrorData: dco_decode_String,
-        )
-        ,
-            constMeta: kCrateApiSaveEditConflictCopyConstMeta,
-            argValues: [sessionId, rootId, stamp],
-            apiImpl: this,
-        )); }
+        ),
+        constMeta: kCrateApiSaveEditConflictCopyConstMeta,
+        argValues: [sessionId, rootId, stamp],
+        apiImpl: this,
+      ),
+    );
+  }
 
+  TaskConstMeta get kCrateApiSaveEditConflictCopyConstMeta =>
+      const TaskConstMeta(
+        debugName: "save_edit_conflict_copy",
+        argNames: ["sessionId", "rootId", "stamp"],
+      );
 
-        TaskConstMeta get kCrateApiSaveEditConflictCopyConstMeta => const TaskConstMeta(
-            debugName: "save_edit_conflict_copy",
-            argNames: ["sessionId", "rootId", "stamp"],
-        );
-        
-
-@override Future<String> crateApiSaveEditSessionJson({required String sessionId , required String rootId })  { return handler.executeNormal(NormalTask(
-            callFfi: (port_) {
-              var arg0 = cst_encode_String(sessionId);
-var arg1 = cst_encode_String(rootId);
-            return wire.wire__crate__api__save_edit_session_json(port_, arg0, arg1);
-            
-            },
-            codec: 
-        DcoCodec(
+  @override
+  Future<String> crateApiSaveEditSessionJson({
+    required String sessionId,
+    required String rootId,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          var arg0 = cst_encode_String(sessionId);
+          var arg1 = cst_encode_String(rootId);
+          return wire.wire__crate__api__save_edit_session_json(
+            port_,
+            arg0,
+            arg1,
+          );
+        },
+        codec: DcoCodec(
           decodeSuccessData: dco_decode_String,
           decodeErrorData: dco_decode_String,
-        )
-        ,
-            constMeta: kCrateApiSaveEditSessionJsonConstMeta,
-            argValues: [sessionId, rootId],
-            apiImpl: this,
-        )); }
+        ),
+        constMeta: kCrateApiSaveEditSessionJsonConstMeta,
+        argValues: [sessionId, rootId],
+        apiImpl: this,
+      ),
+    );
+  }
 
+  TaskConstMeta get kCrateApiSaveEditSessionJsonConstMeta =>
+      const TaskConstMeta(
+        debugName: "save_edit_session_json",
+        argNames: ["sessionId", "rootId"],
+      );
 
-        TaskConstMeta get kCrateApiSaveEditSessionJsonConstMeta => const TaskConstMeta(
-            debugName: "save_edit_session_json",
-            argNames: ["sessionId", "rootId"],
-        );
-        
-
-@override Future<String> crateApiSearchFilesJson({required String reqJson })  { return handler.executeNormal(NormalTask(
-            callFfi: (port_) {
-              var arg0 = cst_encode_String(reqJson);
-            return wire.wire__crate__api__search_files_json(port_, arg0);
-            
-            },
-            codec: 
-        DcoCodec(
+  @override
+  Future<String> crateApiSaveNlVirtualViewJson({
+    required String name,
+    required String prompt,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          var arg0 = cst_encode_String(name);
+          var arg1 = cst_encode_String(prompt);
+          return wire.wire__crate__api__save_nl_virtual_view_json(
+            port_,
+            arg0,
+            arg1,
+          );
+        },
+        codec: DcoCodec(
           decodeSuccessData: dco_decode_String,
           decodeErrorData: dco_decode_String,
-        )
-        ,
-            constMeta: kCrateApiSearchFilesJsonConstMeta,
-            argValues: [reqJson],
-            apiImpl: this,
-        )); }
+        ),
+        constMeta: kCrateApiSaveNlVirtualViewJsonConstMeta,
+        argValues: [name, prompt],
+        apiImpl: this,
+      ),
+    );
+  }
 
+  TaskConstMeta get kCrateApiSaveNlVirtualViewJsonConstMeta =>
+      const TaskConstMeta(
+        debugName: "save_nl_virtual_view_json",
+        argNames: ["name", "prompt"],
+      );
 
-        TaskConstMeta get kCrateApiSearchFilesJsonConstMeta => const TaskConstMeta(
-            debugName: "search_files_json",
-            argNames: ["reqJson"],
-        );
-        
-
-@override Future<String> crateApiSearchFilesPageJson({required String reqJson })  { return handler.executeNormal(NormalTask(
-            callFfi: (port_) {
-              var arg0 = cst_encode_String(reqJson);
-            return wire.wire__crate__api__search_files_page_json(port_, arg0);
-            
-            },
-            codec: 
-        DcoCodec(
+  @override
+  Future<String> crateApiScanExpiryRadarJson({
+    required BigInt maxFiles,
+    required BigInt limit,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          var arg0 = cst_encode_usize(maxFiles);
+          var arg1 = cst_encode_usize(limit);
+          return wire.wire__crate__api__scan_expiry_radar_json(
+            port_,
+            arg0,
+            arg1,
+          );
+        },
+        codec: DcoCodec(
           decodeSuccessData: dco_decode_String,
           decodeErrorData: dco_decode_String,
-        )
-        ,
-            constMeta: kCrateApiSearchFilesPageJsonConstMeta,
-            argValues: [reqJson],
-            apiImpl: this,
-        )); }
+        ),
+        constMeta: kCrateApiScanExpiryRadarJsonConstMeta,
+        argValues: [maxFiles, limit],
+        apiImpl: this,
+      ),
+    );
+  }
 
+  TaskConstMeta get kCrateApiScanExpiryRadarJsonConstMeta =>
+      const TaskConstMeta(
+        debugName: "scan_expiry_radar_json",
+        argNames: ["maxFiles", "limit"],
+      );
 
-        TaskConstMeta get kCrateApiSearchFilesPageJsonConstMeta => const TaskConstMeta(
-            debugName: "search_files_page_json",
-            argNames: ["reqJson"],
-        );
-        
-
-@override Future<String> crateApiSecurityPostureJson()  { return handler.executeNormal(NormalTask(
-            callFfi: (port_) {
-              
-            return wire.wire__crate__api__security_posture_json(port_);
-            
-            },
-            codec: 
-        DcoCodec(
+  @override
+  Future<String> crateApiScopedSearchJson({required String queryJson}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          var arg0 = cst_encode_String(queryJson);
+          return wire.wire__crate__api__scoped_search_json(port_, arg0);
+        },
+        codec: DcoCodec(
           decodeSuccessData: dco_decode_String,
           decodeErrorData: dco_decode_String,
-        )
-        ,
-            constMeta: kCrateApiSecurityPostureJsonConstMeta,
-            argValues: [],
-            apiImpl: this,
-        )); }
+        ),
+        constMeta: kCrateApiScopedSearchJsonConstMeta,
+        argValues: [queryJson],
+        apiImpl: this,
+      ),
+    );
+  }
 
+  TaskConstMeta get kCrateApiScopedSearchJsonConstMeta => const TaskConstMeta(
+    debugName: "scoped_search_json",
+    argNames: ["queryJson"],
+  );
 
-        TaskConstMeta get kCrateApiSecurityPostureJsonConstMeta => const TaskConstMeta(
-            debugName: "security_posture_json",
-            argNames: [],
-        );
-        
-
-@override Future<String> crateApiStorageSummaryJson()  { return handler.executeNormal(NormalTask(
-            callFfi: (port_) {
-              
-            return wire.wire__crate__api__storage_summary_json(port_);
-            
-            },
-            codec: 
-        DcoCodec(
+  @override
+  Future<String> crateApiSearchFilesJson({required String reqJson}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          var arg0 = cst_encode_String(reqJson);
+          return wire.wire__crate__api__search_files_json(port_, arg0);
+        },
+        codec: DcoCodec(
           decodeSuccessData: dco_decode_String,
           decodeErrorData: dco_decode_String,
-        )
-        ,
-            constMeta: kCrateApiStorageSummaryJsonConstMeta,
-            argValues: [],
-            apiImpl: this,
-        )); }
+        ),
+        constMeta: kCrateApiSearchFilesJsonConstMeta,
+        argValues: [reqJson],
+        apiImpl: this,
+      ),
+    );
+  }
 
+  TaskConstMeta get kCrateApiSearchFilesJsonConstMeta => const TaskConstMeta(
+    debugName: "search_files_json",
+    argNames: ["reqJson"],
+  );
 
-        TaskConstMeta get kCrateApiStorageSummaryJsonConstMeta => const TaskConstMeta(
-            debugName: "storage_summary_json",
-            argNames: [],
-        );
-        
-
-@override Future<String> crateApiSupportedEditFormatsJson()  { return handler.executeNormal(NormalTask(
-            callFfi: (port_) {
-              
-            return wire.wire__crate__api__supported_edit_formats_json(port_);
-            
-            },
-            codec: 
-        DcoCodec(
+  @override
+  Future<String> crateApiSearchFilesPageJson({required String reqJson}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          var arg0 = cst_encode_String(reqJson);
+          return wire.wire__crate__api__search_files_page_json(port_, arg0);
+        },
+        codec: DcoCodec(
           decodeSuccessData: dco_decode_String,
           decodeErrorData: dco_decode_String,
-        )
-        ,
-            constMeta: kCrateApiSupportedEditFormatsJsonConstMeta,
-            argValues: [],
-            apiImpl: this,
-        )); }
+        ),
+        constMeta: kCrateApiSearchFilesPageJsonConstMeta,
+        argValues: [reqJson],
+        apiImpl: this,
+      ),
+    );
+  }
 
+  TaskConstMeta get kCrateApiSearchFilesPageJsonConstMeta =>
+      const TaskConstMeta(
+        debugName: "search_files_page_json",
+        argNames: ["reqJson"],
+      );
 
-        TaskConstMeta get kCrateApiSupportedEditFormatsJsonConstMeta => const TaskConstMeta(
-            debugName: "supported_edit_formats_json",
-            argNames: [],
-        );
-        
-
-@override Future<String> crateApiSyncSearchOutboxJson({required int batchLimit })  { return handler.executeNormal(NormalTask(
-            callFfi: (port_) {
-              var arg0 = cst_encode_u_32(batchLimit);
-            return wire.wire__crate__api__sync_search_outbox_json(port_, arg0);
-            
-            },
-            codec: 
-        DcoCodec(
+  @override
+  Future<String> crateApiSecurityPostureJson() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          return wire.wire__crate__api__security_posture_json(port_);
+        },
+        codec: DcoCodec(
           decodeSuccessData: dco_decode_String,
           decodeErrorData: dco_decode_String,
-        )
-        ,
-            constMeta: kCrateApiSyncSearchOutboxJsonConstMeta,
-            argValues: [batchLimit],
-            apiImpl: this,
-        )); }
+        ),
+        constMeta: kCrateApiSecurityPostureJsonConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
 
+  TaskConstMeta get kCrateApiSecurityPostureJsonConstMeta =>
+      const TaskConstMeta(debugName: "security_posture_json", argNames: []);
 
-        TaskConstMeta get kCrateApiSyncSearchOutboxJsonConstMeta => const TaskConstMeta(
-            debugName: "sync_search_outbox_json",
-            argNames: ["batchLimit"],
-        );
-        
-
-@override Future<String> crateApiSyncStatusJson()  { return handler.executeNormal(NormalTask(
-            callFfi: (port_) {
-              
-            return wire.wire__crate__api__sync_status_json(port_);
-            
-            },
-            codec: 
-        DcoCodec(
+  @override
+  Future<String> crateApiSetMcpEnabledJson({
+    required bool enabled,
+    required String allowedRootsJson,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          var arg0 = cst_encode_bool(enabled);
+          var arg1 = cst_encode_String(allowedRootsJson);
+          return wire.wire__crate__api__set_mcp_enabled_json(port_, arg0, arg1);
+        },
+        codec: DcoCodec(
           decodeSuccessData: dco_decode_String,
           decodeErrorData: dco_decode_String,
-        )
-        ,
-            constMeta: kCrateApiSyncStatusJsonConstMeta,
-            argValues: [],
-            apiImpl: this,
-        )); }
+        ),
+        constMeta: kCrateApiSetMcpEnabledJsonConstMeta,
+        argValues: [enabled, allowedRootsJson],
+        apiImpl: this,
+      ),
+    );
+  }
 
+  TaskConstMeta get kCrateApiSetMcpEnabledJsonConstMeta => const TaskConstMeta(
+    debugName: "set_mcp_enabled_json",
+    argNames: ["enabled", "allowedRootsJson"],
+  );
 
-        TaskConstMeta get kCrateApiSyncStatusJsonConstMeta => const TaskConstMeta(
-            debugName: "sync_status_json",
-            argNames: [],
-        );
-        
-
-@override Future<String> crateApiUndoEditJson({required String sessionId })  { return handler.executeNormal(NormalTask(
-            callFfi: (port_) {
-              var arg0 = cst_encode_String(sessionId);
-            return wire.wire__crate__api__undo_edit_json(port_, arg0);
-            
-            },
-            codec: 
-        DcoCodec(
+  @override
+  Future<String> crateApiStorageSummaryJson() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          return wire.wire__crate__api__storage_summary_json(port_);
+        },
+        codec: DcoCodec(
           decodeSuccessData: dco_decode_String,
           decodeErrorData: dco_decode_String,
-        )
-        ,
-            constMeta: kCrateApiUndoEditJsonConstMeta,
-            argValues: [sessionId],
-            apiImpl: this,
-        )); }
+        ),
+        constMeta: kCrateApiStorageSummaryJsonConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
 
+  TaskConstMeta get kCrateApiStorageSummaryJsonConstMeta =>
+      const TaskConstMeta(debugName: "storage_summary_json", argNames: []);
 
-        TaskConstMeta get kCrateApiUndoEditJsonConstMeta => const TaskConstMeta(
-            debugName: "undo_edit_json",
-            argNames: ["sessionId"],
-        );
-        
+  @override
+  Future<String> crateApiSupportedEditFormatsJson() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          return wire.wire__crate__api__supported_edit_formats_json(port_);
+        },
+        codec: DcoCodec(
+          decodeSuccessData: dco_decode_String,
+          decodeErrorData: dco_decode_String,
+        ),
+        constMeta: kCrateApiSupportedEditFormatsJsonConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
 
+  TaskConstMeta get kCrateApiSupportedEditFormatsJsonConstMeta =>
+      const TaskConstMeta(
+        debugName: "supported_edit_formats_json",
+        argNames: [],
+      );
 
+  @override
+  Future<String> crateApiSyncSearchOutboxJson({required int batchLimit}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          var arg0 = cst_encode_u_32(batchLimit);
+          return wire.wire__crate__api__sync_search_outbox_json(port_, arg0);
+        },
+        codec: DcoCodec(
+          decodeSuccessData: dco_decode_String,
+          decodeErrorData: dco_decode_String,
+        ),
+        constMeta: kCrateApiSyncSearchOutboxJsonConstMeta,
+        argValues: [batchLimit],
+        apiImpl: this,
+      ),
+    );
+  }
 
-                  @protected String dco_decode_String(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-return raw as String; }
+  TaskConstMeta get kCrateApiSyncSearchOutboxJsonConstMeta =>
+      const TaskConstMeta(
+        debugName: "sync_search_outbox_json",
+        argNames: ["batchLimit"],
+      );
 
-@protected bool dco_decode_bool(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-return raw as bool; }
+  @override
+  Future<String> crateApiSyncStatusJson() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          return wire.wire__crate__api__sync_status_json(port_);
+        },
+        codec: DcoCodec(
+          decodeSuccessData: dco_decode_String,
+          decodeErrorData: dco_decode_String,
+        ),
+        constMeta: kCrateApiSyncStatusJsonConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
 
-@protected BigInt dco_decode_box_autoadd_u_64(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-return dco_decode_u_64(raw); }
+  TaskConstMeta get kCrateApiSyncStatusJsonConstMeta =>
+      const TaskConstMeta(debugName: "sync_status_json", argNames: []);
 
-@protected double dco_decode_f_64(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-return raw as double; }
+  @override
+  Future<String> crateApiUndoEditJson({required String sessionId}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          var arg0 = cst_encode_String(sessionId);
+          return wire.wire__crate__api__undo_edit_json(port_, arg0);
+        },
+        codec: DcoCodec(
+          decodeSuccessData: dco_decode_String,
+          decodeErrorData: dco_decode_String,
+        ),
+        constMeta: kCrateApiUndoEditJsonConstMeta,
+        argValues: [sessionId],
+        apiImpl: this,
+      ),
+    );
+  }
 
-@protected PlatformInt64 dco_decode_i_64(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-return dcoDecodeI64(raw); }
+  TaskConstMeta get kCrateApiUndoEditJsonConstMeta =>
+      const TaskConstMeta(debugName: "undo_edit_json", argNames: ["sessionId"]);
 
-@protected Uint8List dco_decode_list_prim_u_8_strict(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-return raw as Uint8List; }
+  @protected
+  String dco_decode_String(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw as String;
+  }
 
-@protected String? dco_decode_opt_String(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-return raw == null ? null : dco_decode_String(raw); }
+  @protected
+  bool dco_decode_bool(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw as bool;
+  }
 
-@protected BigInt? dco_decode_opt_box_autoadd_u_64(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-return raw == null ? null : dco_decode_box_autoadd_u_64(raw); }
+  @protected
+  BigInt dco_decode_box_autoadd_u_64(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_u_64(raw);
+  }
 
-@protected int dco_decode_u_32(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-return raw as int; }
+  @protected
+  double dco_decode_f_64(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw as double;
+  }
 
-@protected BigInt dco_decode_u_64(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-return dcoDecodeU64(raw); }
+  @protected
+  PlatformInt64 dco_decode_i_64(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dcoDecodeI64(raw);
+  }
 
-@protected int dco_decode_u_8(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-return raw as int; }
+  @protected
+  Uint8List dco_decode_list_prim_u_8_strict(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw as Uint8List;
+  }
 
-@protected void dco_decode_unit(dynamic raw){ // Codec=Dco (DartCObject based), see doc to use other codecs
-return; }
+  @protected
+  String? dco_decode_opt_String(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_String(raw);
+  }
 
-@protected String sse_decode_String(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-var inner = sse_decode_list_prim_u_8_strict(deserializer);
-        return utf8.decoder.convert(inner); }
+  @protected
+  BigInt? dco_decode_opt_box_autoadd_u_64(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_u_64(raw);
+  }
 
-@protected bool sse_decode_bool(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-return deserializer.buffer.getUint8() != 0; }
+  @protected
+  int dco_decode_u_32(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw as int;
+  }
 
-@protected BigInt sse_decode_box_autoadd_u_64(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-return (sse_decode_u_64(deserializer)); }
+  @protected
+  BigInt dco_decode_u_64(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dcoDecodeU64(raw);
+  }
 
-@protected double sse_decode_f_64(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-return deserializer.buffer.getFloat64(); }
+  @protected
+  int dco_decode_u_8(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw as int;
+  }
 
-@protected PlatformInt64 sse_decode_i_64(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-return deserializer.buffer.getPlatformInt64(); }
+  @protected
+  void dco_decode_unit(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return;
+  }
 
-@protected Uint8List sse_decode_list_prim_u_8_strict(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-var len_ = sse_decode_i_32(deserializer);
-                return deserializer.buffer.getUint8List(len_); }
+  @protected
+  BigInt dco_decode_usize(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dcoDecodeU64(raw);
+  }
 
-@protected String? sse_decode_opt_String(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+  @protected
+  String sse_decode_String(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_list_prim_u_8_strict(deserializer);
+    return utf8.decoder.convert(inner);
+  }
 
-            if (sse_decode_bool(deserializer)) {
-                return (sse_decode_String(deserializer));
-            } else {
-                return null;
-            }
-             }
+  @protected
+  bool sse_decode_bool(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return deserializer.buffer.getUint8() != 0;
+  }
 
-@protected BigInt? sse_decode_opt_box_autoadd_u_64(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+  @protected
+  BigInt sse_decode_box_autoadd_u_64(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_u_64(deserializer));
+  }
 
-            if (sse_decode_bool(deserializer)) {
-                return (sse_decode_box_autoadd_u_64(deserializer));
-            } else {
-                return null;
-            }
-             }
+  @protected
+  double sse_decode_f_64(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return deserializer.buffer.getFloat64();
+  }
 
-@protected int sse_decode_u_32(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-return deserializer.buffer.getUint32(); }
+  @protected
+  PlatformInt64 sse_decode_i_64(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return deserializer.buffer.getPlatformInt64();
+  }
 
-@protected BigInt sse_decode_u_64(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-return deserializer.buffer.getBigUint64(); }
+  @protected
+  Uint8List sse_decode_list_prim_u_8_strict(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var len_ = sse_decode_i_32(deserializer);
+    return deserializer.buffer.getUint8List(len_);
+  }
 
-@protected int sse_decode_u_8(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-return deserializer.buffer.getUint8(); }
+  @protected
+  String? sse_decode_opt_String(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
 
-@protected void sse_decode_unit(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
- }
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_String(deserializer));
+    } else {
+      return null;
+    }
+  }
 
-@protected int sse_decode_i_32(SseDeserializer deserializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-return deserializer.buffer.getInt32(); }
+  @protected
+  BigInt? sse_decode_opt_box_autoadd_u_64(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
 
-@protected bool cst_encode_bool(bool raw){ // Codec=Cst (C-struct based), see doc to use other codecs
-return raw; }
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_u_64(deserializer));
+    } else {
+      return null;
+    }
+  }
 
-@protected double cst_encode_f_64(double raw){ // Codec=Cst (C-struct based), see doc to use other codecs
-return raw; }
+  @protected
+  int sse_decode_u_32(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return deserializer.buffer.getUint32();
+  }
 
-@protected int cst_encode_u_32(int raw){ // Codec=Cst (C-struct based), see doc to use other codecs
-return raw; }
+  @protected
+  BigInt sse_decode_u_64(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return deserializer.buffer.getBigUint64();
+  }
 
-@protected int cst_encode_u_8(int raw){ // Codec=Cst (C-struct based), see doc to use other codecs
-return raw; }
+  @protected
+  int sse_decode_u_8(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return deserializer.buffer.getUint8();
+  }
 
-@protected void cst_encode_unit(void raw){ // Codec=Cst (C-struct based), see doc to use other codecs
-return raw; }
+  @protected
+  void sse_decode_unit(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+  }
 
-@protected void sse_encode_String(String self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-sse_encode_list_prim_u_8_strict(utf8.encoder.convert(self), serializer); }
+  @protected
+  BigInt sse_decode_usize(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return deserializer.buffer.getBigUint64();
+  }
 
-@protected void sse_encode_bool(bool self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-serializer.buffer.putUint8(self ? 1 : 0); }
+  @protected
+  int sse_decode_i_32(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return deserializer.buffer.getInt32();
+  }
 
-@protected void sse_encode_box_autoadd_u_64(BigInt self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-sse_encode_u_64(self, serializer); }
+  @protected
+  bool cst_encode_bool(bool raw) {
+    // Codec=Cst (C-struct based), see doc to use other codecs
+    return raw;
+  }
 
-@protected void sse_encode_f_64(double self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-serializer.buffer.putFloat64(self); }
+  @protected
+  double cst_encode_f_64(double raw) {
+    // Codec=Cst (C-struct based), see doc to use other codecs
+    return raw;
+  }
 
-@protected void sse_encode_i_64(PlatformInt64 self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-serializer.buffer.putPlatformInt64(self); }
+  @protected
+  int cst_encode_u_32(int raw) {
+    // Codec=Cst (C-struct based), see doc to use other codecs
+    return raw;
+  }
 
-@protected void sse_encode_list_prim_u_8_strict(Uint8List self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-sse_encode_i_32(self.length, serializer);
-                    serializer.buffer.putUint8List(self); }
+  @protected
+  int cst_encode_u_8(int raw) {
+    // Codec=Cst (C-struct based), see doc to use other codecs
+    return raw;
+  }
 
-@protected void sse_encode_opt_String(String? self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+  @protected
+  void cst_encode_unit(void raw) {
+    // Codec=Cst (C-struct based), see doc to use other codecs
+    return raw;
+  }
 
-                sse_encode_bool(self != null, serializer);
-                if (self != null) {
-                    sse_encode_String(self, serializer);
-                }
-                 }
+  @protected
+  void sse_encode_String(String self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_list_prim_u_8_strict(utf8.encoder.convert(self), serializer);
+  }
 
-@protected void sse_encode_opt_box_autoadd_u_64(BigInt? self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
+  @protected
+  void sse_encode_bool(bool self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    serializer.buffer.putUint8(self ? 1 : 0);
+  }
 
-                sse_encode_bool(self != null, serializer);
-                if (self != null) {
-                    sse_encode_box_autoadd_u_64(self, serializer);
-                }
-                 }
+  @protected
+  void sse_encode_box_autoadd_u_64(BigInt self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_u_64(self, serializer);
+  }
 
-@protected void sse_encode_u_32(int self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-serializer.buffer.putUint32(self); }
+  @protected
+  void sse_encode_f_64(double self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    serializer.buffer.putFloat64(self);
+  }
 
-@protected void sse_encode_u_64(BigInt self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-serializer.buffer.putBigUint64(self); }
+  @protected
+  void sse_encode_i_64(PlatformInt64 self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    serializer.buffer.putPlatformInt64(self);
+  }
 
-@protected void sse_encode_u_8(int self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-serializer.buffer.putUint8(self); }
+  @protected
+  void sse_encode_list_prim_u_8_strict(
+    Uint8List self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    serializer.buffer.putUint8List(self);
+  }
 
-@protected void sse_encode_unit(void self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
- }
+  @protected
+  void sse_encode_opt_String(String? self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
 
-@protected void sse_encode_i_32(int self, SseSerializer serializer){ // Codec=Sse (Serialization based), see doc to use other codecs
-serializer.buffer.putInt32(self); }
-                }
-                
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_String(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_u_64(BigInt? self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_u_64(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_u_32(int self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    serializer.buffer.putUint32(self);
+  }
+
+  @protected
+  void sse_encode_u_64(BigInt self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    serializer.buffer.putBigUint64(self);
+  }
+
+  @protected
+  void sse_encode_u_8(int self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    serializer.buffer.putUint8(self);
+  }
+
+  @protected
+  void sse_encode_unit(void self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+  }
+
+  @protected
+  void sse_encode_usize(BigInt self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    serializer.buffer.putBigUint64(self);
+  }
+
+  @protected
+  void sse_encode_i_32(int self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    serializer.buffer.putInt32(self);
+  }
+}

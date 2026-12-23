@@ -3,11 +3,17 @@ import '../../core/bridge/suggested_folders.dart';
 import '../../core/contracts/nexus_contracts.dart';
 import '../../core/contracts/nexus_repository.dart';
 import '../../core/contracts/nexus_service_dtos.dart';
+import '../../core/contracts/path_formatter.dart';
+import '../../core/navigation/nexus_destinations.dart';
 import '../../core/theme/nexus_theme.dart';
 import '../../shared/widgets/indexed_file_picker.dart';
 import '../../shared/widgets/nexus_empty_state.dart';
+import '../../shared/widgets/nexus_glass_card.dart';
 import '../../shared/widgets/nexus_preview_sheet.dart';
 import '../../shared/widgets/nexus_status_pill.dart';
+import '../../shared/widgets/storage_treemap.dart';
+import '../onboarding/onboarding_wizard_sheet.dart';
+import 'knowledge_graph_canvas.dart';
 
 /// Human-readable binary byte formatter (exact, locale-neutral).
 String formatBytes(int bytes) {
@@ -1402,6 +1408,25 @@ class _NexusSearchViewState extends State<NexusSearchView> {
   int _searchGen = 0;
   Object? _error;
   SearchPageDto? _page;
+  List<RootDto> _roots = const [];
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.repository.isEngineLinked) {
+      _loadRoots();
+    }
+  }
+
+  Future<void> _loadRoots() async {
+    try {
+      final roots = await widget.repository.listRoots();
+      if (!mounted) return;
+      setState(() => _roots = roots);
+    } catch (_) {
+      // Friendly formatter falls back to prettified slug labels.
+    }
+  }
 
   @override
   void dispose() {
@@ -1561,7 +1586,9 @@ class _NexusSearchViewState extends State<NexusSearchView> {
                   ),
                   if (_selectedRootFilter != null)
                     InputChip(
-                      label: Text('Root: $_selectedRootFilter'),
+                      label: Text(
+                        'Folder: ${formatFriendlyRootLabel(_selectedRootFilter!, _roots)}',
+                      ),
                       onDeleted: () {
                         setState(() => _selectedRootFilter = null);
                         if (_hasSearched) _runSearch();
@@ -1590,7 +1617,9 @@ class _NexusSearchViewState extends State<NexusSearchView> {
                       ),
                     for (final b in page.facets.byRoot)
                       FilterChip(
-                        label: Text('${b.value} (${b.count})'),
+                        label: Text(
+                          '${formatFriendlyRootLabel(b.value, _roots)} (${b.count})',
+                        ),
                         selected: _selectedRootFilter == b.value,
                         onSelected: (selected) {
                           setState(
@@ -1671,7 +1700,7 @@ class _NexusSearchViewState extends State<NexusSearchView> {
                                         CrossAxisAlignment.start,
                                     children: [
                                       Text(
-                                        '${hit.rootId}/${hit.relPath} · '
+                                        '${formatFriendlyPath('${hit.rootId}/${hit.relPath}', _roots)} · '
                                         'Score ${hit.score.toStringAsFixed(3)}',
                                         style: TextStyle(
                                           color: scheme.onSurfaceVariant,
@@ -1746,9 +1775,14 @@ class _NexusSearchViewState extends State<NexusSearchView> {
 
 /// Live storage analytics and dry-run cleanup recommendations (`S2-P2.3-02`).
 class NexusStorageView extends StatefulWidget {
-  const NexusStorageView({super.key, required this.repository});
+  const NexusStorageView({
+    super.key,
+    required this.repository,
+    this.onDrillDown,
+  });
 
   final NexusEngineRepository repository;
+  final void Function({String? rootId, String? ext})? onDrillDown;
 
   @override
   State<NexusStorageView> createState() => _NexusStorageViewState();
@@ -1767,6 +1801,7 @@ class _NexusStorageViewState extends State<NexusStorageView> {
   Object? _error;
   StorageSummaryDto? _summary;
   List<CleanupRecDto> _recs = const [];
+  List<RootDto> _roots = const [];
   String _selectedKind = 'all';
 
   @override
@@ -1785,12 +1820,19 @@ class _NexusStorageViewState extends State<NexusStorageView> {
     try {
       final summaryFuture = widget.repository.getStorageSummary();
       final recsFuture = widget.repository.getCleanupRecommendations();
+      List<RootDto> roots = const [];
+      try {
+        roots = await widget.repository.listRoots();
+      } catch (_) {
+        // Keep friendly slug fallback if roots cannot be read.
+      }
       final summary = await summaryFuture;
       final recs = await recsFuture;
       if (!mounted) return;
       setState(() {
         _summary = summary;
         _recs = recs;
+        _roots = roots;
         _loading = false;
       });
     } catch (e) {
@@ -1800,6 +1842,49 @@ class _NexusStorageViewState extends State<NexusStorageView> {
         _loading = false;
       });
     }
+  }
+
+  static const List<Color> _treemapPalette = [
+    Color(0xFF0284C7), // sky-600
+    Color(0xFF0D9488), // teal-600
+    Color(0xFF4F46E5), // indigo-600
+    Color(0xFF0891B2), // cyan-600
+    Color(0xFF7C3AED), // violet-600
+    Color(0xFF2563EB), // blue-600
+    Color(0xFF059669), // emerald-600
+    Color(0xFFD97706), // amber-600
+  ];
+
+  List<TreemapNode> _buildRootTreemapNodes(StorageSummaryDto summary) {
+    return [
+      for (var i = 0; i < summary.byRoot.length; i++)
+        TreemapNode(
+          id: 'root:${summary.byRoot[i].rootId}',
+          label: formatFriendlyRootLabel(summary.byRoot[i].rootId, _roots),
+          subtitle: formatBytes(summary.byRoot[i].totalBytes),
+          value: summary.byRoot[i].totalBytes.toDouble(),
+          color: _treemapPalette[i % _treemapPalette.length],
+          rootId: summary.byRoot[i].rootId,
+        ),
+    ];
+  }
+
+  List<TreemapNode> _buildExtTreemapNodes(StorageSummaryDto summary) {
+    return [
+      for (var i = 0; i < summary.byExtension.length; i++)
+        TreemapNode(
+          id: 'ext:${summary.byExtension[i].ext}',
+          label: summary.byExtension[i].ext.isEmpty
+              ? '(no ext)'
+              : '.${summary.byExtension[i].ext}',
+          subtitle: formatBytes(summary.byExtension[i].totalBytes),
+          value: summary.byExtension[i].totalBytes.toDouble(),
+          color: _treemapPalette[i % _treemapPalette.length],
+          ext: summary.byExtension[i].ext.isEmpty
+              ? null
+              : summary.byExtension[i].ext,
+        ),
+    ];
   }
 
   @override
@@ -1847,6 +1932,32 @@ class _NexusStorageViewState extends State<NexusStorageView> {
       padding: const EdgeInsets.all(NexusTokens.spaceLg),
       children: [
         Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 12,
+          runSpacing: 8,
+          children: [
+            Text(
+              'Storage Overview',
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+            FilledButton.tonalIcon(
+              onPressed: () async {
+                final changed = await showOnboardingWizardSheet(
+                  context,
+                  repository: widget.repository,
+                );
+                if (changed && mounted) {
+                  _load();
+                }
+              },
+              icon: const Icon(Icons.create_new_folder_outlined, size: 18),
+              label: const Text('Add Drive / Folder'),
+            ),
+          ],
+        ),
+        const SizedBox(height: NexusTokens.spaceMd),
+        Wrap(
           spacing: 12,
           runSpacing: 12,
           children: [
@@ -1878,6 +1989,15 @@ class _NexusStorageViewState extends State<NexusStorageView> {
         ),
         if (summary.byRoot.isNotEmpty || summary.byExtension.isNotEmpty) ...[
           const SizedBox(height: NexusTokens.spaceLg),
+          StorageTreemap(
+            rootNodes: _buildRootTreemapNodes(summary),
+            extensionNodes: _buildExtTreemapNodes(summary),
+            onSelectNode: (node) => widget.onDrillDown?.call(
+              rootId: node.rootId,
+              ext: node.ext,
+            ),
+          ),
+          const SizedBox(height: NexusTokens.spaceLg),
           if (summary.byRoot.isNotEmpty) ...[
             Text(
               'Usage by Storage Root',
@@ -1892,7 +2012,7 @@ class _NexusStorageViewState extends State<NexusStorageView> {
                     for (final r in summary.byRoot)
                       _breakdownRow(
                         context,
-                        label: r.rootId,
+                        label: formatFriendlyRootLabel(r.rootId, _roots),
                         detail:
                             '${r.fileCount} files · ${formatBytes(r.totalBytes)}',
                         fraction: (r.totalBytes / totalBytesSafe).clamp(0.0, 1.0),
@@ -2454,9 +2574,16 @@ class _DestinationPromptDialogState extends State<_DestinationPromptDialog> {
 
 /// Honest local-first RAG & citation-verified AI Workspace view (`S5-P5.2-02`).
 class NexusAiWorkspaceView extends StatefulWidget {
-  const NexusAiWorkspaceView({super.key, required this.repository});
+  const NexusAiWorkspaceView({
+    super.key,
+    required this.repository,
+    this.initialPrompt,
+    this.selectedModel,
+  });
 
   final NexusEngineRepository repository;
+  final String? initialPrompt;
+  final String? selectedModel;
 
   @override
   State<NexusAiWorkspaceView> createState() => _NexusAiWorkspaceViewState();
@@ -2464,9 +2591,48 @@ class NexusAiWorkspaceView extends StatefulWidget {
 
 class _NexusAiWorkspaceViewState extends State<NexusAiWorkspaceView> {
   final TextEditingController _promptController = TextEditingController();
+  List<RootDto> _roots = const [];
+  final Set<String> _selectedRootIds = <String>{};
   bool _loading = false;
   RagAnswerDto? _answer;
   Object? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.repository.isEngineLinked) {
+      _loadRoots();
+    }
+    final initial = widget.initialPrompt?.trim();
+    if (initial != null && initial.isNotEmpty) {
+      _promptController.text = initial;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _submit();
+      });
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant NexusAiWorkspaceView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final nextPrompt = widget.initialPrompt?.trim();
+    if (nextPrompt != null &&
+        nextPrompt.isNotEmpty &&
+        nextPrompt != oldWidget.initialPrompt?.trim()) {
+      _promptController.text = nextPrompt;
+      _submit();
+    }
+  }
+
+  Future<void> _loadRoots() async {
+    try {
+      final roots = await widget.repository.listRoots();
+      if (!mounted) return;
+      setState(() => _roots = roots);
+    } catch (_) {
+      // Root scoping chips are optional enhancers.
+    }
+  }
 
   @override
   void dispose() {
@@ -2483,7 +2649,11 @@ class _NexusAiWorkspaceViewState extends State<NexusAiWorkspaceView> {
       _answer = null;
     });
     try {
-      final ans = await widget.repository.askRag(q);
+      final ans = await widget.repository.askLibraryRag(
+        prompt: q,
+        rootIds: _selectedRootIds.toList(growable: false),
+        model: widget.selectedModel,
+      );
       if (!mounted) return;
       setState(() {
         _answer = ans;
@@ -2496,6 +2666,23 @@ class _NexusAiWorkspaceViewState extends State<NexusAiWorkspaceView> {
         _loading = false;
       });
     }
+  }
+
+  void _openCitation(BuildContext context, RagCitationDto c) {
+    final inferredExt = c.ext.isNotEmpty
+        ? c.ext
+        : (c.displayName.contains('.')
+            ? c.displayName.split('.').last.toLowerCase()
+            : 'txt');
+    showNexusFilePreview(
+      context,
+      repository: widget.repository,
+      fileId: c.fileId,
+      displayName: c.displayName,
+      relPath: c.relPath.isNotEmpty ? c.relPath : c.displayName,
+      rootId: c.rootId,
+      ext: inferredExt,
+    );
   }
 
   @override
@@ -2511,6 +2698,7 @@ class _NexusAiWorkspaceViewState extends State<NexusAiWorkspaceView> {
 
     final scheme = Theme.of(context).colorScheme;
     final semantic = Theme.of(context).extension<NexusSemanticColors>()!;
+    final surfaces = NexusSurfaceColors.of(context);
     return ListView(
       padding: const EdgeInsets.all(NexusTokens.spaceLg),
       children: [
@@ -2528,8 +2716,44 @@ class _NexusAiWorkspaceViewState extends State<NexusAiWorkspaceView> {
               label: 'Cloud AI: default OFF',
               color: semantic.offline,
             ),
+            if (widget.selectedModel != null &&
+                widget.selectedModel!.isNotEmpty)
+              NexusStatusPill(
+                icon: Icons.memory_outlined,
+                label: 'Model: ${widget.selectedModel}',
+                color: surfaces.accentPrimary,
+              ),
           ],
         ),
+        if (_roots.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                FilterChip(
+                  label: const Text('All Drives'),
+                  selected: _selectedRootIds.isEmpty,
+                  onSelected: (_) => setState(_selectedRootIds.clear),
+                ),
+                for (final r in _roots) ...[
+                  const SizedBox(width: 8),
+                  FilterChip(
+                    label: Text(formatFriendlyRootLabel(r.id, _roots)),
+                    selected: _selectedRootIds.contains(r.id),
+                    onSelected: (v) => setState(() {
+                      if (v) {
+                        _selectedRootIds.add(r.id);
+                      } else {
+                        _selectedRootIds.remove(r.id);
+                      }
+                    }),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
         const SizedBox(height: NexusTokens.spaceMd),
         Row(
           children: [
@@ -2593,38 +2817,83 @@ class _NexusAiWorkspaceViewState extends State<NexusAiWorkspaceView> {
                 ),
               ),
             ),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(NexusTokens.spaceLg),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
+          NexusGlassCard(
+            padding: const EdgeInsets.all(NexusTokens.spaceLg),
+            enableHoverGlow: false,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  children: [
+                    NexusStatusPill(
+                      icon: Icons.memory_outlined,
+                      label: 'Model: ${_answer!.modelId}',
+                      color: scheme.primary,
+                    ),
+                    NexusStatusPill(
+                      icon: _answer!.outboundNetworkUsed
+                          ? Icons.cloud_upload_outlined
+                          : Icons.verified_user_outlined,
+                      label: _answer!.outboundNetworkUsed
+                          ? 'Cloud opt-in used'
+                          : 'Zero network egress',
+                      color: _answer!.outboundNetworkUsed
+                          ? semantic.warning
+                          : semantic.success,
+                    ),
+                    if (_answer!.retrievedSourceCount > 0)
+                      NexusStatusPill(
+                        icon: Icons.menu_book_outlined,
+                        label:
+                            '${_answer!.retrievedSourceCount} source${_answer!.retrievedSourceCount == 1 ? '' : 's'}',
+                        color: surfaces.accentPrimary,
+                      ),
+                    if (_answer!.rejectedMarkers.isNotEmpty)
+                      NexusStatusPill(
+                        icon: Icons.gpp_maybe_outlined,
+                        label:
+                            'Rejected unverified: ${_answer!.rejectedMarkers.join(', ')}',
+                        color: semantic.warning,
+                      ),
+                    if (_answer!.hasUngroundedClaims)
+                      NexusStatusPill(
+                        icon: Icons.warning_amber_outlined,
+                        label: 'Ungrounded answer (no valid citations)',
+                        color: semantic.warning,
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                SelectableText(_answer!.answer),
+                if (_answer!.citations.isNotEmpty) ...[
+                  const SizedBox(height: 12),
                   Wrap(
                     spacing: 8,
                     runSpacing: 6,
                     children: [
-                      NexusStatusPill(
-                        icon: Icons.memory_outlined,
-                        label: 'Model: ${_answer!.modelId}',
-                        color: scheme.primary,
-                      ),
-                      NexusStatusPill(
-                        icon: _answer!.outboundNetworkUsed
-                            ? Icons.cloud_upload_outlined
-                            : Icons.verified_user_outlined,
-                        label: _answer!.outboundNetworkUsed
-                            ? 'Cloud opt-in used'
-                            : 'Zero network egress',
-                        color: _answer!.outboundNetworkUsed
-                            ? semantic.warning
-                            : semantic.success,
-                      ),
+                      for (final c in _answer!.citations)
+                        ActionChip(
+                          key: ValueKey('rag-citation-pill-${c.fileId}'),
+                          avatar: Icon(
+                            c.verified
+                                ? Icons.verified_outlined
+                                : Icons.warning_amber_outlined,
+                            size: 16,
+                            color: c.verified
+                                ? semantic.success
+                                : semantic.warning,
+                          ),
+                          label: Text(
+                            '${c.displayName}${c.spanSummary.isNotEmpty ? ' · ${c.spanSummary}' : ''}',
+                          ),
+                          onPressed: () => _openCitation(context, c),
+                        ),
                     ],
                   ),
-                  const SizedBox(height: 12),
-                  SelectableText(_answer!.answer),
                 ],
-              ),
+              ],
             ),
           ),
           if (_answer!.citations.isNotEmpty) ...[
@@ -2638,6 +2907,7 @@ class _NexusAiWorkspaceViewState extends State<NexusAiWorkspaceView> {
               Card(
                 margin: const EdgeInsets.only(bottom: 8),
                 child: ListTile(
+                  onTap: () => _openCitation(context, c),
                   leading: Icon(
                     c.verified
                         ? Icons.verified_outlined
@@ -2645,7 +2915,12 @@ class _NexusAiWorkspaceViewState extends State<NexusAiWorkspaceView> {
                     color: c.verified ? semantic.success : semantic.warning,
                   ),
                   title: Text(c.displayName),
-                  subtitle: Text('#${c.fileId} · ${c.spanSummary}'),
+                  subtitle: Text(
+                    '#${c.fileId} · ${c.spanSummary}${c.excerpt.isNotEmpty ? '\n${c.excerpt}' : ''}',
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  trailing: const Icon(Icons.open_in_new, size: 18),
                 ),
               ),
           ],
@@ -2913,12 +3188,12 @@ class _NexusKnowledgeGraphViewState extends State<NexusKnowledgeGraphView> {
         const Divider(height: 1),
         Expanded(
           child: !_hasQueried
-              ? const NexusEmptyState(
-                  kind: NexusStateKind.empty,
-                  icon: Icons.hub_outlined,
-                  title: 'Explore file relationships',
-                  description:
-                      'Enter an indexed File ID to inspect factual metadata edges (format, folder, tags), explainable recommendations, and approval-gated tag suggestions.',
+              ? SingleChildScrollView(
+                  padding: const EdgeInsets.all(NexusTokens.spaceMd),
+                  child: KnowledgeGraphCanvas(
+                    repository: widget.repository,
+                    maxNodes: 40,
+                  ),
                 )
               : _error != null
                   ? _errorCard(
@@ -3723,6 +3998,852 @@ class _NexusEditorsViewState extends State<NexusEditorsView> {
               ),
             ),
       ],
+    );
+  }
+}
+
+/// Atmospheric Hero Intent Bar & Dynamic 4-Card Bento Home Dashboard (`Subphase 1.2.2`).
+class NexusHomeView extends StatefulWidget {
+  const NexusHomeView({
+    super.key,
+    required this.repository,
+    required this.onNavigate,
+    required this.onOpenSpotlight,
+    this.onOpenTab,
+    this.onAskAi,
+    this.showOnboarding = false,
+    this.onDismissOnboarding,
+  });
+
+  final NexusEngineRepository repository;
+  final ValueChanged<NexusDestination> onNavigate;
+  final VoidCallback onOpenSpotlight;
+  final void Function(NexusSpace space, String tabId)? onOpenTab;
+  final ValueChanged<String>? onAskAi;
+  final bool showOnboarding;
+  final VoidCallback? onDismissOnboarding;
+
+  @override
+  State<NexusHomeView> createState() => _NexusHomeViewState();
+}
+
+class _NexusHomeViewState extends State<NexusHomeView> {
+  final TextEditingController _askController = TextEditingController();
+  bool _askAiMode = false;
+  List<RootDto> _roots = const [];
+  List<RichSearchHitDto> _recentFiles = const [];
+  StorageSummaryDto? _summary;
+  List<ExpiryFindingDto> _expiryFindings = const [];
+  int _largeFileCount = 0;
+  bool _loading = false;
+  bool _scanningExpiry = false;
+
+  @override
+  void dispose() {
+    _askController.dispose();
+    super.dispose();
+  }
+
+  void _submitHomeAsk() {
+    final q = _askController.text.trim();
+    if (q.isEmpty) return;
+    if (widget.onAskAi != null) {
+      widget.onAskAi!(q);
+    } else {
+      widget.onNavigate(NexusDestination.aiWorkspace);
+    }
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.repository.isEngineLinked) {
+      _loadDashboard();
+    }
+  }
+
+  Future<void> _loadDashboard() async {
+    setState(() => _loading = true);
+    List<RootDto> roots = const [];
+    List<RichSearchHitDto> recent = const [];
+    StorageSummaryDto? summary;
+    List<ExpiryFindingDto> expiry = const [];
+    var largeCount = 0;
+
+    try {
+      roots = await widget.repository.listRoots();
+    } catch (_) {}
+    try {
+      final page = await widget.repository.searchFilesPage(
+        const SearchRequestDto(text: '', limit: 6, offset: 0),
+      );
+      recent = page.hits;
+    } catch (_) {}
+    try {
+      summary = await widget.repository.getStorageSummary();
+    } catch (_) {}
+    try {
+      final recs = await widget.repository.getCleanupRecommendations(
+        minLargeBytes: 100 * 1024 * 1024,
+        limit: 50,
+      );
+      largeCount = recs.where((r) => r.kind == 'large_file').length;
+    } catch (_) {}
+    try {
+      expiry = await widget.repository.listExpiryFindings(limit: 8);
+    } catch (_) {}
+
+    if (!mounted) return;
+    setState(() {
+      _roots = roots;
+      _recentFiles = recent;
+      _summary = summary;
+      _expiryFindings = expiry;
+      _largeFileCount = largeCount;
+      _loading = false;
+    });
+  }
+
+  Future<void> _scanExpiryRadar() async {
+    if (!widget.repository.isEngineLinked || _scanningExpiry) return;
+    setState(() => _scanningExpiry = true);
+    try {
+      final found = await widget.repository.scanExpiryRadar(
+        maxFiles: 200,
+        limit: 8,
+      );
+      if (!mounted) return;
+      setState(() {
+        _expiryFindings = found;
+        _scanningExpiry = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _scanningExpiry = false);
+    }
+  }
+
+  Future<void> _openAddWizard() async {
+    final changed = await showOnboardingWizardSheet(
+      context,
+      repository: widget.repository,
+    );
+    if (changed && mounted) {
+      _loadDashboard();
+    }
+  }
+
+  void _openDuplicates() {
+    if (widget.onOpenTab != null) {
+      widget.onOpenTab!(NexusSpace.storageStudio, 'duplicates');
+    } else {
+      widget.onNavigate(NexusDestination.storageIntelligence);
+    }
+  }
+
+  void _openSizeExplorer() {
+    if (widget.onOpenTab != null) {
+      widget.onOpenTab!(NexusSpace.storageStudio, 'size-explorer');
+    } else {
+      widget.onNavigate(NexusDestination.storageIntelligence);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final surfaces = NexusSurfaceColors.of(context);
+    final semantic = Theme.of(context).extension<NexusSemanticColors>()!;
+    final scheme = Theme.of(context).colorScheme;
+    final linked = widget.repository.isEngineLinked;
+
+    return ListView(
+      padding: const EdgeInsets.all(NexusTokens.spaceLg),
+      children: [
+        // Hero Intent Header
+        Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 760),
+            child: Column(
+              children: [
+                Text(
+                  'NEXUS — Universal File Intelligence',
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.headlineSmall,
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'Local-first search, reading, and organization without moving your files.',
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                ),
+                const SizedBox(height: NexusTokens.spaceMd),
+                NexusGlassCard(
+                  key: const ValueKey('hero-intent-bar'),
+                  borderRadius: NexusTokens.radiusXl,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 18,
+                    vertical: 12,
+                  ),
+                  semanticLabel: 'Search files, media, or ask your library',
+                  onTap: _askAiMode ? null : widget.onOpenSpotlight,
+                  child: LayoutBuilder(
+                    builder: (ctx, barConstraints) {
+                      final compactBar = barConstraints.maxWidth < 560 ||
+                          MediaQuery.textScalerOf(ctx).scale(14) > 18;
+                      final icon = Icon(
+                        _askAiMode
+                            ? Icons.auto_awesome_outlined
+                            : Icons.search_rounded,
+                        color: _askAiMode
+                            ? surfaces.accentSecondary
+                            : surfaces.accentPrimary,
+                        size: 22,
+                      );
+                      final inputOrPrompt = _askAiMode
+                          ? TextField(
+                              key: const ValueKey('hero-ask-input'),
+                              controller: _askController,
+                              autofocus: true,
+                              textInputAction: TextInputAction.send,
+                              onSubmitted: (_) => _submitHomeAsk(),
+                              decoration: const InputDecoration(
+                                hintText:
+                                    'Ask a cited question about your files...',
+                                border: InputBorder.none,
+                                isDense: true,
+                              ),
+                            )
+                          : Text(
+                              'Search files, media, or ask your library...',
+                              style: Theme.of(ctx)
+                                  .textTheme
+                                  .bodyLarge
+                                  ?.copyWith(color: scheme.onSurfaceVariant),
+                              overflow: TextOverflow.ellipsis,
+                            );
+                      final actionOrKey = _askAiMode
+                          ? FilledButton.tonalIcon(
+                              key: const ValueKey('hero-ask-send'),
+                              onPressed: _submitHomeAsk,
+                              icon: const Icon(Icons.send_rounded, size: 16),
+                              label: const Text('Ask'),
+                            )
+                          : Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 4,
+                              ),
+                              decoration: BoxDecoration(
+                                color: surfaces.elevated,
+                                borderRadius: BorderRadius.circular(8),
+                                border: Border.all(color: surfaces.hairline),
+                              ),
+                              child: Text(
+                                'Ctrl+K',
+                                style: Theme.of(ctx).textTheme.labelSmall,
+                              ),
+                            );
+                      final askToggle = FilterChip(
+                        key: const ValueKey('hero-ask-ai-toggle'),
+                        avatar: Icon(
+                          Icons.auto_awesome_outlined,
+                          size: 15,
+                          color: _askAiMode
+                              ? surfaces.accentSecondary
+                              : scheme.onSurfaceVariant,
+                        ),
+                        label: const Text('Ask AI'),
+                        selected: _askAiMode,
+                        onSelected: (v) => setState(() => _askAiMode = v),
+                      );
+                      if (compactBar) {
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Row(
+                              children: [
+                                icon,
+                                const SizedBox(width: 10),
+                                Expanded(child: inputOrPrompt),
+                              ],
+                            ),
+                            const SizedBox(height: 8),
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 6,
+                              alignment: WrapAlignment.end,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [actionOrKey, askToggle],
+                            ),
+                          ],
+                        );
+                      }
+                      return Row(
+                        children: [
+                          icon,
+                          const SizedBox(width: 12),
+                          Expanded(child: inputOrPrompt),
+                          const SizedBox(width: 8),
+                          actionOrKey,
+                          const SizedBox(width: 8),
+                          askToggle,
+                        ],
+                      );
+                    },
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Wrap(
+                  alignment: WrapAlignment.center,
+                  spacing: 8,
+                  runSpacing: 6,
+                  children: [
+                    NexusStatusPill(
+                      icon: Icons.shield_outlined,
+                      label: 'Offline Core',
+                      color: semantic.privacy,
+                    ),
+                    NexusStatusPill(
+                      icon: linked
+                          ? Icons.verified_outlined
+                          : Icons.info_outline,
+                      label: linked ? 'Engine Active' : 'Engine Unlinked',
+                      color: linked ? semantic.success : semantic.unlinked,
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: NexusTokens.spaceLg),
+
+        if (widget.showOnboarding) ...[
+          _buildQuickStartCard(context),
+          const SizedBox(height: NexusTokens.spaceMd),
+        ],
+
+        if (_loading) ...[
+          const LinearProgressIndicator(),
+          const SizedBox(height: NexusTokens.spaceMd),
+        ],
+
+        // Dynamic 4-Card Responsive Bento Grid
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final twoCol = constraints.maxWidth >= 820;
+            final cards = [
+              _buildRecentFilesCard(context),
+              _buildDrivesCard(context),
+              _buildStorageHealthCard(context),
+              _buildQuickActionsCard(context),
+            ];
+            if (!twoCol) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (var i = 0; i < cards.length; i++) ...[
+                    cards[i],
+                    if (i < cards.length - 1)
+                      const SizedBox(height: NexusTokens.spaceMd),
+                  ],
+                ],
+              );
+            }
+            return Column(
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(child: cards[0]),
+                    const SizedBox(width: NexusTokens.spaceMd),
+                    Expanded(child: cards[1]),
+                  ],
+                ),
+                const SizedBox(height: NexusTokens.spaceMd),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(child: cards[2]),
+                    const SizedBox(width: NexusTokens.spaceMd),
+                    Expanded(child: cards[3]),
+                  ],
+                ),
+              ],
+            );
+          },
+        ),
+        const SizedBox(height: NexusTokens.spaceMd),
+        _buildUpcomingActionableCard(context),
+      ],
+    );
+  }
+
+  Widget _buildUpcomingActionableCard(BuildContext context) {
+    final surfaces = NexusSurfaceColors.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    final linked = widget.repository.isEngineLinked;
+    return NexusGlassCard(
+      key: const ValueKey('bento-upcoming-actionable'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.event_available_outlined, color: surfaces.accentPrimary),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Upcoming & Actionable',
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+              ),
+              if (linked)
+                TextButton.icon(
+                  key: const ValueKey('expiry-radar-scan'),
+                  onPressed: _scanningExpiry ? null : _scanExpiryRadar,
+                  icon: _scanningExpiry
+                      ? const SizedBox(
+                          width: 14,
+                          height: 14,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.radar_outlined, size: 16),
+                  label: Text(_scanningExpiry ? 'Scanning…' : 'Scan Docs'),
+                ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          if (!linked)
+            Text(
+              'Link the local engine to detect expiring policies, renewals, warranties, and due dates offline.',
+              style: Theme.of(context).textTheme.bodySmall,
+            )
+          else if (_expiryFindings.isEmpty)
+            Text(
+              'No upcoming dates found yet. Click "Scan Docs" to check indexed documents locally.',
+              style: Theme.of(context)
+                  .textTheme
+                  .bodySmall
+                  ?.copyWith(color: scheme.onSurfaceVariant),
+            )
+          else
+            Column(
+              children: _expiryFindings.take(6).map((item) {
+                return ListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  leading: NexusStatusPill(
+                    icon: Icons.calendar_today_outlined,
+                    label: item.dateIso,
+                    color: surfaces.accentSecondary,
+                  ),
+                  title: Text(
+                    item.displayName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  subtitle: Text(
+                    item.excerpt.isNotEmpty
+                        ? item.excerpt
+                        : formatFriendlyPath(
+                            '${item.rootId}/${item.relPath}',
+                            _roots,
+                          ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  trailing: Text(
+                    item.category.replaceAll('_', ' '),
+                    style: Theme.of(context).textTheme.labelSmall,
+                  ),
+                  onTap: () => showNexusFilePreview(
+                    context,
+                    repository: widget.repository,
+                    fileId: item.fileId,
+                    displayName: item.displayName,
+                    relPath: item.relPath,
+                    rootId: item.rootId,
+                    ext: item.ext,
+                  ),
+                );
+              }).toList(growable: false),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildQuickStartCard(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final surfaces = NexusSurfaceColors.of(context);
+    return NexusGlassCard(
+      key: const ValueKey('onboarding-card'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.rocket_launch_outlined, color: surfaces.accentPrimary),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Quick Start — Privacy-First Workflow',
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+              ),
+              TextButton(
+                onPressed: widget.onDismissOnboarding,
+                child: const Text('Dismiss'),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          const Text(
+            '1. Add a drive or folder — originals stay untouched in place.',
+          ),
+          const Text(
+            '2. Search, preview, and organize offline with zero uploads.',
+          ),
+          const Text(
+            '3. Optional: enable local AI or self-hosted encrypted sync anytime.',
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            children: [
+              if (widget.repository.isEngineLinked)
+                FilledButton.icon(
+                  onPressed: _openAddWizard,
+                  icon: const Icon(Icons.create_new_folder_outlined, size: 18),
+                  label: const Text('Add Drive / Folder'),
+                ),
+              FilledButton.tonalIcon(
+                onPressed: () => widget.onNavigate(NexusDestination.browse),
+                icon: const Icon(Icons.folder_open_outlined, size: 18),
+                label: const Text('Open Library'),
+              ),
+              OutlinedButton.icon(
+                onPressed: () => widget.onNavigate(NexusDestination.settings),
+                icon: const Icon(Icons.tune_outlined, size: 18),
+                label: const Text('Privacy & Settings'),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Tip: press Ctrl/Cmd+K anytime to search or jump across workspaces.',
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildRecentFilesCard(BuildContext context) {
+    final surfaces = NexusSurfaceColors.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    return NexusGlassCard(
+      key: const ValueKey('bento-recent-files'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.history_rounded, color: surfaces.accentPrimary),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Recent Files',
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+              ),
+              TextButton(
+                onPressed: () => widget.onNavigate(NexusDestination.browse),
+                child: const Text('View all'),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          if (!widget.repository.isEngineLinked)
+            Text(
+              'Link the desktop engine to see recently indexed files here.',
+              style: Theme.of(context).textTheme.bodySmall,
+            )
+          else if (_recentFiles.isEmpty)
+            Text(
+              'No indexed files yet. Add a folder to populate your workspace.',
+              style: Theme.of(context).textTheme.bodySmall,
+            )
+          else
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final hit in _recentFiles)
+                  InkWell(
+                    borderRadius: BorderRadius.circular(NexusTokens.radiusMd),
+                    onTap: () => showNexusFilePreview(
+                      context,
+                      repository: widget.repository,
+                      fileId: hit.fileId,
+                      displayName: hit.displayName,
+                      relPath: hit.relPath,
+                      rootId: hit.rootId,
+                      ext: hit.ext,
+                    ),
+                    child: Container(
+                      width: 210,
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: surfaces.surface,
+                        borderRadius:
+                            BorderRadius.circular(NexusTokens.radiusMd),
+                        border: Border.all(color: surfaces.hairline),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.insert_drive_file_outlined,
+                            color: surfaces.accentSecondary,
+                            size: 20,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  hit.displayName,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: 13,
+                                  ),
+                                ),
+                                Text(
+                                  formatFriendlyPath(
+                                    '${hit.rootId}/${hit.relPath}',
+                                    _roots,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .labelSmall
+                                      ?.copyWith(color: scheme.onSurfaceVariant),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDrivesCard(BuildContext context) {
+    final surfaces = NexusSurfaceColors.of(context);
+    final semantic = Theme.of(context).extension<NexusSemanticColors>()!;
+    return NexusGlassCard(
+      key: const ValueKey('bento-indexed-drives'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.storage_outlined, color: surfaces.accentSecondary),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Indexed Drives & Folders',
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+              ),
+              if (widget.repository.isEngineLinked)
+                IconButton(
+                  tooltip: 'Add Drive / Folder',
+                  onPressed: _openAddWizard,
+                  icon: const Icon(Icons.add_circle_outline, size: 20),
+                ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          if (!widget.repository.isEngineLinked)
+            Text(
+              'Registered folders appear here once the local engine is active.',
+              style: Theme.of(context).textTheme.bodySmall,
+            )
+          else if (_roots.isEmpty)
+            Text(
+              'No folders indexed yet. Click + to register your first drive or folder.',
+              style: Theme.of(context).textTheme.bodySmall,
+            )
+          else
+            Column(
+              children: [
+                for (final root in _roots.take(5))
+                  ListTile(
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    leading: Icon(
+                      Icons.folder_rounded,
+                      color: root.availability == Availability.online
+                          ? semantic.success
+                          : semantic.offline,
+                    ),
+                    title: Text(
+                      root.label,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    subtitle: Text(
+                      root.availability == Availability.online
+                          ? 'Online · In place'
+                          : 'Offline',
+                      style: Theme.of(context).textTheme.labelSmall,
+                    ),
+                    trailing: const Icon(Icons.chevron_right, size: 18),
+                    onTap: () => widget.onNavigate(NexusDestination.browse),
+                  ),
+              ],
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildStorageHealthCard(BuildContext context) {
+    final surfaces = NexusSurfaceColors.of(context);
+    final semantic = Theme.of(context).extension<NexusSemanticColors>()!;
+    final summary = _summary;
+
+    return NexusGlassCard(
+      key: const ValueKey('bento-storage-health'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.pie_chart_outline, color: surfaces.accentPrimary),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Storage Health',
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+              ),
+              TextButton(
+                onPressed: () =>
+                    widget.onNavigate(NexusDestination.storageIntelligence),
+                child: const Text('Studio'),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          if (summary == null)
+            Text(
+              widget.repository.isEngineLinked
+                  ? 'No storage summary yet. Index a folder to analyze disk usage.'
+                  : 'Real storage health metrics appear once the local engine is linked.',
+              style: Theme.of(context).textTheme.bodySmall,
+            )
+          else ...[
+            Text(
+              '${summary.totalActiveFiles} active files · ${formatBytes(summary.totalBytes)} indexed',
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
+            ),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                ActionChip(
+                  avatar: Icon(
+                    Icons.file_copy_outlined,
+                    size: 16,
+                    color: semantic.warning,
+                  ),
+                  label: Text(
+                    'Reclaimable Duplicates: ${formatBytes(summary.reclaimableDuplicateBytes)}',
+                  ),
+                  onPressed: _openDuplicates,
+                ),
+                ActionChip(
+                  avatar: Icon(
+                    Icons.data_usage_outlined,
+                    size: 16,
+                    color: surfaces.accentPrimary,
+                  ),
+                  label: Text('Large Files: $_largeFileCount'),
+                  onPressed: _openSizeExplorer,
+                ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildQuickActionsCard(BuildContext context) {
+    final surfaces = NexusSurfaceColors.of(context);
+    return NexusGlassCard(
+      key: const ValueKey('bento-quick-actions'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.bolt_outlined, color: surfaces.accentSecondary),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Quick Actions',
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              FilledButton.tonalIcon(
+                onPressed: widget.repository.isEngineLinked
+                    ? _openAddWizard
+                    : () => widget.onNavigate(NexusDestination.browse),
+                icon: const Icon(Icons.create_new_folder_outlined, size: 18),
+                label: const Text('Add Folder'),
+              ),
+              FilledButton.tonalIcon(
+                onPressed: () =>
+                    widget.onNavigate(NexusDestination.aiWorkspace),
+                icon: const Icon(Icons.auto_awesome_outlined, size: 18),
+                label: const Text('Open AI Workspace'),
+              ),
+              OutlinedButton.icon(
+                onPressed: _openDuplicates,
+                icon: const Icon(Icons.file_copy_outlined, size: 18),
+                label: const Text('Duplicate Studio'),
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }

@@ -26,6 +26,117 @@ use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
+/// Serializable local document expiry/action radar finding (`Subphase 6.2.2`).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ExpiryFindingDto {
+    /// Source file ID.
+    pub file_id: u64,
+    /// Display filename.
+    pub display_name: String,
+    /// Root-relative path.
+    pub rel_path: String,
+    /// Owning storage root ID.
+    pub root_id: String,
+    /// Lowercase extension without leading dot.
+    pub ext: String,
+    /// Category (`expiry`, `renewal`, `due_date`, `warranty`, `policy`, `invoice`).
+    pub category: String,
+    /// Normalized ISO date (`YYYY-MM-DD`).
+    pub date_iso: String,
+    /// Bounded line excerpt around match (untrusted data).
+    pub excerpt: String,
+    /// Detection timestamp (Unix ms).
+    pub detected_at_ms: i64,
+}
+
+/// Honest runtime availability & adaptive policy status for local OCR/STT tools (`Subphase 6.2.1`).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MultimodalIndexStatusDto {
+    /// True when `tesseract` CLI is detected on host PATH.
+    pub tesseract_available: bool,
+    /// True when `whisper-cli` and the provided model file are available locally.
+    pub whisper_available: bool,
+    /// `normal`, `throttled`, or `paused` per `nexus_jobs::evaluate_policy`.
+    pub policy_decision: String,
+    /// Allowed worker concurrency under current resource policy.
+    pub max_workers: usize,
+    /// Optional human-readable throttle or pause reason (`battery_low`, `thermal_critical`, etc.).
+    pub throttle_reason: Option<String>,
+}
+
+/// Summary returned after policy-governed local OCR or speech transcription (`Subphase 6.2.1`).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MultimodalIndexResultDto {
+    /// Canonical indexed file ID.
+    pub file_id: u64,
+    /// `ocr` or `transcript`.
+    pub modality: String,
+    /// Number of SQLite chunks persisted & reflected in Tantivy.
+    pub chunks_indexed: usize,
+    /// Engine label (`tesseract`, `whisper-cli`, or injected test backend).
+    pub engine_used: String,
+    /// Optional policy throttle/pause reason.
+    pub throttle_reason: Option<String>,
+    /// `indexed`, `empty`, or `paused`.
+    pub status: String,
+}
+
+/// Wire DTO mirror of [`nexus_ai::ParsedVirtualView`] (`Subphase 6.1.2`).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ParsedVirtualViewDto {
+    /// Original plain-English prompt.
+    pub original_prompt: String,
+    /// Extracted topic/keyword query string.
+    pub query: String,
+    /// Optional single lowercase extension filter.
+    pub ext: Option<String>,
+    /// Matched modality names (`documents`, `images`, `videos`, `audio`).
+    pub modalities: Vec<String>,
+    /// Optional inclusive minimum file size in bytes.
+    pub min_bytes: Option<u64>,
+    /// Optional inclusive maximum file size in bytes.
+    pub max_bytes: Option<u64>,
+    /// Optional recency window in days.
+    pub modified_after_days: Option<u32>,
+    /// Optional matched tag name.
+    pub tag: Option<String>,
+    /// Human-readable summary of parsed filters.
+    pub summary: String,
+}
+
+impl From<nexus_ai::ParsedVirtualView> for ParsedVirtualViewDto {
+    fn from(v: nexus_ai::ParsedVirtualView) -> Self {
+        Self {
+            original_prompt: v.original_prompt,
+            query: v.query,
+            ext: v.ext,
+            modalities: v.modalities,
+            min_bytes: v.min_bytes,
+            max_bytes: v.max_bytes,
+            modified_after_days: v.modified_after_days,
+            tag: v.tag,
+            summary: v.summary,
+        }
+    }
+}
+
+/// Serializable ambient Smart Lens bucket (`Subphase 6.1.1`).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SmartLensBucketDto {
+    /// Stable lens identifier (`books_research`, `finance_invoices`, etc.).
+    pub id: String,
+    /// Human-friendly lens title.
+    pub title: String,
+    /// Short lens description.
+    pub description: String,
+    /// Total matching active files across scanned catalog.
+    pub file_count: usize,
+    /// Combined byte size across matching files.
+    pub total_bytes: u64,
+    /// Bounded preview list of matching files (newest first).
+    pub files: Vec<FileRef>,
+}
+
 /// Serializable tag suggestion returned by deterministic file classification.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct TagSuggestionDto {
@@ -37,6 +148,53 @@ pub struct TagSuggestionDto {
     pub reason: String,
     /// Provenance source (`"rule"`).
     pub source: String,
+}
+
+/// Serializable node inside [`KnowledgeGraphSubgraphDto`] (`Subphase 5.2.1`).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct GraphNodeDto {
+    /// Wire node identifier (decimal canonical file ID).
+    pub id: String,
+    /// Canonical numeric file ID.
+    pub file_id: u64,
+    /// Display filename.
+    pub label: String,
+    /// Coarse modality (`document`, `image`, `video`, `audio`, `other`).
+    pub modality: String,
+    /// Cluster label (owning root ID).
+    pub cluster: String,
+    /// Owning storage root ID.
+    pub root_id: String,
+    /// Root-relative path.
+    pub rel_path: String,
+    /// Lowercase extension without leading dot.
+    pub ext: String,
+    /// Canonical file size in bytes.
+    pub size_bytes: u64,
+}
+
+/// Serializable weighted edge inside [`KnowledgeGraphSubgraphDto`] (`Subphase 5.2.1`).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct GraphEdgeDto {
+    /// Source node ID.
+    pub source: String,
+    /// Target node ID.
+    pub target: String,
+    /// Normalized edge weight `(0.0, 1.0]`.
+    pub weight: f64,
+    /// Human-readable relation reason.
+    pub reason: String,
+}
+
+/// Subgraph snapshot returned by [`EngineSession::get_knowledge_graph_subgraph`].
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct KnowledgeGraphSubgraphDto {
+    /// Optional center file ID used to anchor neighborhood expansion.
+    pub center_file_id: Option<String>,
+    /// Graph nodes (capped at `max_nodes`).
+    pub nodes: Vec<GraphNodeDto>,
+    /// Undirected weighted edges between included nodes.
+    pub edges: Vec<GraphEdgeDto>,
 }
 
 /// Serializable related-file link from the relational-projection knowledge graph.
@@ -119,6 +277,64 @@ pub struct StorageSummaryDto {
     pub by_root: Vec<RootUsageDto>,
     /// Per-extension usage sorted descending.
     pub by_extension: Vec<ExtensionUsageDto>,
+}
+
+/// Serializable unified exact (SHA-256) or visual (`dHash`) duplicate cluster (`Subphase 4.1.1`).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DuplicateClusterDto {
+    /// Deterministic cluster identifier (`exact:<sha256_prefix>` or `visual:<anchor_id>`).
+    pub cluster_id: String,
+    /// Match type (`"exact"` or `"visual"`).
+    pub match_type: String,
+    /// Estimated bytes reclaimable if keeping the single largest copy.
+    pub reclaimable_bytes: u64,
+    /// Member indexed files ordered deterministically by canonical ID.
+    pub files: Vec<FileRef>,
+}
+
+/// Cleanup execution mode for approval-gated duplicate/file removal (`Subphase 4.1.3`).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum CleanupMode {
+    /// Move removed files to NEXUS's recoverable trash directory (default safe mode).
+    #[default]
+    RecycleBin,
+    /// Permanently delete files from disk (requires explicit `APPROVE-DELETE:` opt-in token).
+    PermanentDelete,
+}
+
+impl CleanupMode {
+    /// Wire identifier matching `serde` serialization.
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::RecycleBin => "recycle_bin",
+            Self::PermanentDelete => "permanent_delete",
+        }
+    }
+}
+
+/// Per-file failure detail returned by [`EngineSession::execute_approved_cleanup`].
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CleanupFailureDto {
+    /// File ID string that could not be removed.
+    pub file_id: String,
+    /// Honest failure reason.
+    pub reason: String,
+}
+
+/// Result payload returned by [`EngineSession::execute_approved_cleanup`].
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CleanupResultDto {
+    /// Executed mode (`"recycle_bin"` or `"permanent_delete"`).
+    pub mode: String,
+    /// Canonical file IDs removed and soft-deleted in SQLite + `search_outbox`.
+    pub removed_file_ids: Vec<u64>,
+    /// Total bytes reclaimed across removed files.
+    pub reclaimed_bytes: u64,
+    /// Per-file failures skipped safely without aborting valid siblings.
+    pub failed: Vec<CleanupFailureDto>,
+    /// True when the Tantivy `search_outbox` was synced after deletions.
+    pub search_outbox_synced: bool,
 }
 
 /// Serializable approval-gated, read-only cleanup recommendation.
@@ -304,6 +520,71 @@ pub struct TabularPreviewDto {
     pub formula_risk_cells: Vec<(usize, usize)>,
 }
 
+/// Honest local Ollama loopback runtime health snapshot (`Subphase 5.1.1`).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct LocalAiHealthDto {
+    /// Loopback endpoint checked (`http://127.0.0.1:11434`).
+    pub endpoint: String,
+    /// True only when a live loopback Ollama server responded HTTP 200.
+    pub available: bool,
+    /// Installed model tags returned by `/api/tags`.
+    pub models: Vec<String>,
+    /// First installed model tag when available.
+    pub default_model: Option<String>,
+    /// Always `false` — strictly loopback-only.
+    pub outbound_network_used: bool,
+    /// Honest diagnostic or setup hint.
+    pub status_message: String,
+}
+
+/// Verified citation returned by [`EngineSession::ask_library_rag`] (`Subphase 5.1.1`).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct RagCitationWireDto {
+    /// Prompt marker (e.g., `S1`).
+    pub marker: String,
+    /// Canonical file ID.
+    pub file_id: u64,
+    /// Source display filename.
+    pub display_name: String,
+    /// Owning storage root ID.
+    pub root_id: String,
+    /// Root-relative path.
+    pub rel_path: String,
+    /// Lowercase extension without leading dot.
+    pub ext: String,
+    /// Human-readable source span summary.
+    pub span_summary: String,
+    /// Optional 1-based page number when available.
+    pub page: Option<u32>,
+    /// Untrusted quoted excerpt backing the citation.
+    pub excerpt: String,
+    /// Retrieval confidence in `[0.0, 1.0]`.
+    pub confidence: f32,
+    /// Always `true` for verified resolved markers.
+    pub verified: bool,
+}
+
+/// Grounded local RAG answer returned by [`EngineSession::ask_library_rag`] (`Subphase 5.1.1`).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct RagAnswerWireDto {
+    /// Model-generated answer text.
+    pub answer: String,
+    /// Model identifier that produced the answer.
+    pub model_id: String,
+    /// Always `false` for loopback Ollama execution.
+    pub outbound_network_used: bool,
+    /// Verified citations mapped to indexed files.
+    pub citations: Vec<RagCitationWireDto>,
+    /// Out-of-range/hallucinated `[S#]` markers rejected by the verifier.
+    pub rejected_markers: Vec<String>,
+    /// Prompt-injection diagnostics flagged in untrusted source content (`FR-AI-07`).
+    pub injection_warnings: Vec<String>,
+    /// True when answer text is non-empty yet produced zero verified citations.
+    pub has_ungrounded_claims: bool,
+    /// Number of retrieved library sources passed into the grounded prompt.
+    pub retrieved_source_count: usize,
+}
+
 /// Honest sync configuration & relay status (never claims connected when unconfigured!).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SyncStatusDto {
@@ -316,6 +597,545 @@ pub struct SyncStatusDto {
 }
 
 impl EngineSession {
+    /// Scan indexed documents for expiry/renewal/action dates, persist in SQLite, and return upcoming items (`Subphase 6.2.2`).
+    pub fn scan_expiry_radar(
+        &mut self,
+        max_files: usize,
+        limit: usize,
+    ) -> NexusResult<Vec<ExpiryFindingDto>> {
+        const DOC_EXTS: &[&str] = &[
+            "pdf", "md", "txt", "csv", "tsv", "docx", "odt", "xlsx", "rtf",
+        ];
+        const MAX_FALLBACK_READ_BYTES: u64 = 256 * 1024;
+        let max_scan = max_files.clamp(1, 500);
+        let now = now_ms();
+        let mut offset = 0usize;
+        let mut scanned = 0usize;
+        let mut files_to_scan = Vec::new();
+
+        while scanned < max_scan {
+            let page = self
+                .store
+                .browse_files(&nexus_storage::collections::BrowseFilter {
+                    limit: MAX_PAGE_LIMIT,
+                    offset,
+                    ..nexus_storage::collections::BrowseFilter::default()
+                })?;
+            if page.is_empty() {
+                break;
+            }
+            let page_len = page.len();
+            for file in page {
+                if scanned >= max_scan {
+                    break;
+                }
+                let ext = file.ext.to_ascii_lowercase();
+                if !DOC_EXTS.contains(&ext.as_str()) {
+                    continue;
+                }
+                scanned += 1;
+                files_to_scan.push(file);
+            }
+            if page_len < MAX_PAGE_LIMIT {
+                break;
+            }
+            offset += page_len;
+        }
+
+        for file in files_to_scan {
+            let mut text = String::new();
+            if let Ok(chunks) = self.store.list_chunks_for_file(file.id) {
+                for ch in chunks {
+                    if let Some(excerpt) = ch.text_excerpt
+                        && !excerpt.is_empty()
+                    {
+                        if !text.is_empty() {
+                            text.push('\n');
+                        }
+                        text.push_str(&excerpt);
+                    }
+                }
+            }
+            if text.is_empty()
+                && matches!(
+                    file.ext.to_ascii_lowercase().as_str(),
+                    "txt" | "md" | "csv" | "tsv" | "rtf"
+                )
+                && let Ok(abs) = self.resolve_file_abs_path(file.id.0)
+                && let Ok(meta) = std::fs::metadata(&abs)
+                && meta.len() <= MAX_FALLBACK_READ_BYTES
+                && let Ok(bytes) = std::fs::read(&abs)
+            {
+                text = String::from_utf8_lossy(&bytes).into_owned();
+            }
+
+            let findings = nexus_documents::extract_expiry_findings(&text);
+            let rows: Vec<(String, String, String)> = findings
+                .into_iter()
+                .map(|f| (f.category.to_owned(), f.date_iso, f.excerpt))
+                .collect();
+            self.store
+                .replace_expiry_findings_for_file(file.id, &rows, now)?;
+        }
+
+        self.list_expiry_findings(limit)
+    }
+
+    /// List upcoming persisted document expiry/action findings (`Subphase 6.2.2`).
+    pub fn list_expiry_findings(&self, limit: usize) -> NexusResult<Vec<ExpiryFindingDto>> {
+        let rows = self.store.list_expiry_findings(limit)?;
+        Ok(rows
+            .into_iter()
+            .map(|row| ExpiryFindingDto {
+                file_id: row.file.id.0,
+                display_name: row.file.display_name,
+                rel_path: row.file.rel_path,
+                root_id: row.file.root_id.0,
+                ext: row.file.ext,
+                category: row.category,
+                date_iso: row.date_iso,
+                excerpt: row.excerpt,
+                detected_at_ms: row.detected_at_ms,
+            })
+            .collect())
+    }
+
+    /// Default nominal resource snapshot convenience wrapper for bridge callers (`Subphase 6.2.1`).
+    pub fn check_multimodal_tools_default(
+        &self,
+        whisper_model_path: Option<&Path>,
+    ) -> MultimodalIndexStatusDto {
+        self.check_multimodal_tools(whisper_model_path, &default_multimodal_snapshot(), 2)
+    }
+
+    /// Default nominal resource snapshot convenience wrapper for bridge callers (`Subphase 6.2.1`).
+    pub fn index_file_multimodal_default(
+        &mut self,
+        file_id: u64,
+        language: Option<&str>,
+        whisper_model_path: Option<&Path>,
+    ) -> NexusResult<MultimodalIndexResultDto> {
+        self.index_file_multimodal(
+            file_id,
+            language,
+            whisper_model_path,
+            &default_multimodal_snapshot(),
+            2,
+        )
+    }
+
+    /// Report local `tesseract` / `whisper-cli` availability and adaptive policy state (`Subphase 6.2.1`).
+    pub fn check_multimodal_tools(
+        &self,
+        whisper_model_path: Option<&Path>,
+        snapshot: &nexus_jobs::ResourceSnapshot,
+        base_workers: usize,
+    ) -> MultimodalIndexStatusDto {
+        let ocr = nexus_documents::CliOcrEngine::default();
+        let stt = nexus_media::CliWhisperTranscriber {
+            model_path: whisper_model_path.map(Path::to_path_buf),
+            ..nexus_media::CliWhisperTranscriber::default()
+        };
+        let decision = nexus_jobs::evaluate_policy(snapshot, base_workers);
+        let (policy_decision, max_workers, throttle_reason) = match decision {
+            nexus_jobs::ThrottleDecision::Normal { max_workers } => ("normal", max_workers, None),
+            nexus_jobs::ThrottleDecision::Throttled {
+                max_workers,
+                reason,
+                ..
+            } => ("throttled", max_workers, Some(reason.to_owned())),
+            nexus_jobs::ThrottleDecision::Paused { reason, .. } => {
+                ("paused", 0, Some(reason.to_owned()))
+            }
+        };
+        MultimodalIndexStatusDto {
+            tesseract_available: ocr.is_available(),
+            whisper_available: stt.is_available(),
+            policy_decision: policy_decision.to_owned(),
+            max_workers,
+            throttle_reason,
+        }
+    }
+
+    /// Run policy-governed local OCR (images) or speech transcription (audio/video) (`Subphase 6.2.1`).
+    pub fn index_file_multimodal(
+        &mut self,
+        file_id: u64,
+        language: Option<&str>,
+        whisper_model_path: Option<&Path>,
+        snapshot: &nexus_jobs::ResourceSnapshot,
+        base_workers: usize,
+    ) -> NexusResult<MultimodalIndexResultDto> {
+        let ocr = nexus_documents::CliOcrEngine::default();
+        let stt = nexus_media::CliWhisperTranscriber {
+            model_path: whisper_model_path.map(Path::to_path_buf),
+            ..nexus_media::CliWhisperTranscriber::default()
+        };
+        self.index_file_multimodal_with_backends(
+            file_id,
+            language,
+            snapshot,
+            base_workers,
+            &ocr,
+            &stt,
+        )
+    }
+
+    /// Injectable variant of [`Self::index_file_multimodal`] for deterministic integration tests.
+    pub fn index_file_multimodal_with_backends<O, T>(
+        &mut self,
+        file_id: u64,
+        language: Option<&str>,
+        snapshot: &nexus_jobs::ResourceSnapshot,
+        base_workers: usize,
+        ocr_engine: &O,
+        transcriber: &T,
+    ) -> NexusResult<MultimodalIndexResultDto>
+    where
+        O: nexus_documents::OcrEngine,
+        T: nexus_media::Transcriber,
+    {
+        const MAX_OCR_IMAGE_BYTES: u64 = 32 * 1024 * 1024;
+        const IMAGE_EXTS: &[&str] = &["png", "jpg", "jpeg", "webp", "bmp", "tif", "tiff"];
+        const MEDIA_EXTS: &[&str] = &[
+            "mp3", "wav", "m4a", "flac", "ogg", "opus", "aac", "mp4", "mkv", "mov", "webm", "avi",
+            "m4v",
+        ];
+
+        let mut file_ref = self.store.get_file(FileId(file_id))?.ok_or_else(|| {
+            NexusError::new(
+                NexusErrorCode::NotFound,
+                format!("file not found: {file_id}"),
+                false,
+            )
+        })?;
+        let ext = file_ref.ext.to_ascii_lowercase();
+        let is_image = IMAGE_EXTS.contains(&ext.as_str());
+        let is_media = MEDIA_EXTS.contains(&ext.as_str());
+        if !is_image && !is_media {
+            return Err(NexusError::new(
+                NexusErrorCode::InvalidArgument,
+                format!("multimodal indexing supports images, audio, and video (got '.{ext}')"),
+                false,
+            ));
+        }
+
+        let modality = if is_image { "ocr" } else { "transcript" };
+        let engine_used = if is_image { "tesseract" } else { "whisper-cli" };
+        let decision = nexus_jobs::evaluate_policy(snapshot, base_workers);
+        self.scheduler.apply_policy(&decision, None);
+
+        let throttle_reason = match &decision {
+            nexus_jobs::ThrottleDecision::Normal { .. } => None,
+            nexus_jobs::ThrottleDecision::Throttled { reason, .. } => Some((*reason).to_owned()),
+            nexus_jobs::ThrottleDecision::Paused { reason, .. } => {
+                return Ok(MultimodalIndexResultDto {
+                    file_id,
+                    modality: modality.to_owned(),
+                    chunks_indexed: 0,
+                    engine_used: engine_used.to_owned(),
+                    throttle_reason: Some((*reason).to_owned()),
+                    status: "paused".to_owned(),
+                });
+            }
+        };
+
+        let abs_path_str = self.resolve_file_abs_path(file_id)?;
+        let abs_path = Path::new(&abs_path_str);
+        if !abs_path.is_file() {
+            return Err(NexusError::new(
+                NexusErrorCode::NotFound,
+                format!("file missing on disk: {}", file_ref.rel_path),
+                false,
+            ));
+        }
+
+        let job_id = format!("mm-{}-{}", modality, self.next_job_seq);
+        self.next_job_seq = self.next_job_seq.saturating_add(1);
+        let cancel = self.scheduler.submit(
+            &job_id,
+            if is_image {
+                "ocr_extract"
+            } else {
+                "stt_transcribe"
+            },
+            0,
+            None,
+            None,
+        )?;
+        let _ = self.scheduler.next_runnable(&decision, None);
+
+        let result: NexusResult<usize> = (|| {
+            let mut inserted = 0usize;
+            if is_image {
+                let meta = std::fs::metadata(abs_path)
+                    .map_err(|e| NexusError::new(NexusErrorCode::Internal, e.to_string(), false))?;
+                if meta.len() > MAX_OCR_IMAGE_BYTES {
+                    return Err(NexusError::new(
+                        NexusErrorCode::ResourceLimit,
+                        format!(
+                            "image exceeds OCR safety cap ({} > {MAX_OCR_IMAGE_BYTES} bytes)",
+                            meta.len()
+                        ),
+                        false,
+                    ));
+                }
+                let bytes = std::fs::read(abs_path)
+                    .map_err(|e| NexusError::new(NexusErrorCode::Internal, e.to_string(), false))?;
+                let lang = language.unwrap_or("eng");
+                let ocr_out = ocr_engine.recognize_image(&bytes, lang, &cancel)?;
+                let trimmed = ocr_out.text.trim();
+                if !trimmed.is_empty() {
+                    let span_hash = nexus_crypto::sha256_bytes(trimmed.as_bytes());
+                    let locator =
+                        r#"{"kind":"region","page":null,"x":0.0,"y":0.0,"w":1.0,"h":1.0}"#;
+                    self.store.insert_chunk(
+                        FileId(file_id),
+                        "ocr",
+                        locator,
+                        Some(trimmed),
+                        &span_hash,
+                        1,
+                    )?;
+                    inserted = 1;
+                }
+            } else {
+                let segments = transcriber.transcribe(abs_path, language, &cancel)?;
+                for seg in segments {
+                    let trimmed = seg.text.trim();
+                    if trimmed.is_empty() {
+                        continue;
+                    }
+                    let span_hash = nexus_crypto::sha256_bytes(trimmed.as_bytes());
+                    let locator = format!(
+                        r#"{{"kind":"timestamp_ms","start_ms":{},"end_ms":{}}}"#,
+                        seg.start_ms, seg.end_ms
+                    );
+                    self.store.insert_chunk(
+                        FileId(file_id),
+                        "transcript",
+                        &locator,
+                        Some(trimmed),
+                        &span_hash,
+                        1,
+                    )?;
+                    inserted += 1;
+                }
+            }
+
+            if inserted > 0
+                && let Some(idx) = &self.search_index
+            {
+                file_ref.tags = self.store.list_tags_for_file(FileId(file_id))?;
+                let chunks = self.store.list_chunks_for_file(FileId(file_id))?;
+                let mut combined = String::new();
+                for ch in chunks {
+                    if let Some(txt) = ch.text_excerpt
+                        && !txt.is_empty()
+                    {
+                        if !combined.is_empty() {
+                            combined.push('\n');
+                        }
+                        combined.push_str(&txt);
+                    }
+                }
+                idx.upsert_document(&file_ref, &combined)?;
+            }
+            Ok(inserted)
+        })();
+
+        match result {
+            Ok(chunks_indexed) => {
+                let _ = self.scheduler.complete(&job_id, None);
+                self.store.append_audit(
+                    "system",
+                    "multimodal_index",
+                    Some(&file_ref.rel_path),
+                    "ok",
+                    Some(&format!(
+                        r#"{{"modality":"{modality}","chunks_indexed":{chunks_indexed},"engine":"{engine_used}"}}"#
+                    )),
+                    now_ms(),
+                )?;
+                Ok(MultimodalIndexResultDto {
+                    file_id,
+                    modality: modality.to_owned(),
+                    chunks_indexed,
+                    engine_used: engine_used.to_owned(),
+                    throttle_reason,
+                    status: if chunks_indexed > 0 {
+                        "indexed"
+                    } else {
+                        "empty"
+                    }
+                    .to_owned(),
+                })
+            }
+            Err(err) => {
+                let _ = self.scheduler.fail(&job_id, err.clone(), None);
+                Err(err)
+            }
+        }
+    }
+
+    /// Deterministically translate a plain-English virtual view query into structured filters (`Subphase 6.1.2`).
+    pub fn parse_nl_virtual_view(&self, prompt: &str) -> ParsedVirtualViewDto {
+        ParsedVirtualViewDto::from(nexus_ai::parse_nl_virtual_view(prompt))
+    }
+
+    /// Parse a natural-language virtual view prompt and persist it as a smart collection in SQLite (`Subphase 6.1.2`).
+    pub fn save_nl_virtual_view(
+        &mut self,
+        name: &str,
+        prompt: &str,
+    ) -> NexusResult<crate::slice2::CollectionDto> {
+        let clean_name = name.trim();
+        if clean_name.is_empty() {
+            return Err(NexusError::new(
+                NexusErrorCode::InvalidArgument,
+                "virtual view name must not be empty",
+                false,
+            ));
+        }
+        let parsed = nexus_ai::parse_nl_virtual_view(prompt);
+        let rule = nexus_storage::collections::SmartCollectionRule {
+            root_id: None,
+            ext: parsed.ext.clone(),
+            tag: parsed.tag.clone(),
+            min_size_bytes: parsed.min_bytes,
+            name_contains: (!parsed.query.is_empty()).then_some(parsed.query.clone()),
+        };
+        let rule_json = serde_json::to_string(&rule).map_err(|e| {
+            NexusError::new(
+                NexusErrorCode::Internal,
+                format!("cannot serialize virtual view rule: {e}"),
+                false,
+            )
+        })?;
+        let now = now_ms();
+        let dto = crate::slice2::CollectionDto {
+            id: format!("sv-{now}"),
+            name: clean_name.to_owned(),
+            kind: nexus_domain::CollectionKind::Smart,
+            rule_json: Some(rule_json),
+            created_at_ms: now,
+        };
+        self.create_collection(&dto)?;
+        self.store.append_audit(
+            "user",
+            "save_virtual_view",
+            Some(clean_name),
+            "ok",
+            Some(&format!(
+                "{{\"prompt\":{},\"summary\":{}}}",
+                serde_json::to_string(&parsed.original_prompt)
+                    .unwrap_or_else(|_| "\"\"".to_owned()),
+                serde_json::to_string(&parsed.summary).unwrap_or_else(|_| "\"\"".to_owned()),
+            )),
+            now,
+        )?;
+        Ok(dto)
+    }
+
+    /// Compute live ambient Smart Lenses across indexed files using `nexus-ai::classify_file` (`Subphase 6.1.1`).
+    pub fn list_smart_lenses(
+        &self,
+        max_items_per_lens: usize,
+    ) -> NexusResult<Vec<SmartLensBucketDto>> {
+        let cap = max_items_per_lens.clamp(1, 200);
+        let specs: [(&str, &str, &str); 5] = [
+            (
+                "books_research",
+                "Books & Research",
+                "PDFs, papers, whitepapers, and reading notes.",
+            ),
+            (
+                "finance_invoices",
+                "Finance & Invoices",
+                "Invoices, receipts, budgets, and tax statements.",
+            ),
+            (
+                "code_devops",
+                "Code & DevOps",
+                "Source code, configs, Dockerfiles, and scripts.",
+            ),
+            (
+                "screenshots_receipts",
+                "Screenshots & Receipts",
+                "Screen captures and receipt photos.",
+            ),
+            (
+                "installers_archives",
+                "Installers & Archives",
+                "Installers, disk images, ZIPs, and compressed bundles.",
+            ),
+        ];
+        let mut buckets: Vec<SmartLensBucketDto> = specs
+            .iter()
+            .map(|(id, title, desc)| SmartLensBucketDto {
+                id: (*id).to_owned(),
+                title: (*title).to_owned(),
+                description: (*desc).to_owned(),
+                file_count: 0,
+                total_bytes: 0,
+                files: Vec::new(),
+            })
+            .collect();
+
+        let mut offset = 0usize;
+        let mut scanned = 0usize;
+        const MAX_SCAN: usize = 2_000;
+        while scanned < MAX_SCAN {
+            let page = self
+                .store
+                .browse_files(&nexus_storage::collections::BrowseFilter {
+                    limit: MAX_PAGE_LIMIT,
+                    offset,
+                    ..nexus_storage::collections::BrowseFilter::default()
+                })?;
+            if page.is_empty() {
+                break;
+            }
+            let page_len = page.len();
+            for file in page {
+                scanned += 1;
+                let excerpt = self
+                    .store
+                    .list_chunks_for_file(file.id)
+                    .ok()
+                    .and_then(|c| c.into_iter().find_map(|x| x.text_excerpt))
+                    .unwrap_or_default();
+                let bounded = truncate_utf8_bytes(&excerpt, MAX_CLASSIFY_EXCERPT_BYTES);
+                let tags = classify_file(&ClassificationCandidate {
+                    file_id: file.id,
+                    display_name: &file.display_name,
+                    ext: &file.ext,
+                    mime: &file.mime,
+                    excerpt_sample: bounded,
+                });
+                let lens_ids =
+                    nexus_ai::smart_lenses_for_file(&tags, &file.ext, &file.display_name);
+                for lid in lens_ids {
+                    if let Some(bucket) = buckets.iter_mut().find(|b| b.id == lid) {
+                        bucket.file_count += 1;
+                        bucket.total_bytes = bucket.total_bytes.saturating_add(file.size_bytes);
+                        if bucket.files.len() < cap {
+                            bucket.files.push(file.clone());
+                        }
+                    }
+                }
+                if scanned >= MAX_SCAN {
+                    break;
+                }
+            }
+            if page_len < MAX_PAGE_LIMIT {
+                break;
+            }
+            offset += page_len;
+        }
+        Ok(buckets)
+    }
+
     /// Deterministically classify an indexed file without calling any LLM or modifying originals.
     ///
     /// When extracted chunks exist in SQLite, a bounded UTF-8 prefix (`<= 4 KiB`) is inspected as
@@ -479,6 +1299,272 @@ impl EngineSession {
         Ok(())
     }
 
+    /// Probe loopback-only Ollama (`127.0.0.1:11434/api/tags`) honestly with zero external egress (`Subphase 5.1.1`).
+    pub fn check_local_ai_health(&self) -> LocalAiHealthDto {
+        const ENDPOINT: &str = "http://127.0.0.1:11434";
+        let timeout = std::time::Duration::from_millis(1_200);
+        match nexus_ai::probe_ollama_models("127.0.0.1", 11434, timeout) {
+            Ok(models) => {
+                let default_model = models.first().cloned();
+                let status_message = if models.is_empty() {
+                    "Ollama is running on 127.0.0.1:11434, but no models are installed. Run: ollama pull llama3.2".to_owned()
+                } else {
+                    format!(
+                        "Connected locally to Ollama ({} model{} ready).",
+                        models.len(),
+                        if models.len() == 1 { "" } else { "s" }
+                    )
+                };
+                LocalAiHealthDto {
+                    endpoint: ENDPOINT.to_owned(),
+                    available: true,
+                    models,
+                    default_model,
+                    outbound_network_used: false,
+                    status_message,
+                }
+            }
+            Err(_) => LocalAiHealthDto {
+                endpoint: ENDPOINT.to_owned(),
+                available: false,
+                models: Vec::new(),
+                default_model: None,
+                outbound_network_used: false,
+                status_message: "Ollama is offline at 127.0.0.1:11434. Start Ollama locally and run: ollama pull llama3.2".to_owned(),
+            },
+        }
+    }
+
+    /// Answer a library question via `rrf_fuse` hybrid retrieval, `FR-AI-07` XML-nonce firewall,
+    /// loopback-only Ollama (`127.0.0.1:11434`), and citation verification (`Subphase 5.1.1`, `GA-10`).
+    pub fn ask_library_rag(
+        &self,
+        prompt: String,
+        root_ids: Vec<String>,
+        model: Option<String>,
+    ) -> NexusResult<RagAnswerWireDto> {
+        let chosen_model = match model.as_deref().map(str::trim).filter(|m| !m.is_empty()) {
+            Some(m) => m.to_owned(),
+            None => {
+                let health = self.check_local_ai_health();
+                if !health.available {
+                    return Err(NexusError::new(
+                        NexusErrorCode::ModelUnavailable,
+                        health.status_message,
+                        true,
+                    ));
+                }
+                health.default_model.ok_or_else(|| {
+                    NexusError::new(
+                        NexusErrorCode::ModelUnavailable,
+                        health.status_message,
+                        false,
+                    )
+                })?
+            }
+        };
+        let runner = nexus_ai::LoopbackLlmRunner::ollama_default(chosen_model)?;
+        self.ask_library_rag_with_runner(&prompt, &root_ids, &runner)
+    }
+
+    /// Execute grounded hybrid RAG using any caller-supplied local [`nexus_ai::LlmRunner`].
+    pub fn ask_library_rag_with_runner<R: nexus_ai::LlmRunner>(
+        &self,
+        prompt: &str,
+        root_ids: &[String],
+        runner: &R,
+    ) -> NexusResult<RagAnswerWireDto> {
+        use nexus_ai::{RagSourceChunk, answer_with_rag};
+        use nexus_domain::CitationLocator;
+        use nexus_semantic::{RrfConfig, rrf_fuse};
+
+        let question = prompt.trim();
+        if question.is_empty() {
+            return Err(NexusError::new(
+                NexusErrorCode::InvalidArgument,
+                "RAG question must not be empty",
+                false,
+            ));
+        }
+
+        let search_idx = self.search_index.as_ref().ok_or_else(|| {
+            NexusError::new(
+                NexusErrorCode::InvalidArgument,
+                "search index is not open; open the engine search directory first",
+                false,
+            )
+        })?;
+
+        let scoped_req = nexus_search::ScopedSearchQuery {
+            query: question.to_owned(),
+            root_ids: root_ids.to_vec(),
+            limit: 8,
+            ..nexus_search::ScopedSearchQuery::default()
+        };
+        let lex_page = search_idx.scoped_search_page(
+            &scoped_req,
+            &self.store,
+            &nexus_kernel::CancelToken::new(),
+        )?;
+        let lex_hits: Vec<nexus_search::SearchHit> = lex_page
+            .hits
+            .iter()
+            .map(|h| nexus_search::SearchHit {
+                file_id: h.file_id,
+                score: h.score,
+            })
+            .collect();
+        let snippet_by_id: std::collections::HashMap<FileId, Option<String>> = lex_page
+            .hits
+            .iter()
+            .map(|h| (h.file_id, h.snippet.clone()))
+            .collect();
+
+        let fused = rrf_fuse(
+            &lex_hits,
+            &[],
+            &RrfConfig {
+                limit: 6,
+                ..RrfConfig::default()
+            },
+        );
+
+        let mut sources: Vec<RagSourceChunk> = Vec::with_capacity(fused.len());
+        let mut meta_by_file: std::collections::HashMap<FileId, (String, String, String)> =
+            std::collections::HashMap::new();
+
+        for hit in fused {
+            let Some(file) = self.store.get_file(hit.file_id)? else {
+                continue;
+            };
+            let chunks = self.store.list_chunks_for_file(hit.file_id)?;
+            let excerpt = chunks
+                .iter()
+                .find_map(|c| c.text_excerpt.clone())
+                .or_else(|| snippet_by_id.get(&hit.file_id).cloned().flatten())
+                .or_else(|| {
+                    if matches!(
+                        file.ext.to_ascii_lowercase().as_str(),
+                        "txt" | "md" | "markdown" | "csv" | "tsv"
+                    ) {
+                        self.extract_text_preview(hit.file_id.0, 1_500)
+                            .ok()
+                            .map(|p| {
+                                p.chunks
+                                    .into_iter()
+                                    .map(|c| c.text)
+                                    .collect::<Vec<_>>()
+                                    .join("\n")
+                            })
+                            .filter(|s| !s.trim().is_empty())
+                    } else {
+                        None
+                    }
+                })
+                .unwrap_or_else(|| {
+                    format!(
+                        "File: {} (path: {}, size: {} bytes)",
+                        file.display_name, file.rel_path, file.size_bytes
+                    )
+                });
+            let bounded_excerpt = truncate_utf8_bytes(&excerpt, 1_500).to_owned();
+            let digest = nexus_crypto::sha256_bytes(bounded_excerpt.as_bytes());
+            let mut span_hash = [0u8; 16];
+            span_hash.copy_from_slice(&digest[..16]);
+
+            let locator = chunks
+                .first()
+                .and_then(|c| serde_json::from_str::<CitationLocator>(&c.locator_json).ok())
+                .unwrap_or(CitationLocator::LineRange { start: 1, end: 1 });
+
+            meta_by_file.insert(
+                hit.file_id,
+                (
+                    file.root_id.0.clone(),
+                    file.rel_path.clone(),
+                    file.ext.clone(),
+                ),
+            );
+            sources.push(RagSourceChunk {
+                file_id: hit.file_id,
+                display_name: file.display_name,
+                locator,
+                excerpt: bounded_excerpt,
+                span_hash,
+                confidence: hit.rrf_score.clamp(0.0, 1.0),
+            });
+        }
+
+        let retrieved_source_count = sources.len();
+        let system_prompt = "You are NEXUS, a privacy-first local file assistant. Answer concisely \
+            using ONLY the provided untrusted source excerpts and cite each claim with [S1], [S2], \
+            etc. If the sources do not contain the answer, say so honestly.";
+        let verified = answer_with_rag(
+            runner,
+            system_prompt,
+            question,
+            &sources,
+            512,
+            0.2,
+            &nexus_kernel::CancelToken::new(),
+        )?;
+
+        let citations = verified
+            .citations
+            .into_iter()
+            .enumerate()
+            .map(|(idx, c)| {
+                let (root_id, rel_path, ext) =
+                    meta_by_file.get(&c.file_id).cloned().unwrap_or_default();
+                let (span_summary, page) = match c.locator {
+                    CitationLocator::Page { page } => (format!("p.{page}"), Some(page)),
+                    CitationLocator::LineRange { start, end } => (format!("L{start}-{end}"), None),
+                    CitationLocator::TimestampMs { start_ms, end_ms } => {
+                        (format!("{start_ms}-{end_ms}ms"), None)
+                    }
+                    CitationLocator::Region { .. } => ("region".to_owned(), None),
+                };
+                RagCitationWireDto {
+                    marker: format!("S{}", idx + 1),
+                    file_id: c.file_id.0,
+                    display_name: c.display_name,
+                    root_id,
+                    rel_path,
+                    ext,
+                    span_summary,
+                    page,
+                    excerpt: c.excerpt,
+                    confidence: c.confidence,
+                    verified: true,
+                }
+            })
+            .collect();
+
+        let injection_warnings = verified
+            .injection_warnings
+            .into_iter()
+            .map(|w| {
+                format!(
+                    "{} (file #{}): {}",
+                    w.marker,
+                    w.file_id.0,
+                    w.signals.join(", ")
+                )
+            })
+            .collect();
+
+        Ok(RagAnswerWireDto {
+            answer: verified.answer_text,
+            model_id: verified.model_id,
+            outbound_network_used: verified.outbound_network_used,
+            citations,
+            rejected_markers: verified.rejected_markers,
+            injection_warnings,
+            has_ungrounded_claims: verified.has_ungrounded_claims,
+            retrieved_source_count,
+        })
+    }
+
     /// Honestly refuse RAG queries until a real local or consent-gated cloud LLM runtime is linked.
     pub fn ask_rag_honest(&self, _query: &str) -> NexusResult<String> {
         Err(NexusError::new(
@@ -491,6 +1577,155 @@ impl EngineSession {
     /// Atomically ingest factual metadata entities/edges (format, folder, tags) into the KG (`S5-P5.3-01`).
     pub fn kg_ingest_file(&mut self, file_id: u64) -> NexusResult<usize> {
         nexus_knowledge::ingest_file_metadata_projection(&mut self.store, FileId(file_id), now_ms())
+    }
+
+    /// Return a bounded 2D subgraph of indexed files and weighted entity/tag edges (`Subphase 5.2.1`).
+    pub fn get_knowledge_graph_subgraph(
+        &self,
+        center_file_id: Option<&str>,
+        max_nodes: usize,
+    ) -> NexusResult<KnowledgeGraphSubgraphDto> {
+        use std::collections::{BTreeMap, BTreeSet};
+
+        let cap = max_nodes.clamp(1, 120);
+        let center_id: Option<u64> = center_file_id
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .and_then(|s| s.parse::<u64>().ok());
+
+        let mut selected: BTreeMap<u64, FileRef> = BTreeMap::new();
+        let mut edge_map: BTreeMap<(u64, u64), (f64, String)> = BTreeMap::new();
+
+        if let Some(cid) = center_id
+            && let Some(center_file) = self.store.get_file(FileId(cid))?
+        {
+            selected.insert(cid, center_file);
+            if let Ok(related) =
+                KnowledgeGraph::related_files(&self.store, FileId(cid), 0.3, cap.saturating_sub(1))
+            {
+                for r in related {
+                    if selected.len() >= cap {
+                        break;
+                    }
+                    if let Some(f) = self.store.get_file(r.file_id)? {
+                        selected.insert(r.file_id.0, f);
+                        let key = (cid.min(r.file_id.0), cid.max(r.file_id.0));
+                        edge_map.insert(
+                            key,
+                            (
+                                r.max_confidence.clamp(0.1, 1.0),
+                                format!("{} shared entities", r.shared_entity_count),
+                            ),
+                        );
+                    }
+                }
+            }
+            if selected.len() < cap
+                && let Ok(recs) =
+                    nexus_knowledge::recommend_related_files(&self.store, FileId(cid), 0.3, cap)
+            {
+                for rec in recs {
+                    if selected.len() >= cap {
+                        break;
+                    }
+                    if !selected.contains_key(&rec.file_id.0)
+                        && let Some(f) = self.store.get_file(rec.file_id)?
+                    {
+                        selected.insert(rec.file_id.0, f);
+                        let key = (cid.min(rec.file_id.0), cid.max(rec.file_id.0));
+                        let reason = rec
+                            .reasons
+                            .into_iter()
+                            .next()
+                            .map(format_reason)
+                            .unwrap_or_else(|| "related".to_owned());
+                        edge_map
+                            .entry(key)
+                            .or_insert(((rec.score / 5.0).clamp(0.2, 1.0), reason));
+                    }
+                }
+            }
+        } else {
+            let files = self
+                .store
+                .browse_files(&nexus_storage::collections::BrowseFilter {
+                    limit: cap,
+                    offset: 0,
+                    ..nexus_storage::collections::BrowseFilter::default()
+                })?;
+            for f in files {
+                selected.insert(f.id.0, f);
+            }
+        }
+
+        // Add real KG edges among included nodes.
+        let ids: Vec<u64> = selected.keys().copied().collect();
+        let id_set: BTreeSet<u64> = ids.iter().copied().collect();
+        for &fid in &ids {
+            if let Ok(related) = KnowledgeGraph::related_files(&self.store, FileId(fid), 0.3, 12) {
+                for r in related {
+                    if r.file_id.0 != fid && id_set.contains(&r.file_id.0) {
+                        let key = (fid.min(r.file_id.0), fid.max(r.file_id.0));
+                        edge_map.entry(key).or_insert((
+                            r.max_confidence.clamp(0.1, 1.0),
+                            format!("{} shared entities", r.shared_entity_count),
+                        ));
+                    }
+                }
+            }
+        }
+
+        // Add real shared-tag edges when present (bounded to avoid O(n^2) clutter).
+        let mut by_tag: BTreeMap<String, Vec<u64>> = BTreeMap::new();
+        for &fid in &ids {
+            if let Ok(tags) = self.store.list_tags_for_file(FileId(fid)) {
+                for tag in tags {
+                    by_tag.entry(tag).or_default().push(fid);
+                }
+            }
+        }
+        for (tag, members) in by_tag {
+            if members.len() < 2 {
+                continue;
+            }
+            for pair in members.windows(2) {
+                let key = (pair[0].min(pair[1]), pair[0].max(pair[1]));
+                edge_map
+                    .entry(key)
+                    .or_insert((0.55, format!("shared tag '{tag}'")));
+            }
+        }
+
+        let nodes = selected
+            .into_values()
+            .map(|f| GraphNodeDto {
+                id: f.id.0.to_string(),
+                file_id: f.id.0,
+                label: f.display_name,
+                modality: classify_graph_modality(&f.ext).to_owned(),
+                cluster: f.root_id.0.clone(),
+                root_id: f.root_id.0,
+                rel_path: f.rel_path,
+                ext: f.ext,
+                size_bytes: f.size_bytes,
+            })
+            .collect();
+
+        let edges = edge_map
+            .into_iter()
+            .map(|((a, b), (weight, reason))| GraphEdgeDto {
+                source: a.to_string(),
+                target: b.to_string(),
+                weight,
+                reason,
+            })
+            .collect();
+
+        Ok(KnowledgeGraphSubgraphDto {
+            center_file_id: center_id.map(|id| id.to_string()),
+            nodes,
+            edges,
+        })
     }
 
     /// Query related indexed files sharing high-confidence entities in the SQLite knowledge graph.
@@ -548,6 +1783,317 @@ impl EngineSession {
     pub fn large_files(&self, min_bytes: u64, limit: usize) -> NexusResult<Vec<FileRef>> {
         self.store
             .large_files(min_bytes, limit.clamp(1, MAX_PAGE_LIMIT))
+    }
+
+    /// Compute exact SHA-256 duplicate groups plus optional visual `dHash` near-duplicate clusters (`Subphase 4.1.1`).
+    ///
+    /// Visual clustering never fabricates hashes: in this zero-external-decoder Apache-2.0 build,
+    /// uncompressed 24-bit and 32-bit `BI_RGB` BMP images are hashed perceptually via
+    /// [`nexus_media::compute_bmp_dhash_file`] + [`nexus_media::find_similar_images`], while
+    /// compressed image formats without a linked pixel decoder are skipped safely.
+    pub fn list_duplicate_clusters(
+        &self,
+        include_visual: bool,
+        hamming_threshold: u32,
+    ) -> NexusResult<Vec<DuplicateClusterDto>> {
+        use std::collections::{HashMap, HashSet};
+
+        let mut clusters: Vec<DuplicateClusterDto> = Vec::new();
+        let mut exact_group_by_file: HashMap<FileId, usize> = HashMap::new();
+
+        for g in self.store.duplicate_report("sha256")? {
+            if g.files.len() < 2 {
+                continue;
+            }
+            let mut hex = String::with_capacity(g.digest.len() * 2);
+            for b in &g.digest {
+                use std::fmt::Write;
+                let _ = write!(&mut hex, "{b:02x}");
+            }
+            let prefix = &hex[..hex.len().min(16)];
+            let mut files = g.files;
+            files.sort_by_key(|f| f.id.0);
+            let cluster_idx = clusters.len();
+            for f in &files {
+                exact_group_by_file.insert(f.id, cluster_idx);
+            }
+            let total: u64 = files.iter().map(|f| f.size_bytes).sum();
+            let largest = files.iter().map(|f| f.size_bytes).max().unwrap_or(0);
+            clusters.push(DuplicateClusterDto {
+                cluster_id: format!("exact:{prefix}"),
+                match_type: "exact".to_owned(),
+                reclaimable_bytes: g.reclaimable_bytes.max(total.saturating_sub(largest)),
+                files,
+            });
+        }
+
+        if include_visual {
+            let max_items = nexus_media::DEFAULT_MAX_SIMILARITY_ITEMS.min(2_000);
+            let limits = MediaLimits::default();
+            let mut hashed: Vec<(FileId, u64)> = Vec::new();
+            let mut offset = 0usize;
+            loop {
+                let page = self
+                    .store
+                    .browse_files(&nexus_storage::collections::BrowseFilter {
+                        limit: MAX_PAGE_LIMIT,
+                        offset,
+                        ..nexus_storage::collections::BrowseFilter::default()
+                    })?;
+                if page.is_empty() {
+                    break;
+                }
+                let page_len = page.len();
+                for f in page {
+                    if hashed.len() >= max_items {
+                        break;
+                    }
+                    if f.ext.eq_ignore_ascii_case("bmp")
+                        && let Ok(root_path) = self.canonical_root_path(&f.root_id.0)
+                        && let Ok(abs) =
+                            nexus_filesystem::resolve_within_root(&root_path, &f.rel_path)
+                        && let Ok(Some(hash)) = nexus_media::compute_bmp_dhash_file(&abs, &limits)
+                    {
+                        hashed.push((f.id, hash));
+                    }
+                }
+                if page_len < MAX_PAGE_LIMIT || hashed.len() >= max_items {
+                    break;
+                }
+                offset += page_len;
+            }
+
+            let groups = nexus_media::find_similar_images(
+                &hashed,
+                hamming_threshold.min(64),
+                nexus_media::DEFAULT_MAX_SIMILARITY_ITEMS,
+            )?;
+            for group in groups {
+                let mut files: Vec<FileRef> = group
+                    .members
+                    .iter()
+                    .filter_map(|id| self.store.get_file(*id).ok().flatten())
+                    .collect();
+                if files.len() < 2 {
+                    continue;
+                }
+                // Skip visual cluster when every member is already inside the same exact cluster.
+                let exact_ids: HashSet<Option<usize>> = files
+                    .iter()
+                    .map(|f| exact_group_by_file.get(&f.id).copied())
+                    .collect();
+                if exact_ids.len() == 1 && exact_ids.iter().next().is_some_and(|e| e.is_some()) {
+                    continue;
+                }
+                files.sort_by_key(|f| f.id.0);
+                let total: u64 = files.iter().map(|f| f.size_bytes).sum();
+                let largest = files.iter().map(|f| f.size_bytes).max().unwrap_or(0);
+                clusters.push(DuplicateClusterDto {
+                    cluster_id: format!("visual:{}", group.anchor_id.0),
+                    match_type: "visual".to_owned(),
+                    reclaimable_bytes: total.saturating_sub(largest),
+                    files,
+                });
+            }
+        }
+
+        clusters.sort_by(|a, b| {
+            b.reclaimable_bytes
+                .cmp(&a.reclaimable_bytes)
+                .then_with(|| a.cluster_id.cmp(&b.cluster_id))
+        });
+        Ok(clusters)
+    }
+
+    /// Execute approval-gated cleanup for explicitly selected indexed files (`Subphase 4.1.3`).
+    ///
+    /// Enforces:
+    /// - Non-empty approval token (`len >= 8`; `PermanentDelete` requires `APPROVE-DELETE:` prefix).
+    /// - Root containment check via `resolve_within_root` (blocks `../`, symlink escapes, ADS).
+    /// - `RecycleBin` (default): moves files to a private per-user recoverable trash folder.
+    /// - Atomic SQLite soft-delete + `search_outbox` delete entry + `audit_log` entry per file.
+    pub fn execute_approved_cleanup(
+        &mut self,
+        file_ids: Vec<String>,
+        mode: CleanupMode,
+        approval_token: String,
+    ) -> NexusResult<CleanupResultDto> {
+        let token = approval_token.trim();
+        if token.len() < 8 || token.chars().any(char::is_control) {
+            return Err(NexusError::new(
+                NexusErrorCode::PermissionDenied,
+                "explicit approval token (min 8 printable chars) is required for cleanup",
+                false,
+            ));
+        }
+        if mode == CleanupMode::PermanentDelete && !token.starts_with("APPROVE-DELETE:") {
+            return Err(NexusError::new(
+                NexusErrorCode::PermissionDenied,
+                "permanent deletion requires explicit 'APPROVE-DELETE:' approval token",
+                false,
+            ));
+        }
+        if file_ids.is_empty() {
+            return Err(NexusError::new(
+                NexusErrorCode::InvalidArgument,
+                "at least one file ID must be provided for cleanup",
+                false,
+            ));
+        }
+
+        let mut seen = std::collections::HashSet::new();
+        let mut removed_file_ids = Vec::new();
+        let mut reclaimed_bytes = 0u64;
+        let mut failed = Vec::new();
+        let now = now_ms();
+        let action_name = match mode {
+            CleanupMode::RecycleBin => "cleanup_recycle_bin",
+            CleanupMode::PermanentDelete => "cleanup_permanent_delete",
+        };
+        let trash_dir = if mode == CleanupMode::RecycleBin {
+            Some(resolve_default_trash_dir())
+        } else {
+            None
+        };
+
+        for raw_id in file_ids {
+            let trimmed = raw_id.trim();
+            if trimmed.is_empty() || !seen.insert(trimmed.to_owned()) {
+                continue;
+            }
+            let file_id = match trimmed.parse::<u64>() {
+                Ok(id) => id,
+                Err(_) => {
+                    failed.push(CleanupFailureDto {
+                        file_id: trimmed.to_owned(),
+                        reason: "invalid file ID".to_owned(),
+                    });
+                    continue;
+                }
+            };
+            let Some(file) = self.store.get_file(FileId(file_id))? else {
+                failed.push(CleanupFailureDto {
+                    file_id: trimmed.to_owned(),
+                    reason: format!("file not found: {file_id}"),
+                });
+                continue;
+            };
+            let abs = match self
+                .canonical_root_path(&file.root_id.0)
+                .and_then(|root| nexus_filesystem::resolve_within_root(&root, &file.rel_path))
+            {
+                Ok(p) => p,
+                Err(e) => {
+                    let _ = self.store.append_audit(
+                        "user",
+                        action_name,
+                        Some(&file.rel_path),
+                        "error",
+                        Some(&format!(
+                            "{{\"file_id\":{file_id},\"error\":{}}}",
+                            serde_json::to_string(&e.message).unwrap_or_else(|_| "\"\"".to_owned())
+                        )),
+                        now,
+                    );
+                    failed.push(CleanupFailureDto {
+                        file_id: trimmed.to_owned(),
+                        reason: e.message,
+                    });
+                    continue;
+                }
+            };
+            let meta = match std::fs::symlink_metadata(&abs) {
+                Ok(m) if m.is_file() => m,
+                Ok(_) => {
+                    failed.push(CleanupFailureDto {
+                        file_id: trimmed.to_owned(),
+                        reason: "target is not a regular file".to_owned(),
+                    });
+                    continue;
+                }
+                Err(e) => {
+                    failed.push(CleanupFailureDto {
+                        file_id: trimmed.to_owned(),
+                        reason: format!("cannot stat file: {e}"),
+                    });
+                    continue;
+                }
+            };
+
+            let move_res = match (mode, trash_dir.as_deref()) {
+                (CleanupMode::RecycleBin, Some(td)) => {
+                    move_file_to_trash(&abs, td, file_id, &file.display_name, now).map(Some)
+                }
+                (CleanupMode::PermanentDelete, _) => std::fs::remove_file(&abs)
+                    .map(|()| None)
+                    .map_err(|e| NexusError::new(NexusErrorCode::Internal, e.to_string(), false)),
+                _ => Err(NexusError::new(
+                    NexusErrorCode::Internal,
+                    "trash directory unavailable",
+                    false,
+                )),
+            };
+
+            match move_res {
+                Ok(trash_dest) => {
+                    let size = meta.len();
+                    let _ = self.store.mark_file_deleted(FileId(file_id), now)?;
+                    let details = match trash_dest {
+                        Some(tp) => format!(
+                            "{{\"file_id\":{file_id},\"mode\":\"{}\",\"reclaimed_bytes\":{size},\"trash_path\":{}}}",
+                            mode.as_str(),
+                            serde_json::to_string(&tp.to_string_lossy().into_owned())
+                                .unwrap_or_else(|_| "\"\"".to_owned()),
+                        ),
+                        None => format!(
+                            "{{\"file_id\":{file_id},\"mode\":\"{}\",\"reclaimed_bytes\":{size}}}",
+                            mode.as_str(),
+                        ),
+                    };
+                    self.store.append_audit(
+                        "user",
+                        action_name,
+                        Some(&file.rel_path),
+                        "ok",
+                        Some(&details),
+                        now,
+                    )?;
+                    removed_file_ids.push(file_id);
+                    reclaimed_bytes = reclaimed_bytes.saturating_add(size);
+                }
+                Err(e) => {
+                    let _ = self.store.append_audit(
+                        "user",
+                        action_name,
+                        Some(&file.rel_path),
+                        "error",
+                        Some(&format!(
+                            "{{\"file_id\":{file_id},\"error\":{}}}",
+                            serde_json::to_string(&e.message).unwrap_or_else(|_| "\"\"".to_owned())
+                        )),
+                        now,
+                    );
+                    failed.push(CleanupFailureDto {
+                        file_id: trimmed.to_owned(),
+                        reason: e.message,
+                    });
+                }
+            }
+        }
+
+        let mut search_outbox_synced = false;
+        if self.search_index.is_some() && !removed_file_ids.is_empty() {
+            let _ = self.sync_search_outbox(500)?;
+            search_outbox_synced = true;
+        }
+
+        Ok(CleanupResultDto {
+            mode: mode.as_str().to_owned(),
+            removed_file_ids,
+            reclaimed_bytes,
+            failed,
+            search_outbox_synced,
+        })
     }
 
     /// Return read-only, approval-gated cleanup recommendations (`dry_run = true`).
@@ -1243,12 +2789,146 @@ fn format_reason(reason: RecommendationReason) -> String {
     }
 }
 
+fn classify_graph_modality(ext: &str) -> &'static str {
+    match ext.to_ascii_lowercase().as_str() {
+        "pdf" | "doc" | "docx" | "odt" | "rtf" | "txt" | "md" | "markdown" | "csv" | "tsv"
+        | "xlsx" | "xls" | "ppt" | "pptx" => "document",
+        "png" | "jpg" | "jpeg" | "gif" | "webp" | "bmp" | "svg" | "tiff" => "image",
+        "mp4" | "mov" | "mkv" | "webm" | "avi" | "m4v" | "wmv" => "video",
+        "mp3" | "wav" | "flac" | "ogg" | "m4a" | "aac" | "wma" => "audio",
+        _ => "other",
+    }
+}
+
 fn now_ms() -> i64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .ok()
         .and_then(|d| i64::try_from(d.as_millis()).ok())
         .unwrap_or(0)
+}
+
+fn default_multimodal_snapshot() -> nexus_jobs::ResourceSnapshot {
+    nexus_jobs::ResourceSnapshot {
+        on_ac_power: true,
+        battery_pct: 100,
+        thermal: nexus_jobs::ThermalState::Nominal,
+        ram_free_pct: 60,
+        metered_network: false,
+        offline: true,
+        disk_free_bytes: 10 * 1024 * 1024 * 1024,
+        cache_used_bytes: 0,
+        cache_cap_bytes: 512 * 1024 * 1024,
+    }
+}
+
+fn resolve_default_trash_dir() -> PathBuf {
+    if let Some(override_dir) = std::env::var_os("NEXUS_TRASH_DIR")
+        && !override_dir.is_empty()
+    {
+        return PathBuf::from(override_dir);
+    }
+    #[cfg(target_os = "windows")]
+    if let Some(base) = std::env::var_os("LOCALAPPDATA").or_else(|| std::env::var_os("APPDATA")) {
+        return PathBuf::from(base).join("NEXUS").join("trash");
+    }
+    #[cfg(target_os = "macos")]
+    if let Some(home) = std::env::var_os("HOME") {
+        return PathBuf::from(home)
+            .join("Library")
+            .join("Application Support")
+            .join("NEXUS")
+            .join("trash");
+    }
+    #[cfg(all(unix, not(target_os = "macos")))]
+    {
+        if let Some(xdg) = std::env::var_os("XDG_DATA_HOME")
+            && !xdg.is_empty()
+        {
+            return PathBuf::from(xdg).join("NEXUS").join("trash");
+        }
+        if let Some(home) = std::env::var_os("HOME") {
+            return PathBuf::from(home)
+                .join(".local")
+                .join("share")
+                .join("NEXUS")
+                .join("trash");
+        }
+    }
+    std::env::temp_dir().join("nexus_trash")
+}
+
+fn sanitize_trash_name(name: &str) -> String {
+    let cleaned: String = name
+        .chars()
+        .map(|c| {
+            if c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '_') {
+                c
+            } else {
+                '_'
+            }
+        })
+        .take(96)
+        .collect();
+    let trimmed = cleaned.trim_matches('.').trim_matches('_');
+    if trimmed.is_empty() {
+        "file".to_owned()
+    } else {
+        trimmed.to_owned()
+    }
+}
+
+fn move_file_to_trash(
+    src: &Path,
+    trash_dir: &Path,
+    file_id: u64,
+    display_name: &str,
+    now_ms: i64,
+) -> NexusResult<PathBuf> {
+    std::fs::create_dir_all(trash_dir).map_err(|e| {
+        NexusError::new(
+            NexusErrorCode::Internal,
+            format!("cannot create recoverable trash dir: {e}"),
+            false,
+        )
+    })?;
+    let safe_name = sanitize_trash_name(display_name);
+    let mut dest = trash_dir.join(format!("{now_ms}_{file_id}_{safe_name}"));
+    let mut suffix = 1u32;
+    while dest.exists() {
+        dest = trash_dir.join(format!("{now_ms}_{file_id}_{suffix}_{safe_name}"));
+        suffix += 1;
+    }
+    match std::fs::rename(src, &dest) {
+        Ok(()) => Ok(dest),
+        Err(_) => {
+            // Cross-device fallback: verified copy before removing original.
+            let copied = std::fs::copy(src, &dest).map_err(|e| {
+                NexusError::new(
+                    NexusErrorCode::Internal,
+                    format!("cross-device trash copy failed: {e}"),
+                    false,
+                )
+            })?;
+            let orig_len = std::fs::metadata(src).map(|m| m.len()).unwrap_or(copied);
+            if copied != orig_len {
+                let _ = std::fs::remove_file(&dest);
+                return Err(NexusError::new(
+                    NexusErrorCode::Internal,
+                    "cross-device trash copy size mismatch; original preserved",
+                    false,
+                ));
+            }
+            std::fs::remove_file(src).map_err(|e| {
+                NexusError::new(
+                    NexusErrorCode::Internal,
+                    format!("could not remove original after trash copy: {e}"),
+                    false,
+                )
+            })?;
+            Ok(dest)
+        }
+    }
 }
 
 /// Serializable hybrid lexical + semantic RRF hit (`S5-P5.1-01`).

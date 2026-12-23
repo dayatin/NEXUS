@@ -39,3 +39,33 @@ Future<String?> openFileWithSystemApp(String absPath) async {
     return 'Failed to launch default viewer: $e';
   }
 }
+
+/// Reveal an existing file in the OS file manager without executing it.
+/// Returns `null` on success, or an honest error message on failure.
+Future<String?> revealFileInExplorer(String absPath) async {
+  if (!File(absPath).existsSync() && !Directory(absPath).existsSync()) {
+    return 'File no longer exists at its original location.';
+  }
+  try {
+    if (Platform.isWindows) {
+      await Process.start(
+        'explorer.exe',
+        ['/select,$absPath'],
+        mode: ProcessStartMode.detached,
+      );
+      return null;
+    } else if (Platform.isMacOS) {
+      await Process.start('open', ['-R', absPath],
+          mode: ProcessStartMode.detached);
+      return null;
+    } else if (Platform.isLinux) {
+      final parent = File(absPath).parent.path;
+      await Process.start('xdg-open', [parent],
+          mode: ProcessStartMode.detached);
+      return null;
+    }
+    return 'Reveal in file manager is not supported on this platform.';
+  } catch (e) {
+    return 'Failed to open file manager: $e';
+  }
+}
