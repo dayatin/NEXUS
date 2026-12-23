@@ -20,11 +20,11 @@ fn sample_root(id: &str) -> StorageRootRecord {
 }
 
 #[test]
-fn migration_creates_all_19_tables_and_is_idempotent() {
+fn migration_creates_all_20_tables_and_is_idempotent() {
     let mut store = NexusStore::open_in_memory(1_000).expect("open");
-    assert_eq!(store.schema_version().expect("version"), 2);
+    assert_eq!(store.schema_version().expect("version"), 3);
     let tables = store.table_names().expect("tables");
-    assert_eq!(tables.len(), 19, "tables: {tables:?}");
+    assert_eq!(tables.len(), 20, "tables: {tables:?}");
     for expected in [
         "storage_roots",
         "files",
@@ -45,11 +45,77 @@ fn migration_creates_all_19_tables_and_is_idempotent() {
         "search_outbox",
         "schema_migrations",
         "hidden_folders",
+        "media_metadata",
     ] {
         assert!(tables.contains(&expected.to_string()), "missing {expected}");
     }
-    assert_eq!(store.migrate(2_000).expect("re-migrate"), 2);
+    assert_eq!(store.migrate(2_000).expect("re-migrate"), 3);
     assert!(store.integrity_check().expect("integrity"));
+}
+
+#[test]
+fn media_metadata_upsert_freshness_batch_and_cascade_work() {
+    use nexus_storage::media_meta::MediaMetadataRecord;
+
+    let mut store = NexusStore::open_in_memory(1_000).expect("open");
+    store.upsert_root(&sample_root("r1")).expect("root");
+    let (fid, _) = store
+        .upsert_file(
+            &UpsertFileInput {
+                root_id: RootId("r1".into()),
+                rel_path: "Camera/IMG_1.jpg".into(),
+                display_name: "IMG_1.jpg".into(),
+                ext: "jpg".into(),
+                mime: "image/jpeg".into(),
+                size_bytes: 2048,
+                mtime_ms: 5000,
+                ctime_ms: None,
+                availability: Availability::Online,
+            },
+            1000,
+        )
+        .expect("file");
+
+    assert!(
+        store
+            .needs_media_metadata_refresh(fid, 2048, 5000)
+            .expect("needs refresh")
+    );
+    let rec = MediaMetadataRecord {
+        file_id: fid.0,
+        width: Some(4032),
+        height: Some(3024),
+        duration_ms: None,
+        captured_at_ms: Some(1_780_000_000_000),
+        camera_make: Some("Google".into()),
+        camera_model: Some("Pixel 9".into()),
+        lens_model: Some("24mm".into()),
+        gps_lat: Some(12.97),
+        gps_lon: Some(77.59),
+        orientation: Some(1),
+        date_source: "exif".into(),
+        updated_size_bytes: 2048,
+        updated_mtime_ms: 5000,
+    };
+    store.upsert_media_metadata(&rec).expect("upsert");
+    assert!(
+        !store
+            .needs_media_metadata_refresh(fid, 2048, 5000)
+            .expect("fresh")
+    );
+    assert!(
+        store
+            .needs_media_metadata_refresh(fid, 2048, 6000)
+            .expect("stale")
+    );
+    assert_eq!(
+        store.get_media_metadata(fid).expect("get"),
+        Some(rec.clone())
+    );
+    assert_eq!(
+        store.list_media_metadata_map().expect("batch").get(&fid.0),
+        Some(&rec)
+    );
 }
 
 #[test]

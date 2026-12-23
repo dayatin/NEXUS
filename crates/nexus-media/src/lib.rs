@@ -2,6 +2,7 @@
 
 pub mod algorithms;
 pub mod av_header;
+pub mod exif;
 pub mod guards;
 pub mod image_header;
 pub mod intelligence;
@@ -13,6 +14,10 @@ pub use algorithms::{
     detect_scene_boundaries, hamming_distance,
 };
 pub use av_header::{AvHeaderInfo, MAX_AV_HEADER_BYTES, inspect_av_file_header, parse_av_header};
+pub use exif::{
+    ExifMetadata, MAX_EXIF_READ_BYTES, extract_exif_from_file, parse_exif_datetime_ms,
+    parse_exif_from_container,
+};
 pub use guards::{MediaLimits, validate_duration_ms, validate_image_dimensions};
 pub use image_header::{
     ImageHeaderInfo, MAX_IMAGE_HEADER_BYTES, inspect_image_file_header, parse_image_header,

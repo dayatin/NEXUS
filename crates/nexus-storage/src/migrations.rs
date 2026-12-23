@@ -21,6 +21,11 @@ const MIGRATIONS: &[Migration] = &[
         name: "0002_hidden_folders",
         sql: include_str!("../migrations/0002_hidden_folders.sql"),
     },
+    Migration {
+        version: 3,
+        name: "0003_media_metadata",
+        sql: include_str!("../migrations/0003_media_metadata.sql"),
+    },
 ];
 
 /// Apply all pending migrations idempotently inside per-migration transactions.

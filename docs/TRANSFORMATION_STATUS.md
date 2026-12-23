@@ -25,12 +25,12 @@
 | 9 | Cross-Platform Pro Image & Media Viewer (Windows 11 Photos Parity) | 2 | 5 | 5 / 5 | `[x] VALIDATED` |
 | 10 | Non-Destructive Edit, Scan Text (OCR) & Cross-Platform Print / Share | 2 | 3 | 3 / 3 | `[x] VALIDATED` |
 | 11 | Android Declutter, Consolidation & Folder Hygiene (`.nomedia` / Hide) | 2 | 3 | 3 / 3 | `[x] VALIDATED` |
-| 12 | SQLite Media Metadata Cache, Real EXIF & `<50 ms` Gallery Performance | 2 | 3 | 0 / 3 | `[ ] NOT STARTED` |
+| 12 | SQLite Media Metadata Cache, Real EXIF & `<50 ms` Gallery Performance | 2 | 3 | 1 / 3 | `[~] IN PROGRESS` |
 | 13 | Real Offline On-Device Android AI (OCR & ML Labeling) & Unified Search | 2 | 3 | 0 / 3 | `[ ] NOT STARTED` |
 | 14 | Zero-GPL Native Video Posters, 4-Keyframe Storyboards & Chapter Scrubbing | 1 | 2 | 0 / 2 | `[ ] NOT STARTED` |
 | 15 | Actionable Smart Cleanup & Zero-Move Privacy Folder Lock | 2 | 3 | 0 / 3 | `[ ] NOT STARTED` |
 | 16 | Offline External Drives, Cross-OS Quality & Final Delivery | 2 | 3 | 0 / 3 | `[ ] NOT STARTED` |
-| **Total** | | **34** | **69** | **55 / 69** | **`[~] IN PROGRESS`** |
+| **Total** | | **34** | **69** | **56 / 69** | **`[~] IN PROGRESS`** |
 
 ---
 
@@ -210,7 +210,7 @@
 #### Phase 11.2: Folder Hide / Ignore & `.nomedia` Hygiene
 | Subphase | Status | Tasks | Dependencies | Blockers | Validation Criteria | Git Commit |
 |---|---|---|---|---|---|---|
-| **11.2.1** — SQLite Hidden Folders & `.nomedia` Respect | `[x] VALIDATED` | (1) Add `hidden_folders` table (migration v2, 19 tables) in `nexus-storage` + FRB APIs (`hide_folder_json`, `unhide_folder_json`, `list_hidden_folders_json`); (2) Detect `.nomedia` marker files & exclude `.nomedia`/hidden folders from `list_folder_summaries` & `list_media_timeline`; (3) Add long-press **Hide / Ignore folder** action on `FoldersView` + `HiddenFoldersSettingsCard` | `11.1.2` | None | Verified: `storage_integration` (`4/4`), `engine_slice1` (`5/5`), `engine_slice2` (`5/5`), `engine_slice3` (`11/11`), `clippy -D warnings` clean, FRB `2.13.0` regenerated, `flutter analyze` 0 issues, targeted Flutter tests (`16/16`) | See git log (`11.2.1`) |
+| **11.2.1** — SQLite Hidden Folders & `.nomedia` Respect | `[x] VALIDATED` | (1) Add `hidden_folders` table (migration v2, 19 tables) in `nexus-storage` + FRB APIs (`hide_folder_json`, `unhide_folder_json`, `list_hidden_folders_json`); (2) Detect `.nomedia` marker files & exclude `.nomedia`/hidden folders from `list_folder_summaries` & `list_media_timeline`; (3) Add long-press **Hide / Ignore folder** action on `FoldersView` + `HiddenFoldersSettingsCard` | `11.1.2` | None | Verified: `storage_integration` (`4/4`), `engine_slice1` (`5/5`), `engine_slice2` (`5/5`), `engine_slice3` (`11/11`), `clippy -D warnings` clean, FRB `2.13.0` regenerated, `flutter analyze` 0 issues, targeted Flutter tests (`16/16`) | `c11c999` |
 
 ---
 
@@ -219,7 +219,7 @@
 #### Phase 12.1: Persistent Media Metadata Cache & Pure-Rust EXIF Parser
 | Subphase | Status | Tasks | Dependencies | Blockers | Validation Criteria | Git Commit |
 |---|---|---|---|---|---|---|
-| **12.1.1** — Pure-Rust EXIF Parser & SQLite `media_meta` Table | `[ ] NOT STARTED` | (1) Add zero-dep pure-Rust EXIF IFD/TIFF parser in `nexus-media` (`DateTimeOriginal`, `Make`, `Model`, `LensModel`, `Orientation`, `GPSLatitude`/`GPSLongitude`); (2) Add `media_metadata` SQLite table (`file_id`, `width`, `height`, `duration_ms`, `captured_at_ms`, `camera_make`, `camera_model`, `lens_model`, `gps_lat`, `gps_lon`, `orientation`, `date_source`, `updated_mtime_ms`); (3) Unit-test with real-shaped JPEG/TIFF EXIF fixtures + corrupt guards | `ca1d335` | None | `nexus-media` & `nexus-storage` unit tests verify EXIF extraction, GPS sign conversion, migration idempotency, zero `unsafe`, `cargo deny check` green | — |
+| **12.1.1** — Pure-Rust EXIF Parser & SQLite `media_meta` Table | `[x] VALIDATED` | (1) Zero-dep pure-Rust EXIF TIFF/IFD parser in `nexus-media/src/exif.rs` (`DateTimeOriginal`, `Make`, `Model`, `LensModel`, `Orientation`, signed `GPSLatitude`/`GPSLongitude`); (2) SQLite migration v3 (`0003_media_metadata.sql`, 20 tables) & `media_meta.rs` CRUD/batch/freshness helpers; (3) Little/big-endian, GPS sign, cycle & corrupt guards | `ca1d335` | None | Verified: `cargo fmt`, `clippy -D warnings`, `nexus-media` (`14/14`), `nexus-storage` (`8/8`), `engine_slice1`–`3` (`21/21`), zero new deps, zero `unsafe` | See git log (`12.1.1`) |
 | **12.1.2** — Incremental Indexing Population & `<50 ms` SQLite Timeline | `[ ] NOT STARTED` | (1) Populate `media_metadata` incrementally during `index_root` only for new/changed `(size_bytes, mtime_ms)` files; (2) Refactor `list_media_timeline` & `list_folder_summaries` to read dimensions, durations & capture dates strictly from SQLite (zero disk header I/O during open!); (3) Benchmark 2,000-row timeline query targeting `<50 ms` | `12.1.1` | None | Benchmark recorded in `docs/TEST_EVIDENCE.md`; `list_media_timeline` returns `date_source: "exif"` when EXIF present and `mtime` fallback otherwise | — |
 
 #### Phase 12.2: Live Incremental Scan UX & Real Metadata Filters
