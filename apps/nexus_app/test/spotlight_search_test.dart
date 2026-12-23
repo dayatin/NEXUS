@@ -9,6 +9,7 @@ import 'package:nexus_app/core/contracts/nexus_service_dtos.dart';
 import 'package:nexus_app/core/theme/nexus_theme.dart';
 import 'package:nexus_app/core/theme/theme_controller.dart';
 import 'package:nexus_app/features/shell/command_palette.dart';
+import 'package:nexus_app/shared/widgets/nexus_preview_sheet.dart';
 
 class _SplitPreviewFakeRepo extends UnlinkedEngineRepository {
   @override
@@ -207,4 +208,102 @@ void main() {
     expect(find.byKey(const ValueKey('spotlight-preview-pane')), findsNothing);
     expect(tester.takeException(), isNull);
   });
+
+  test('normalizeSpotlightQuery strips leading conversational filler words safely', () {
+    expect(normalizeSpotlightQuery('find red car'), 'red car');
+    expect(normalizeSpotlightQuery('Show me all invoices'), 'invoices');
+    expect(normalizeSpotlightQuery('search for puppy'), 'puppy');
+    expect(normalizeSpotlightQuery('find'), 'find');
+    expect(normalizeSpotlightQuery('  '), '');
+  });
+
+  testWidgets('Spotlight strips filler query and shows honest SigLIP hint on 0 file hits',
+      (tester) async {
+    String? sentQuery;
+    final repo = _RecordingEmptySearchRepo((q) => sentQuery = q);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: NexusTheme.dark(),
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => ElevatedButton(
+              onPressed: () => showNexusCommandPalette(
+                context: context,
+                onNavigate: (_) {},
+                themeController: ThemeController(ThemeMode.dark),
+                repository: repo,
+              ),
+              child: const Text('Launch'),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Launch'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('spotlight-input')),
+      'find red car',
+    );
+    await tester.pump(const Duration(milliseconds: 120));
+    await tester.pumpAndSettle();
+
+    expect(sentQuery, 'red car');
+    expect(find.byKey(const ValueKey('spotlight-visual-pack-hint')), findsOneWidget);
+    expect(find.textContaining('SigLIP'), findsOneWidget);
+  });
+
+  testWidgets('Maximized preview wraps header in SafeArea(top: true)', (tester) async {
+    tester.view.physicalSize = const Size(400, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: NexusTheme.dark(),
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => ElevatedButton(
+              onPressed: () => showNexusFilePreview(
+                context,
+                repository: _SplitPreviewFakeRepo(),
+                fileId: 101,
+                displayName: 'architecture.md',
+                relPath: 'specs/architecture.md',
+                rootId: 'root-docs-1797946139038',
+                ext: 'md',
+              ),
+              child: const Text('OpenPreview'),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('OpenPreview'));
+    await tester.pumpAndSettle();
+
+    final safeArea = tester.widget<SafeArea>(
+      find.byKey(const ValueKey('preview-header-safe-area')),
+    );
+    expect(safeArea.top, isTrue);
+    expect(safeArea.bottom, isFalse);
+    expect(tester.takeException(), isNull);
+  });
+}
+
+class _RecordingEmptySearchRepo extends UnlinkedEngineRepository {
+  _RecordingEmptySearchRepo(this.onQuery);
+  final ValueChanged<String> onQuery;
+
+  @override
+  bool get isEngineLinked => true;
+
+  @override
+  Future<SearchPageDto> scopedSearch(ScopedSearchQueryDto query) async {
+    onQuery(query.query);
+    return const SearchPageDto(hits: [], totalHits: 0);
+  }
 }

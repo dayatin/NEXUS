@@ -235,7 +235,17 @@ class _AdaptiveShellState extends State<AdaptiveShell> {
                 },
               );
 
-              return Scaffold(
+              return PopScope(
+                canPop: _selected == NexusDestination.images,
+                onPopInvokedWithResult: (didPop, _) {
+                  if (!didPop && _selected != NexusDestination.images) {
+                    _selectDestination(
+                      NexusDestination.images,
+                      tabId: 'images',
+                    );
+                  }
+                },
+                child: Scaffold(
                 key: _scaffoldKey,
                 appBar: isGalleryFullscreen
                     ? null
@@ -491,6 +501,7 @@ class _AdaptiveShellState extends State<AdaptiveShell> {
                         ],
                       )
                     : null,
+              ),
               );
             },
           ),

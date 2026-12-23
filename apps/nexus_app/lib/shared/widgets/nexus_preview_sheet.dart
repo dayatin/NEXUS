@@ -254,117 +254,157 @@ class _NexusPreviewBodyState extends State<_NexusPreviewBody> {
     final isVideo = _videoPreviewExtensions.contains(widget.ext);
     final isAudio = _audioPreviewExtensions.contains(widget.ext);
 
+    final isCompact = MediaQuery.sizeOf(context).width < 600;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (!widget.hideHeader) ...[
-          Padding(
-            padding: const EdgeInsets.fromLTRB(18, 10, 10, 8),
-            child: Row(
-              children: [
-                Icon(
-                  isImage
-                      ? Icons.image_outlined
-                      : isPdf
-                          ? Icons.picture_as_pdf_outlined
-                          : isVideo
-                              ? Icons.movie_outlined
-                              : isAudio
-                                  ? Icons.audiotrack_outlined
-                                  : Icons.preview_outlined,
-                  color: scheme.primary,
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        widget.displayName,
-                        style: Theme.of(context).textTheme.titleMedium,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      Text(
-                        widget.relPath,
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                              color: scheme.onSurfaceVariant,
-                            ),
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ],
+          SafeArea(
+            key: const ValueKey('preview-header-safe-area'),
+            top: widget.maximized,
+            bottom: false,
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(
+                isCompact ? 12 : 18,
+                10,
+                isCompact ? 4 : 10,
+                8,
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    isImage
+                        ? Icons.image_outlined
+                        : isPdf
+                            ? Icons.picture_as_pdf_outlined
+                            : isVideo
+                                ? Icons.movie_outlined
+                                : isAudio
+                                    ? Icons.audiotrack_outlined
+                                    : Icons.preview_outlined,
+                    color: scheme.primary,
                   ),
-                ),
-                if (isPdf && _absPath != null && _preview is TextFilePreviewDto)
-                  Padding(
-                    padding: const EdgeInsets.only(right: 6),
-                    child: SegmentedButton<bool>(
-                      segments: const [
-                        ButtonSegment(value: false, label: Text('PDF')),
-                        ButtonSegment(value: true, label: Text('Text')),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          widget.displayName,
+                          style: Theme.of(context).textTheme.titleMedium,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        Text(
+                          widget.relPath,
+                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                color: scheme.onSurfaceVariant,
+                              ),
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ],
-                      selected: {_pdfTextMode},
-                      onSelectionChanged: (s) =>
-                          setState(() => _pdfTextMode = s.first),
                     ),
                   ),
-                if (canEdit)
-                  Padding(
-                    padding: const EdgeInsets.only(right: 6),
-                    child: FilledButton.tonalIcon(
-                      onPressed: () {
-                        Navigator.of(context).pop();
-                        widget.onOpenInEditor!(widget.rootId, widget.relPath);
-                      },
-                      icon: const Icon(Icons.edit_outlined, size: 18),
-                      label: const Text('Edit'),
+                  if (isPdf && _absPath != null && _preview is TextFilePreviewDto)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 6),
+                      child: SegmentedButton<bool>(
+                        segments: const [
+                          ButtonSegment(value: false, label: Text('PDF')),
+                          ButtonSegment(value: true, label: Text('Text')),
+                        ],
+                        selected: {_pdfTextMode},
+                        onSelectionChanged: (s) =>
+                            setState(() => _pdfTextMode = s.first),
+                      ),
                     ),
-                  ),
-                if (_absPath != null || _offlineDriveLabel != null)
-                  Padding(
-                    padding: const EdgeInsets.only(right: 6),
-                    child: OutlinedButton.icon(
-                      key: const ValueKey('preview-open-external'),
-                      onPressed: _offlineDriveLabel != null ? null : _openExternally,
-                      icon: const Icon(Icons.open_in_new, size: 18),
-                      label: const Text('Open externally'),
+                  if (canEdit)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 6),
+                      child: isCompact
+                          ? IconButton(
+                              tooltip: 'Edit',
+                              icon: const Icon(Icons.edit_outlined, size: 20),
+                              onPressed: () {
+                                Navigator.of(context).pop();
+                                widget.onOpenInEditor!(
+                                  widget.rootId,
+                                  widget.relPath,
+                                );
+                              },
+                            )
+                          : FilledButton.tonalIcon(
+                              onPressed: () {
+                                Navigator.of(context).pop();
+                                widget.onOpenInEditor!(
+                                  widget.rootId,
+                                  widget.relPath,
+                                );
+                              },
+                              icon: const Icon(Icons.edit_outlined, size: 18),
+                              label: const Text('Edit'),
+                            ),
                     ),
+                  if (_absPath != null || _offlineDriveLabel != null)
+                    Padding(
+                      padding: EdgeInsets.only(right: isCompact ? 0 : 6),
+                      child: isCompact
+                          ? IconButton(
+                              key: const ValueKey('preview-open-external'),
+                              tooltip: 'Open externally',
+                              onPressed: _offlineDriveLabel != null
+                                  ? null
+                                  : _openExternally,
+                              icon: const Icon(Icons.open_in_new, size: 20),
+                            )
+                          : OutlinedButton.icon(
+                              key: const ValueKey('preview-open-external'),
+                              onPressed: _offlineDriveLabel != null
+                                  ? null
+                                  : _openExternally,
+                              icon: const Icon(Icons.open_in_new, size: 18),
+                              label: const Text('Open externally'),
+                            ),
+                    ),
+                  IconButton(
+                    tooltip: 'Focus mode (hide header)',
+                    icon: const Icon(Icons.unfold_less),
+                    onPressed: widget.onToggleHeader,
                   ),
-                IconButton(
-                  tooltip: 'Focus mode (hide header)',
-                  icon: const Icon(Icons.unfold_less),
-                  onPressed: widget.onToggleHeader,
-                ),
-                IconButton(
-                  tooltip: widget.maximized ? 'Windowed view' : 'Expand full view',
-                  icon: Icon(
-                    widget.maximized
-                        ? Icons.close_fullscreen
-                        : Icons.open_in_full,
+                  if (!isCompact)
+                    IconButton(
+                      tooltip:
+                          widget.maximized ? 'Windowed view' : 'Expand full view',
+                      icon: Icon(
+                        widget.maximized
+                            ? Icons.close_fullscreen
+                            : Icons.open_in_full,
+                      ),
+                      onPressed: widget.onToggleMaximize,
+                    ),
+                  IconButton(
+                    tooltip: 'Close preview (Esc)',
+                    icon: const Icon(Icons.close),
+                    onPressed: () => Navigator.of(context).pop(),
                   ),
-                  onPressed: widget.onToggleMaximize,
-                ),
-                IconButton(
-                  tooltip: 'Close preview (Esc)',
-                  icon: const Icon(Icons.close),
-                  onPressed: () => Navigator.of(context).pop(),
-                ),
-              ],
-            ),
-          ),
-          if (_offlineDriveLabel != null)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 6),
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: NexusStatusPill(
-                key: const ValueKey('preview-offline-badge'),
-                icon: Icons.cloud_off_outlined,
-                label: 'Offline · Plug in $_offlineDriveLabel',
-                color: Colors.amber,
+                ],
               ),
             ),
           ),
-        if (_actionMessage != null)
+          if (_offlineDriveLabel != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 6),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: NexusStatusPill(
+                  key: const ValueKey('preview-offline-badge'),
+                  icon: Icons.cloud_off_outlined,
+                  label: 'Offline · Plug in $_offlineDriveLabel',
+                  color: Colors.amber,
+                ),
+              ),
+            ),
+          if (_actionMessage != null)
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
               color: scheme.secondaryContainer,
@@ -376,40 +416,44 @@ class _NexusPreviewBodyState extends State<_NexusPreviewBody> {
           const Divider(height: 1),
         ],
         Expanded(
-          child: Stack(
-            children: [
-              Positioned.fill(
-                child: _loading
-                    ? const Center(child: CircularProgressIndicator())
-                    : _buildBody(context, isImage),
-              ),
-              if (widget.hideHeader)
-                Positioned(
-                  top: 8,
-                  right: 12,
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: scheme.surface.withValues(alpha: 0.85),
-                      borderRadius: BorderRadius.circular(24),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        IconButton(
-                          tooltip: 'Show header',
-                          icon: const Icon(Icons.unfold_more),
-                          onPressed: widget.onToggleHeader,
-                        ),
-                        IconButton(
-                          tooltip: 'Close preview',
-                          icon: const Icon(Icons.close),
-                          onPressed: () => Navigator.of(context).pop(),
-                        ),
-                      ],
+          child: SafeArea(
+            top: widget.hideHeader && widget.maximized,
+            bottom: widget.maximized,
+            child: Stack(
+              children: [
+                Positioned.fill(
+                  child: _loading
+                      ? const Center(child: CircularProgressIndicator())
+                      : _buildBody(context, isImage),
+                ),
+                if (widget.hideHeader)
+                  Positioned(
+                    top: 8,
+                    right: 12,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: scheme.surface.withValues(alpha: 0.85),
+                        borderRadius: BorderRadius.circular(24),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          IconButton(
+                            tooltip: 'Show header',
+                            icon: const Icon(Icons.unfold_more),
+                            onPressed: widget.onToggleHeader,
+                          ),
+                          IconButton(
+                            tooltip: 'Close preview',
+                            icon: const Icon(Icons.close),
+                            onPressed: () => Navigator.of(context).pop(),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
-                ),
-            ],
+              ],
+            ),
           ),
         ),
       ],

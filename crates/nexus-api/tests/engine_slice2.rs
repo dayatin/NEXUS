@@ -203,9 +203,30 @@ fn engine_slice2_search_tags_collections_duplicates_and_previews() {
     fs::write(root.join("bundle.zip"), &cd).expect("write zip");
 
     fs::write(root.join("report.docx"), b"not-yet-supported").expect("write docx");
+    fs::write(
+        root.join("captions.srt"),
+        "1\n00:00:01,000 --> 00:00:03,000\nHello NEXUS subtitles\n",
+    )
+    .expect("write srt");
 
     engine.index_root("r1", true, None).expect("reindex av/zip");
     engine.sync_search_outbox(50).expect("sync av/zip");
+
+    let srt_id = engine
+        .exact_path_lookup("captions.srt")
+        .expect("srt")
+        .expect("id");
+    match engine.preview_file(srt_id, 64 * 1024).expect("srt preview") {
+        nexus_api::FilePreviewDto::Text(text) => {
+            assert!(text.untrusted);
+            assert!(
+                text.chunks
+                    .iter()
+                    .any(|c| c.text.contains("Hello NEXUS subtitles"))
+            );
+        }
+        other => panic!("expected Text preview for .srt, got {other:?}"),
+    }
 
     let wav_id = engine
         .exact_path_lookup("clip.wav")
@@ -279,9 +300,30 @@ fn engine_slice2_search_tags_collections_duplicates_and_previews() {
     fs::write(root.join("bundle.zip"), &cd).expect("write zip");
 
     fs::write(root.join("report.docx"), b"not-yet-supported").expect("write docx");
+    fs::write(
+        root.join("captions.srt"),
+        "1\n00:00:01,000 --> 00:00:03,000\nHello NEXUS subtitles\n",
+    )
+    .expect("write srt");
 
     engine.index_root("r1", true, None).expect("reindex av/zip");
     engine.sync_search_outbox(50).expect("sync av/zip");
+
+    let srt_id = engine
+        .exact_path_lookup("captions.srt")
+        .expect("srt")
+        .expect("id");
+    match engine.preview_file(srt_id, 64 * 1024).expect("srt preview") {
+        nexus_api::FilePreviewDto::Text(text) => {
+            assert!(text.untrusted);
+            assert!(
+                text.chunks
+                    .iter()
+                    .any(|c| c.text.contains("Hello NEXUS subtitles"))
+            );
+        }
+        other => panic!("expected Text preview for .srt, got {other:?}"),
+    }
 
     let wav_id = engine
         .exact_path_lookup("clip.wav")

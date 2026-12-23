@@ -165,4 +165,27 @@ void main() {
     await tester.pumpAndSettle();
     expect(controller.value, ThemeMode.light);
   });
+
+  testWidgets('System Back from secondary space returns to Gallery instead of exiting',
+      (tester) async {
+    final controller = ThemeController(ThemeMode.dark);
+    await pumpAtSize(tester, const Size(400, 800), controller);
+
+    await tester.tap(find.byKey(const ValueKey('gallery-drawer-btn')));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(
+        of: find.byType(Drawer),
+        matching: find.widgetWithText(ListTile, 'Settings'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('gallery-hub-header')), findsNothing);
+
+    final nav = tester.state<NavigatorState>(find.byType(Navigator).first);
+    await nav.maybePop();
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('gallery-hub-header')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }

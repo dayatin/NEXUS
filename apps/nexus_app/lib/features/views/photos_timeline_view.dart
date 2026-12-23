@@ -6,6 +6,7 @@ import '../../shared/widgets/media_viewer_overlay.dart';
 import '../../shared/widgets/multi_select_controller.dart';
 import '../onboarding/onboarding_wizard_sheet.dart';
 import '../../shared/widgets/nexus_empty_state.dart';
+import '../../shared/widgets/nexus_preview_sheet.dart';
 import '../../shared/widgets/scaled_thumb_image.dart';
 import '../../shared/widgets/smart_category_carousel.dart';
 import '../../shared/widgets/thumbnail_cache.dart';
@@ -30,6 +31,34 @@ enum _OrientationFilter { all, landscape, portrait, square }
 
 enum _ResolutionFilter { any, hd720, fullHd, fourK }
 
+const Set<String> _timelineVideoExts = {
+  'mp4', 'mkv', 'mov', 'webm', 'avi', 'm4v',
+};
+
+/// Normalize a folder relative path to forward slashes with no leading/trailing
+/// slashes, matching `nexus_api::list_folder_summaries`.
+String normalizeFolderRelPath(String raw) {
+  var s = raw.replaceAll('\\', '/').trim();
+  while (s.startsWith('./')) {
+    s = s.substring(2);
+  }
+  while (s.startsWith('/')) {
+    s = s.substring(1);
+  }
+  while (s.endsWith('/')) {
+    s = s.substring(0, s.length - 1);
+  }
+  return s;
+}
+
+/// Extract the parent folder relative path from a file's `relPath`.
+/// Files directly inside a root return `''`.
+String parentFolderOf(String relPath) {
+  final norm = normalizeFolderRelPath(relPath);
+  final idx = norm.lastIndexOf('/');
+  return idx < 0 ? '' : norm.substring(0, idx);
+}
+
 /// Chronological Photos & Media Timeline with sticky `Month Year` headers,
 /// responsive grid cards, and orientation/resolution filter chips (`Subphase 3.2.1`).
 class PhotosTimelineView extends StatefulWidget {
@@ -37,6 +66,8 @@ class PhotosTimelineView extends StatefulWidget {
     super.key,
     required this.repository,
     this.rootIds = const [],
+    this.folderRelPath,
+    this.includeVideos = false,
     this.selectionController,
     this.onItemsLoaded,
     this.reloadToken = 0,
@@ -44,6 +75,14 @@ class PhotosTimelineView extends StatefulWidget {
 
   final NexusEngineRepository repository;
   final List<String> rootIds;
+
+  /// When non-null, restrict items strictly to files whose immediate parent
+  /// directory matches [folderRelPath] (`''` matches root-level files only).
+  final String? folderRelPath;
+
+  /// When `true`, merge video items alongside images (used inside opened folders).
+  final bool includeVideos;
+
   final GallerySelectionController? selectionController;
   final ValueChanged<List<MediaTimelineItemDto>>? onItemsLoaded;
   final int reloadToken;
@@ -129,6 +168,8 @@ class _PhotosTimelineViewState extends State<PhotosTimelineView> {
   void didUpdateWidget(covariant PhotosTimelineView oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.rootIds.join(',') != widget.rootIds.join(',') ||
+        oldWidget.folderRelPath != widget.folderRelPath ||
+        oldWidget.includeVideos != widget.includeVideos ||
         oldWidget.reloadToken != widget.reloadToken) {
       _load();
     }
@@ -140,10 +181,63 @@ class _PhotosTimelineViewState extends State<PhotosTimelineView> {
       _error = null;
     });
     try {
-      final buckets = await widget.repository.listMediaTimeline(
-        rootIds: widget.rootIds,
-        mediaType: 'images',
-      );
+      final List<MediaTimelineBucketDto> rawBuckets;
+      if (widget.includeVideos) {
+        final both = await Future.wait([
+          widget.repository.listMediaTimeline(
+            rootIds: widget.rootIds,
+            mediaType: 'images',
+          ),
+          widget.repository
+              .listMediaTimeline(
+                rootIds: widget.rootIds,
+                mediaType: 'videos',
+              )
+              .catchError((_) => const <MediaTimelineBucketDto>[]),
+        ]);
+        final merged = <String, List<MediaTimelineItemDto>>{};
+        final seen = <int>{};
+        for (final group in both) {
+          for (final b in group) {
+            for (final it in b.items) {
+              if (seen.add(it.fileId)) {
+                merged.putIfAbsent(b.monthKey, () => []).add(it);
+              }
+            }
+          }
+        }
+        final keys = merged.keys.toList()..sort((a, b) => b.compareTo(a));
+        rawBuckets = [
+          for (final k in keys)
+            MediaTimelineBucketDto(
+              monthKey: k,
+              items: (merged[k]!..sort((a, b) => b.mtimeMs.compareTo(a.mtimeMs)))
+                  .toList(growable: false),
+            ),
+        ];
+      } else {
+        rawBuckets = await widget.repository.listMediaTimeline(
+          rootIds: widget.rootIds,
+          mediaType: 'images',
+        );
+      }
+
+      final targetFolder = widget.folderRelPath == null
+          ? null
+          : normalizeFolderRelPath(widget.folderRelPath!);
+      final buckets = targetFolder == null
+          ? rawBuckets
+          : <MediaTimelineBucketDto>[
+              for (final b in rawBuckets)
+                if (b.items.any((it) => parentFolderOf(it.relPath) == targetFolder))
+                  MediaTimelineBucketDto(
+                    monthKey: b.monthKey,
+                    items: b.items
+                        .where((it) => parentFolderOf(it.relPath) == targetFolder)
+                        .toList(growable: false),
+                  ),
+            ];
+
       List<RootDto> roots = const [];
       try {
         roots = await widget.repository.listRoots();
@@ -222,7 +316,7 @@ class _PhotosTimelineViewState extends State<PhotosTimelineView> {
         return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (categoryBuckets.isNotEmpty)
+        if (widget.folderRelPath == null && categoryBuckets.isNotEmpty)
           SmartCategoryCarousel(
             buckets: categoryBuckets,
             selected: _selectedCategory,
@@ -364,11 +458,15 @@ class _PhotosTimelineViewState extends State<PhotosTimelineView> {
                       icon: Icons.photo_library_outlined,
                       title: _roots.isEmpty
                           ? 'No folders added yet'
-                          : 'No photos match',
+                          : (widget.folderRelPath != null
+                              ? 'No media in this folder'
+                              : 'No photos match'),
                       description: _roots.isEmpty
                           ? 'Select folders (Camera/DCIM, Pictures, Downloads, Documents) to scan and browse your files in place.'
-                          : 'Adjust orientation/resolution filters or scan more image folders.',
-                      badgeLabel: _roots.isEmpty ? 'Ready to scan' : '0 photos',
+                          : (widget.folderRelPath != null
+                              ? 'Try clearing active filters or browse another folder.'
+                              : 'Adjust orientation/resolution filters or scan more image folders.'),
+                      badgeLabel: _roots.isEmpty ? 'Ready to scan' : '0 items',
                       actionLabel: _roots.isEmpty
                           ? 'Add & Scan Folders'
                           : (hasActiveFilter ? 'Clear filters' : 'Scan more folders'),
@@ -452,12 +550,36 @@ class _PhotosTimelineViewState extends State<PhotosTimelineView> {
                                                 item.fileId,
                                               );
                                               void openItem() {
+                                                final isVideo = _timelineVideoExts
+                                                    .contains(
+                                                  item.ext.toLowerCase(),
+                                                );
+                                                if (isVideo) {
+                                                  showNexusFilePreview(
+                                                    context,
+                                                    repository:
+                                                        widget.repository,
+                                                    fileId: item.fileId,
+                                                    displayName:
+                                                        item.displayName,
+                                                    relPath: item.relPath,
+                                                    rootId: item.rootId,
+                                                    ext: item.ext,
+                                                  );
+                                                  return;
+                                                }
                                                 final allItems = [
                                                   for (final b
                                                       in filteredBuckets)
                                                     for (final it in b.items)
-                                                      MediaViewerItem
-                                                          .fromTimelineItem(it),
+                                                      if (!_timelineVideoExts
+                                                          .contains(
+                                                        it.ext.toLowerCase(),
+                                                      ))
+                                                        MediaViewerItem
+                                                            .fromTimelineItem(
+                                                          it,
+                                                        ),
                                                 ];
                                                 final startIdx =
                                                     allItems.indexWhere(
@@ -702,6 +824,8 @@ class _DensePhotoTileState extends State<_DensePhotoTile> {
   Widget build(BuildContext context) {
     final surfaces = NexusSurfaceColors.of(context);
     final scheme = Theme.of(context).colorScheme;
+    final isVideo =
+        _timelineVideoExts.contains(widget.item.ext.toLowerCase());
     final showCheckbox = widget.selectionActive || widget.selected || _hovered;
     final fallback = ColoredBox(
       color: surfaces.elevated,
@@ -712,7 +836,7 @@ class _DensePhotoTileState extends State<_DensePhotoTile> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Icon(
-                Icons.image_outlined,
+                isVideo ? Icons.videocam_outlined : Icons.image_outlined,
                 size: 28,
                 color: scheme.onSurfaceVariant,
               ),
@@ -777,6 +901,25 @@ class _DensePhotoTileState extends State<_DensePhotoTile> {
                 if (_hovered && !widget.selected)
                   ColoredBox(
                     color: Colors.black.withValues(alpha: 0.14),
+                  ),
+                if (isVideo)
+                  Positioned(
+                    right: 6,
+                    bottom: 6,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: Colors.black.withValues(alpha: 0.65),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: const Padding(
+                        padding: EdgeInsets.all(3),
+                        child: Icon(
+                          Icons.play_arrow_rounded,
+                          size: 16,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
                   ),
                 if (showCheckbox)
                   Positioned(

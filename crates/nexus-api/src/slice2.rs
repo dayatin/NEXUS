@@ -758,7 +758,24 @@ impl EngineSession {
             )
         })?;
         let ext = file.ext.to_ascii_lowercase();
-        if !matches!(ext.as_str(), "txt" | "md" | "markdown" | "csv" | "tsv") {
+        if !matches!(
+            ext.as_str(),
+            "txt"
+                | "md"
+                | "markdown"
+                | "csv"
+                | "tsv"
+                | "srt"
+                | "vtt"
+                | "log"
+                | "ini"
+                | "json"
+                | "yaml"
+                | "yml"
+                | "toml"
+                | "xml"
+                | "cfg"
+        ) {
             return Err(NexusError::new(
                 NexusErrorCode::ModelUnavailable,
                 format!(
@@ -811,7 +828,24 @@ impl EngineSession {
             )
         })?;
         let ext = file.ext.to_ascii_lowercase();
-        if matches!(ext.as_str(), "txt" | "md" | "markdown" | "csv" | "tsv") {
+        if matches!(
+            ext.as_str(),
+            "txt"
+                | "md"
+                | "markdown"
+                | "csv"
+                | "tsv"
+                | "srt"
+                | "vtt"
+                | "log"
+                | "ini"
+                | "json"
+                | "yaml"
+                | "yml"
+                | "toml"
+                | "xml"
+                | "cfg"
+        ) {
             return Ok(FilePreviewDto::Text(
                 self.extract_text_preview(file_id, max_bytes)?,
             ));

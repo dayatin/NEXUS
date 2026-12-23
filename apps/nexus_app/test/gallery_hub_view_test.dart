@@ -38,25 +38,68 @@ class _GalleryFakeRepo extends UnlinkedEngineRepository {
   Future<List<MediaTimelineBucketDto>> listMediaTimeline({
     List<String> rootIds = const [],
     String mediaType = 'images',
-  }) async =>
-      const [
+  }) async {
+    if (mediaType == 'videos') {
+      return const [
         MediaTimelineBucketDto(
-          monthKey: '2026-12',
+          monthKey: '2026-11',
           items: [
             MediaTimelineItemDto(
-              fileId: 1,
-              displayName: 'nature_walk.jpg',
-              relPath: 'Camera/nature_walk.jpg',
+              fileId: 2,
+              displayName: 'clip.mp4',
+              relPath: 'Seal/clip.mp4',
               rootId: 'r-pics',
-              ext: 'jpg',
-              sizeBytes: 512000,
-              mtimeMs: 1797897600000,
-              width: 1920,
-              height: 1080,
+              ext: 'mp4',
+              sizeBytes: 14 * 1024 * 1024,
+              mtimeMs: 1795000000000,
+              width: 1280,
+              height: 720,
             ),
           ],
         ),
       ];
+    }
+    return const [
+      MediaTimelineBucketDto(
+        monthKey: '2026-12',
+        items: [
+          MediaTimelineItemDto(
+            fileId: 1,
+            displayName: 'nature_walk.jpg',
+            relPath: 'Camera/nature_walk.jpg',
+            rootId: 'r-pics',
+            ext: 'jpg',
+            sizeBytes: 512000,
+            mtimeMs: 1797897600000,
+            width: 1920,
+            height: 1080,
+          ),
+          MediaTimelineItemDto(
+            fileId: 3,
+            displayName: 'ai_render.png',
+            relPath: 'ChatGPT/ai_render.png',
+            rootId: 'r-pics',
+            ext: 'png',
+            sizeBytes: 256000,
+            mtimeMs: 1797800000000,
+            width: 1024,
+            height: 1024,
+          ),
+          MediaTimelineItemDto(
+            fileId: 4,
+            displayName: 'root_only.jpg',
+            relPath: 'root_only.jpg',
+            rootId: 'r-pics',
+            ext: 'jpg',
+            sizeBytes: 128000,
+            mtimeMs: 1797700000000,
+            width: 800,
+            height: 600,
+          ),
+        ],
+      ),
+    ];
+  }
 
   @override
   Future<List<FolderSummaryDto>> listFolderSummaries({
@@ -73,6 +116,24 @@ class _GalleryFakeRepo extends UnlinkedEngineRepository {
           totalBytes: 42 * 1024 * 1024,
           coverFileId: 1,
           previewFileIds: [1],
+        ),
+        FolderSummaryDto(
+          rootId: 'r-pics',
+          relPath: 'Seal',
+          name: 'Seal',
+          itemCount: 1,
+          totalBytes: 14 * 1024 * 1024,
+          coverFileId: 2,
+          previewFileIds: [2],
+        ),
+        FolderSummaryDto(
+          rootId: 'r-pics',
+          relPath: 'ChatGPT',
+          name: 'ChatGPT',
+          itemCount: 1,
+          totalBytes: 256000,
+          coverFileId: 3,
+          previewFileIds: [3],
         ),
       ];
 }
@@ -154,6 +215,67 @@ void main() {
     expect(find.text('Camera'), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('gallery-tab-photos')));
+    await tester.pumpAndSettle();
+    expect(find.text('December 2026'), findsOneWidget);
+
+    // Overflow menu is right-aligned near the screen edge.
+    final menuRect = tester.getRect(find.byKey(const ValueKey('gallery-overflow-menu')));
+    expect(400 - menuRect.right, lessThanOrEqualTo(12));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+      'Subfolders filter strictly to their own items (including videos) and Back steps cleanly',
+      (tester) async {
+    tester.view.physicalSize = const Size(400, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final navKey = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(
+      MaterialApp(
+        navigatorKey: navKey,
+        theme: NexusTheme.dark(),
+        home: Scaffold(
+          body: GalleryHubView(repository: _GalleryFakeRepo()),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Go to Folders tab.
+    await tester.tap(find.byKey(const ValueKey('gallery-tab-folders')));
+    await tester.pumpAndSettle();
+
+    // Open Seal (video-only subfolder).
+    await tester.tap(find.byKey(const ValueKey('folder-card-r-pics-Seal')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('gallery-folder-back-btn')), findsOneWidget);
+    expect(find.text('Seal'), findsOneWidget);
+    expect(find.byKey(const ValueKey('timeline-img-2')), findsOneWidget);
+    expect(find.byKey(const ValueKey('timeline-img-1')), findsNothing);
+    expect(find.byKey(const ValueKey('timeline-img-3')), findsNothing);
+    expect(find.byKey(const ValueKey('timeline-img-4')), findsNothing);
+
+    // System Back returns to Folders without popping the route.
+    final handled1 = await navKey.currentState!.maybePop();
+    await tester.pumpAndSettle();
+    expect(handled1, isTrue);
+    expect(find.byKey(const ValueKey('folder-card-r-pics-ChatGPT')), findsOneWidget);
+
+    // Open ChatGPT (image subfolder) -> shows only ChatGPT item.
+    await tester.tap(find.byKey(const ValueKey('folder-card-r-pics-ChatGPT')));
+    await tester.pumpAndSettle();
+    expect(find.text('ChatGPT'), findsOneWidget);
+    expect(find.byKey(const ValueKey('timeline-img-3')), findsOneWidget);
+    expect(find.byKey(const ValueKey('timeline-img-1')), findsNothing);
+    expect(find.byKey(const ValueKey('timeline-img-2')), findsNothing);
+
+    // System Back -> Folders -> Photos -> root allows pop.
+    expect(await navKey.currentState!.maybePop(), isTrue);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('folder-card-r-pics-Camera')), findsOneWidget);
+    expect(await navKey.currentState!.maybePop(), isTrue);
     await tester.pumpAndSettle();
     expect(find.text('December 2026'), findsOneWidget);
     expect(tester.takeException(), isNull);

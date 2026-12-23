@@ -28,6 +28,29 @@ const Set<String> _imageExtensions = {
   'png', 'jpg', 'jpeg', 'webp', 'gif', 'bmp',
 };
 
+const Set<String> _leadingQueryFillerWords = {
+  'find', 'show', 'search', 'for', 'me', 'all', 'get', 'list', 'please',
+  'any', 'the', 'my', 'with',
+};
+
+/// Strips leading conversational filler words from natural-language search
+/// prompts (e.g. `"find red car"` → `"red car"`) while keeping single filler
+/// words intact so literal filename searches like `"find"` still work.
+String normalizeSpotlightQuery(String raw) {
+  final trimmed = raw.trim();
+  if (trimmed.isEmpty) return '';
+  final tokens = trimmed.split(RegExp(r'\s+'));
+  var start = 0;
+  while (start < tokens.length &&
+      _leadingQueryFillerWords.contains(tokens[start].toLowerCase())) {
+    start++;
+  }
+  if (start >= tokens.length) {
+    return trimmed;
+  }
+  return tokens.sublist(start).join(' ');
+}
+
 class _ModalityOption {
   const _ModalityOption({required this.id, required this.label});
   final String? id;
@@ -250,10 +273,11 @@ class _GlobalSpotlightDialogState extends State<_GlobalSpotlightDialog> {
       _searching = true;
       _searchError = null;
     });
+    final effectiveQuery = normalizeSpotlightQuery(query);
     try {
       unawaited(_ensureRootsLoaded());
       final page = await widget.repository!.scopedSearch(
-        _scope.toScopedQuery(query, limit: 20, offset: 0),
+        _scope.toScopedQuery(effectiveQuery, limit: 20, offset: 0),
       );
       if (!mounted || gen != _searchGen) return;
       setState(() {
@@ -568,6 +592,11 @@ class _GlobalSpotlightDialogState extends State<_GlobalSpotlightDialog> {
   Widget _buildResultsList(List<_SpotlightItem> items, int safeIndex) {
     final surfaces = NexusSurfaceColors.of(context);
     final scheme = Theme.of(context).colorScheme;
+    final normalizedQuery = normalizeSpotlightQuery(_query);
+    final showVisualHint = !_searching &&
+        _engineLinked &&
+        _fileHits.isEmpty &&
+        normalizedQuery.isNotEmpty;
     if (items.isEmpty) {
       return Padding(
         padding: const EdgeInsets.all(24),
@@ -581,10 +610,13 @@ class _GlobalSpotlightDialogState extends State<_GlobalSpotlightDialog> {
               textAlign: TextAlign.center,
               style: TextStyle(color: scheme.onSurfaceVariant),
             ),
-            if (!_searching && _engineLinked && _query.trim().isNotEmpty) ...[
-              const SizedBox(height: 8),
+            if (showVisualHint) ...[
+              const SizedBox(height: 10),
               Text(
-                'Tip: Install optional Local AI Model Packs in Settings for offline visual & spoken-word search.',
+                key: const ValueKey('spotlight-visual-pack-hint'),
+                'No filename or text matches for "$normalizedQuery". '
+                'Install optional Local AI Model Packs in Settings (Visual Search Pack · SigLIP) '
+                'for offline visual & spoken-word search.',
                 textAlign: TextAlign.center,
                 style: Theme.of(context)
                     .textTheme
@@ -596,7 +628,7 @@ class _GlobalSpotlightDialogState extends State<_GlobalSpotlightDialog> {
         ),
       );
     }
-    return ListView.builder(
+    final list = ListView.builder(
       shrinkWrap: true,
       itemCount: items.length,
       itemBuilder: (ctx, i) {
@@ -668,6 +700,27 @@ class _GlobalSpotlightDialogState extends State<_GlobalSpotlightDialog> {
           ),
         );
       },
+    );
+    if (!showVisualHint) return list;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Flexible(child: list),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+          child: Text(
+            key: const ValueKey('spotlight-visual-pack-hint'),
+            'No filename or text matches for "$normalizedQuery". '
+            'Install optional Local AI Model Packs in Settings (Visual Search Pack · SigLIP) '
+            'for offline visual & spoken-word search.',
+            style: Theme.of(context)
+                .textTheme
+                .bodySmall
+                ?.copyWith(color: surfaces.accentSecondary),
+          ),
+        ),
+      ],
     );
   }
 

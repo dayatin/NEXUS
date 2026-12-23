@@ -91,7 +91,43 @@ class _GalleryHubViewState extends State<GalleryHubView> {
       _showRawFilter = false;
       _showFavourites = false;
       _showBin = false;
+      if (next == GalleryHubMode.folders) {
+        _activeFolder = null;
+      }
     });
+  }
+
+  bool get _canHandleBack =>
+      _selection.isActive ||
+      _showBin ||
+      _showFavourites ||
+      _showRawFilter ||
+      _activeFolder != null ||
+      _mode == GalleryHubMode.folders;
+
+  void _handleBack() {
+    if (_selection.isActive) {
+      _selection.clear();
+      return;
+    }
+    if (_showBin || _showFavourites || _showRawFilter) {
+      setState(() {
+        _showBin = false;
+        _showFavourites = false;
+        _showRawFilter = false;
+      });
+      return;
+    }
+    if (_activeFolder != null) {
+      setState(() {
+        _activeFolder = null;
+        _mode = GalleryHubMode.folders;
+      });
+      return;
+    }
+    if (_mode == GalleryHubMode.folders) {
+      setState(() => _mode = GalleryHubMode.photos);
+    }
   }
 
   void _handleOverflowAction(String action) {
@@ -149,282 +185,337 @@ class _GalleryHubViewState extends State<GalleryHubView> {
     final surfaces = NexusSurfaceColors.of(context);
     final scheme = Theme.of(context).colorScheme;
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final isCompact = constraints.maxWidth < 600;
-        final scopedRootIds = _activeFolder != null
-            ? <String>[_activeFolder!.rootId]
-            : const <String>[];
+    return ListenableBuilder(
+      listenable: _selection,
+      builder: (context, _) {
+        return PopScope(
+          canPop: !_canHandleBack,
+          onPopInvokedWithResult: (didPop, _) {
+            if (!didPop) {
+              _handleBack();
+            }
+          },
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final isCompact = constraints.maxWidth < 600;
+              final scopedRootIds = _activeFolder != null
+                  ? <String>[_activeFolder!.rootId]
+                  : const <String>[];
+              final inFolderView = _activeFolder != null &&
+                  !_showRawFilter &&
+                  !_showBin &&
+                  !_showFavourites &&
+                  _mode == GalleryHubMode.photos;
 
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // Replace Gallery header with ContextualSelectionBar while selecting.
-            ListenableBuilder(
-              listenable: _selection,
-              builder: (context, _) {
-                final showSelectionBar = _selection.isActive &&
-                    !_showBin &&
-                    !_showFavourites &&
-                    !_showRawFilter &&
-                    _mode == GalleryHubMode.photos;
-                if (showSelectionBar) {
-                  return ContextualSelectionBar(
-                    selection: _selection,
-                    itemsById: _itemsById,
-                    repository: widget.repository,
-                    onReloadRequested: () => setState(() => _reloadToken++),
-                    onCompareDuplicates: widget.onCompareDuplicates,
-                  );
-                }
-                return Container(
-                  key: const ValueKey('gallery-hub-header'),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: NexusTokens.spaceLg,
-                    vertical: 10,
-                  ),
-                  decoration: BoxDecoration(
-                    color: surfaces.canvas,
-                    border: Border(bottom: BorderSide(color: surfaces.hairline)),
-                  ),
-                  child: Row(
-                    children: [
-                      if (widget.onOpenDrawer != null) ...[
-                        IconButton(
-                          key: const ValueKey('gallery-drawer-btn'),
-                          tooltip: 'All spaces & tools',
-                          icon: const Icon(Icons.menu_rounded, size: 22),
-                          visualDensity: VisualDensity.compact,
-                          onPressed: widget.onOpenDrawer,
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // Replace Gallery header with ContextualSelectionBar while selecting.
+                  Builder(
+                    builder: (context) {
+                      final showSelectionBar = _selection.isActive &&
+                          !_showBin &&
+                          !_showFavourites &&
+                          !_showRawFilter &&
+                          _mode == GalleryHubMode.photos;
+                      if (showSelectionBar) {
+                        return ContextualSelectionBar(
+                          selection: _selection,
+                          itemsById: _itemsById,
+                          repository: widget.repository,
+                          onReloadRequested: () => setState(() => _reloadToken++),
+                          onCompareDuplicates: widget.onCompareDuplicates,
+                        );
+                      }
+                      return Container(
+                        key: const ValueKey('gallery-hub-header'),
+                        padding: EdgeInsets.fromLTRB(
+                          isCompact ? 4 : NexusTokens.spaceMd,
+                          8,
+                          4,
+                          8,
                         ),
-                        const SizedBox(width: 4),
-                      ],
-                      Container(
-                        width: 28,
-                        height: 28,
                         decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(8),
-                          gradient: LinearGradient(
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                            colors: [
-                              surfaces.accentPrimary,
-                              surfaces.accentSecondary,
-                            ],
-                          ),
-                        ),
-                        child: Icon(
-                          Icons.photo_library_rounded,
-                          size: 16,
                           color: surfaces.canvas,
+                          border: Border(bottom: BorderSide(color: surfaces.hairline)),
                         ),
-                      ),
-                      const SizedBox(width: 10),
-                      Flexible(
-                        child: Text(
-                          'Gallery',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style:
-                              Theme.of(context).textTheme.titleMedium?.copyWith(
-                                    fontWeight: FontWeight.w600,
-                                    letterSpacing: -0.2,
+                        child: Row(
+                          children: [
+                            if (inFolderView) ...[
+                              IconButton(
+                                key: const ValueKey('gallery-folder-back-btn'),
+                                tooltip: 'Back to Folders',
+                                icon: const Icon(Icons.arrow_back_rounded, size: 22),
+                                padding: EdgeInsets.zero,
+                                constraints: const BoxConstraints(
+                                  minWidth: 40,
+                                  minHeight: 40,
+                                ),
+                                onPressed: () => setState(() {
+                                  _activeFolder = null;
+                                  _mode = GalleryHubMode.folders;
+                                }),
+                              ),
+                              const SizedBox(width: 4),
+                              Expanded(
+                                child: Text(
+                                  _activeFolder!.name,
+                                  key: const ValueKey('gallery-folder-filter-chip'),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .titleMedium
+                                      ?.copyWith(
+                                        fontWeight: FontWeight.w600,
+                                        letterSpacing: -0.2,
+                                      ),
+                                ),
+                              ),
+                            ] else ...[
+                              if (widget.onOpenDrawer != null) ...[
+                                IconButton(
+                                  key: const ValueKey('gallery-drawer-btn'),
+                                  tooltip: 'All spaces & tools',
+                                  icon: const Icon(Icons.menu_rounded, size: 22),
+                                  padding: EdgeInsets.zero,
+                                  constraints: const BoxConstraints(
+                                    minWidth: 40,
+                                    minHeight: 40,
                                   ),
-                        ),
-                      ),
-                      if (_activeFolder != null && !_showRawFilter) ...[
-                        const SizedBox(width: 10),
-                        Flexible(
-                          child: InputChip(
-                            key: const ValueKey('gallery-folder-filter-chip'),
-                            avatar: const Icon(Icons.folder_outlined, size: 15),
-                            label: Text(
-                              _activeFolder!.name,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            visualDensity: VisualDensity.compact,
-                            onDeleted: () => setState(() => _activeFolder = null),
-                          ),
-                        ),
-                      ],
-                      const Spacer(),
-                      if (!isCompact && !_showRawFilter) ...[
-                        SegmentedButton<GalleryHubMode>(
-                          key: const ValueKey('gallery-desktop-switcher'),
-                          showSelectedIcon: false,
-                          style: const ButtonStyle(
-                            visualDensity: VisualDensity.compact,
-                          ),
-                          segments: const [
-                            ButtonSegment<GalleryHubMode>(
-                              value: GalleryHubMode.photos,
-                              icon: Icon(Icons.photo_outlined, size: 16),
-                              label: Text('Photos'),
-                            ),
-                            ButtonSegment<GalleryHubMode>(
-                              value: GalleryHubMode.folders,
-                              icon: Icon(Icons.folder_outlined, size: 16),
-                              label: Text('Folders'),
+                                  onPressed: widget.onOpenDrawer,
+                                ),
+                                const SizedBox(width: 4),
+                              ],
+                              Container(
+                                width: 28,
+                                height: 28,
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(8),
+                                  gradient: LinearGradient(
+                                    begin: Alignment.topLeft,
+                                    end: Alignment.bottomRight,
+                                    colors: [
+                                      surfaces.accentPrimary,
+                                      surfaces.accentSecondary,
+                                    ],
+                                  ),
+                                ),
+                                child: Icon(
+                                  Icons.photo_library_rounded,
+                                  size: 16,
+                                  color: surfaces.canvas,
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Text(
+                                  'Gallery',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .titleMedium
+                                      ?.copyWith(
+                                        fontWeight: FontWeight.w600,
+                                        letterSpacing: -0.2,
+                                      ),
+                                ),
+                              ),
+                            ],
+                            if (!isCompact && !_showRawFilter) ...[
+                              const SizedBox(width: 8),
+                              SegmentedButton<GalleryHubMode>(
+                                key: const ValueKey('gallery-desktop-switcher'),
+                                showSelectedIcon: false,
+                                style: const ButtonStyle(
+                                  visualDensity: VisualDensity.compact,
+                                ),
+                                segments: const [
+                                  ButtonSegment<GalleryHubMode>(
+                                    value: GalleryHubMode.photos,
+                                    icon: Icon(Icons.photo_outlined, size: 16),
+                                    label: Text('Photos'),
+                                  ),
+                                  ButtonSegment<GalleryHubMode>(
+                                    value: GalleryHubMode.folders,
+                                    icon: Icon(Icons.folder_outlined, size: 16),
+                                    label: Text('Folders'),
+                                  ),
+                                ],
+                                selected: {_mode},
+                                onSelectionChanged: (sel) => _selectMode(sel.first),
+                              ),
+                              const SizedBox(width: 4),
+                            ],
+                            if (_showRawFilter) ...[
+                              TextButton.icon(
+                                key: const ValueKey('gallery-back-to-hub'),
+                                onPressed: () =>
+                                    setState(() => _showRawFilter = false),
+                                icon: const Icon(Icons.arrow_back_rounded, size: 16),
+                                label: const Text('Back to Gallery'),
+                              ),
+                              const SizedBox(width: 4),
+                            ],
+                            if (widget.onOpenSpotlight != null)
+                              IconButton(
+                                key: const ValueKey('gallery-search-btn'),
+                                tooltip: 'Quick jump (Ctrl/Cmd+K)',
+                                icon: const Icon(Icons.search_rounded, size: 21),
+                                padding: EdgeInsets.zero,
+                                constraints: const BoxConstraints(
+                                  minWidth: 40,
+                                  minHeight: 40,
+                                ),
+                                onPressed: widget.onOpenSpotlight,
+                              ),
+                            PopupMenuButton<String>(
+                              key: const ValueKey('gallery-overflow-menu'),
+                              icon: const Icon(Icons.more_vert_rounded),
+                              padding: EdgeInsets.zero,
+                              constraints: const BoxConstraints(
+                                minWidth: 40,
+                                minHeight: 40,
+                              ),
+                              tooltip: 'Gallery options',
+                              onSelected: _handleOverflowAction,
+                              itemBuilder: (_) => [
+                                const PopupMenuItem(
+                                  value: 'new_folder',
+                                  child: Text('New folder'),
+                                ),
+                                const PopupMenuItem(
+                                  value: 'scan_folders',
+                                  child: Text('Add / Scan folders'),
+                                ),
+                                PopupMenuItem(
+                                  value: 'filter_files',
+                                  child: Text(
+                                    _showRawFilter
+                                        ? 'Back to Gallery view'
+                                        : 'Filter by extension',
+                                  ),
+                                ),
+                                const PopupMenuDivider(),
+                                const PopupMenuItem(
+                                  value: 'favourites',
+                                  child: Text('Favourites'),
+                                ),
+                                const PopupMenuItem(
+                                  value: 'bin',
+                                  child: Text('Bin'),
+                                ),
+                                if (widget.onOpenHome != null)
+                                  const PopupMenuItem(
+                                    value: 'home',
+                                    child: Text('Home dashboard'),
+                                  ),
+                                const PopupMenuItem(
+                                  value: 'settings',
+                                  child: Text('Settings'),
+                                ),
+                              ],
                             ),
                           ],
-                          selected: {_mode},
-                          onSelectionChanged: (sel) => _selectMode(sel.first),
                         ),
-                        const SizedBox(width: 6),
-                      ],
-                      if (_showRawFilter) ...[
-                        TextButton.icon(
-                          key: const ValueKey('gallery-back-to-hub'),
-                          onPressed: () => setState(() => _showRawFilter = false),
-                          icon: const Icon(Icons.arrow_back_rounded, size: 16),
-                          label: const Text('Back to Gallery'),
-                        ),
-                        const SizedBox(width: 4),
-                      ],
-                      if (widget.onOpenSpotlight != null)
-                        IconButton(
-                          key: const ValueKey('gallery-search-btn'),
-                          tooltip: 'Quick jump (Ctrl/Cmd+K)',
-                          icon: const Icon(Icons.search_rounded, size: 21),
-                          visualDensity: VisualDensity.compact,
-                          onPressed: widget.onOpenSpotlight,
-                        ),
-                      PopupMenuButton<String>(
-                        key: const ValueKey('gallery-overflow-menu'),
-                        icon: const Icon(Icons.more_vert_rounded),
-                        tooltip: 'Gallery options',
-                        onSelected: _handleOverflowAction,
-                        itemBuilder: (_) => [
-                          const PopupMenuItem(
-                            value: 'new_folder',
-                            child: Text('New folder'),
-                          ),
-                          const PopupMenuItem(
-                            value: 'scan_folders',
-                            child: Text('Add / Scan folders'),
-                          ),
-                          PopupMenuItem(
-                            value: 'filter_files',
-                            child: Text(
-                              _showRawFilter
-                                  ? 'Back to Gallery view'
-                                  : 'Filter by extension',
-                            ),
-                          ),
-                          const PopupMenuDivider(),
-                          const PopupMenuItem(
-                            value: 'favourites',
-                            child: Text('Favourites'),
-                          ),
-                          const PopupMenuItem(
-                            value: 'bin',
-                            child: Text('Bin'),
-                          ),
-                          if (widget.onOpenHome != null)
-                            const PopupMenuItem(
-                              value: 'home',
-                              child: Text('Home dashboard'),
-                            ),
-                          const PopupMenuItem(
-                            value: 'settings',
-                            child: Text('Settings'),
-                          ),
-                        ],
-                      ),
-                    ],
+                      );
+                    },
                   ),
-                );
-              },
-            ),
-            // Main Gallery body.
-            Expanded(
-              child: _showBin
-                  ? BinView(
-                      repository: widget.repository,
-                      onBack: () => setState(() => _showBin = false),
-                    )
-                  : _showFavourites
-                  ? FavouritesView(
-                      repository: widget.repository,
-                      onBack: () => setState(() => _showFavourites = false),
-                    )
-                  : _showRawFilter
-                  ? NexusModalityView(
-                      kind: NexusModalityKind.images,
-                      repository: widget.repository,
-                    )
-                  : _mode == GalleryHubMode.photos
-                      ? PhotosTimelineView(
-                          repository: widget.repository,
-                          rootIds: scopedRootIds,
-                          selectionController: _selection,
-                          reloadToken: _reloadToken,
-                          onItemsLoaded: (items) {
-                            _itemsById
-                              ..clear()
-                              ..addEntries(
-                                items.map((e) => MapEntry(e.fileId, e)),
-                              );
-                          },
-                        )
-                      : FoldersView(
-                          repository: widget.repository,
-                          mediaOnly: true,
-                          showOverflowMenu: false,
-                          newFolderRequestCount: _newFolderRequestCount,
-                          onOpenFolder: (folder) {
-                            setState(() {
-                              _activeFolder = folder;
-                              _mode = GalleryHubMode.photos;
-                            });
-                          },
-                          onOpenFavourites: () =>
-                              _handleOverflowAction('favourites'),
-                          onOpenBin: () => _handleOverflowAction('bin'),
-                          onOpenSettings: widget.onOpenSettings,
-                        ),
-            ),
-            // Compact (<600px) dual-view bottom bar matching reference design.
-            if (isCompact && !_showRawFilter)
-              Container(
-                key: const ValueKey('gallery-compact-bottom-bar'),
-                decoration: BoxDecoration(
-                  color: surfaces.surface,
-                  border: Border(top: BorderSide(color: surfaces.hairline)),
-                ),
-                child: SafeArea(
-                  top: false,
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: _CompactGalleryTab(
-                          key: const ValueKey('gallery-tab-photos'),
-                          label: 'Photos',
-                          icon: Icons.photo_outlined,
-                          selectedIcon: Icons.photo_rounded,
-                          selected: _mode == GalleryHubMode.photos,
-                          accentColor: surfaces.accentPrimary,
-                          inactiveColor: scheme.onSurfaceVariant,
-                          onTap: () => _selectMode(GalleryHubMode.photos),
-                        ),
-                      ),
-                      Expanded(
-                        child: _CompactGalleryTab(
-                          key: const ValueKey('gallery-tab-folders'),
-                          label: 'Folders',
-                          icon: Icons.folder_outlined,
-                          selectedIcon: Icons.folder_rounded,
-                          selected: _mode == GalleryHubMode.folders,
-                          accentColor: surfaces.accentPrimary,
-                          inactiveColor: scheme.onSurfaceVariant,
-                          onTap: () => _selectMode(GalleryHubMode.folders),
-                        ),
-                      ),
-                    ],
+                  // Main Gallery body.
+                  Expanded(
+                    child: _showBin
+                        ? BinView(
+                            repository: widget.repository,
+                            onBack: () => setState(() => _showBin = false),
+                          )
+                        : _showFavourites
+                        ? FavouritesView(
+                            repository: widget.repository,
+                            onBack: () => setState(() => _showFavourites = false),
+                          )
+                        : _showRawFilter
+                        ? NexusModalityView(
+                            kind: NexusModalityKind.images,
+                            repository: widget.repository,
+                          )
+                        : _mode == GalleryHubMode.photos
+                            ? PhotosTimelineView(
+                                repository: widget.repository,
+                                rootIds: scopedRootIds,
+                                folderRelPath: _activeFolder?.relPath,
+                                includeVideos: _activeFolder != null,
+                                selectionController: _selection,
+                                reloadToken: _reloadToken,
+                                onItemsLoaded: (items) {
+                                  _itemsById
+                                    ..clear()
+                                    ..addEntries(
+                                      items.map((e) => MapEntry(e.fileId, e)),
+                                    );
+                                },
+                              )
+                            : FoldersView(
+                                repository: widget.repository,
+                                mediaOnly: true,
+                                showOverflowMenu: false,
+                                newFolderRequestCount: _newFolderRequestCount,
+                                onOpenFolder: (folder) {
+                                  setState(() {
+                                    _activeFolder = folder;
+                                    _mode = GalleryHubMode.photos;
+                                  });
+                                },
+                                onOpenFavourites: () =>
+                                    _handleOverflowAction('favourites'),
+                                onOpenBin: () => _handleOverflowAction('bin'),
+                                onOpenSettings: widget.onOpenSettings,
+                              ),
                   ),
-                ),
-              ),
-          ],
+                  // Compact (<600px) dual-view bottom bar matching reference design.
+                  if (isCompact && !_showRawFilter)
+                    Container(
+                      key: const ValueKey('gallery-compact-bottom-bar'),
+                      decoration: BoxDecoration(
+                        color: surfaces.surface,
+                        border: Border(top: BorderSide(color: surfaces.hairline)),
+                      ),
+                      child: SafeArea(
+                        top: false,
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: _CompactGalleryTab(
+                                key: const ValueKey('gallery-tab-photos'),
+                                label: 'Photos',
+                                icon: Icons.photo_outlined,
+                                selectedIcon: Icons.photo_rounded,
+                                selected: _mode == GalleryHubMode.photos,
+                                accentColor: surfaces.accentPrimary,
+                                inactiveColor: scheme.onSurfaceVariant,
+                                onTap: () => _selectMode(GalleryHubMode.photos),
+                              ),
+                            ),
+                            Expanded(
+                              child: _CompactGalleryTab(
+                                key: const ValueKey('gallery-tab-folders'),
+                                label: 'Folders',
+                                icon: Icons.folder_outlined,
+                                selectedIcon: Icons.folder_rounded,
+                                selected: _mode == GalleryHubMode.folders,
+                                accentColor: surfaces.accentPrimary,
+                                inactiveColor: scheme.onSurfaceVariant,
+                                onTap: () => _selectMode(GalleryHubMode.folders),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                ],
+              );
+            },
+          ),
         );
       },
     );
