@@ -8,12 +8,14 @@ class MediaPlayerView extends StatelessWidget {
     required this.isVideo,
     required this.displayName,
     this.initialPosition,
+    this.storyboardCachePath,
   });
 
   final String absPath;
   final bool isVideo;
   final String displayName;
   final Duration? initialPosition;
+  final String? storyboardCachePath;
 
   @override
   Widget build(BuildContext context) => const Center(

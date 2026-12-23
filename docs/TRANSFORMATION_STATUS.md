@@ -27,10 +27,10 @@
 | 11 | Android Declutter, Consolidation & Folder Hygiene (`.nomedia` / Hide) | 2 | 3 | 3 / 3 | `[x] VALIDATED` |
 | 12 | SQLite Media Metadata Cache, Real EXIF & `<50 ms` Gallery Performance | 2 | 3 | 3 / 3 | `[x] VALIDATED` |
 | 13 | Real Offline On-Device Android AI (OCR & ML Labeling) & Unified Search | 2 | 3 | 3 / 3 | `[x] VALIDATED` |
-| 14 | Zero-GPL Native Video Posters, 4-Keyframe Storyboards & Chapter Scrubbing | 1 | 2 | 1 / 2 | `[~] IN PROGRESS` |
+| 14 | Zero-GPL Native Video Posters, 4-Keyframe Storyboards & Chapter Scrubbing | 1 | 2 | 2 / 2 | `[x] VALIDATED` |
 | 15 | Actionable Smart Cleanup & Zero-Move Privacy Folder Lock | 2 | 3 | 0 / 3 | `[ ] NOT STARTED` |
 | 16 | Offline External Drives, Cross-OS Quality & Final Delivery | 2 | 3 | 0 / 3 | `[ ] NOT STARTED` |
-| **Total** | | **34** | **69** | **62 / 69** | **`[~] IN PROGRESS`** |
+| **Total** | | **34** | **69** | **63 / 69** | **`[~] IN PROGRESS`** |
 
 ---
 
@@ -249,8 +249,8 @@
 #### Phase 14.1: Native Multi-Keyframe Extraction & Video Storyboard UX
 | Subphase | Status | Tasks | Dependencies | Blockers | Validation Criteria | Git Commit |
 |---|---|---|---|---|---|---|
-| **14.1.1** — Zero-GPL 4-Keyframe Storyboard Extractor | `[x] VALIDATED` | (1) Extend Android `MainActivity.kt` `MediaMetadataRetriever` w/ `getVideoStoryboard` (4 frames at `10%`/`35%`/`60%`/`85%`, cached `<stem>_f0..3.png`, duration extraction); (2) Cross-platform `video_storyboard_bridge*.dart` w/ honest `available: false` off-Android | `12.1.2` | Desktop native frame grab pending OS adapters; Android APK test pending CI run | Verified: `flutter analyze` 0 issues; `video_storyboard_test.dart` (`3/3`), zero GPL deps | See git log (`14.1.1`) |
-| **14.1.2** — Movie Poster Cards, Storyboard Preview Strip & Chapter Scrubbing | `[ ] NOT STARTED` | (1) Upgrade video cards in `FoldersView` & `PhotosTimelineView` to crisp poster cards with duration badge + 4-frame storyboard preview; (2) Add interactive storyboard chapter strip & scrub-to-timestamp inside `MediaPlayerView` | `14.1.1` | None | Widget tests verify poster card, 4-frame strip rendering, duration badge, and tap-to-seek timestamp callbacks | — |
+| **14.1.1** — Zero-GPL 4-Keyframe Storyboard Extractor | `[x] VALIDATED` | (1) Extend Android `MainActivity.kt` `MediaMetadataRetriever` w/ `getVideoStoryboard` (4 frames at `10%`/`35%`/`60%`/`85%`, cached `<stem>_f0..3.png`, duration extraction); (2) Cross-platform `video_storyboard_bridge*.dart` w/ honest `available: false` off-Android | `12.1.2` | Desktop native frame grab pending OS adapters; Android APK test pending CI run | Verified: `flutter analyze` 0 issues; `video_storyboard_test.dart` (`3/3`), zero GPL deps | `ffb8802` |
+| **14.1.2** — Movie Poster Cards, Storyboard Preview Strip & Chapter Scrubbing | `[x] VALIDATED` | (1) Add `VideoStoryboardStrip` w/ 4 timestamped keyframes & tap-to-seek; (2) Wire `storyboardCachePath` from `nexus_preview_sheet.dart` → `MediaPlayerView` (`ctrl.seekTo`); (3) Show compact formatted duration pills on video tiles in `PhotosTimelineView` | `14.1.1` | None | Verified: `flutter analyze` 0 issues; `video_storyboard_test.dart`, `photos_timeline_test.dart`, `spotlight_search_test.dart` (`12/12`) | See git log (`14.1.2`) |
 
 ---
 

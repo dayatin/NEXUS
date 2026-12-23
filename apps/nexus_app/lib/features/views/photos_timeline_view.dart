@@ -10,6 +10,7 @@ import '../../shared/widgets/nexus_empty_state.dart';
 import '../../shared/widgets/nexus_preview_sheet.dart';
 import '../../shared/widgets/scaled_thumb_image.dart';
 import '../../shared/widgets/thumbnail_cache.dart';
+import '../../shared/widgets/video_storyboard_strip.dart';
 import '../../shared/widgets/visual_file_card.dart';
 
 const List<String> _monthNames = [
@@ -987,15 +988,37 @@ class _DensePhotoTileState extends State<_DensePhotoTile> {
                     bottom: 6,
                     child: DecoratedBox(
                       decoration: BoxDecoration(
-                        color: Colors.black.withValues(alpha: 0.65),
-                        borderRadius: BorderRadius.circular(12),
+                        color: Colors.black.withValues(alpha: 0.70),
+                        borderRadius: BorderRadius.circular(10),
                       ),
-                      child: const Padding(
-                        padding: EdgeInsets.all(3),
-                        child: Icon(
-                          Icons.play_arrow_rounded,
-                          size: 16,
-                          color: Colors.white,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 5,
+                          vertical: 2,
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.play_arrow_rounded,
+                              size: 13,
+                              color: Colors.white,
+                            ),
+                            if (widget.item.durationMs != null &&
+                                widget.item.durationMs! > 0) ...[
+                              const SizedBox(width: 2),
+                              Text(
+                                formatCompactDurationMs(
+                                  widget.item.durationMs!,
+                                ),
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                          ],
                         ),
                       ),
                     ),

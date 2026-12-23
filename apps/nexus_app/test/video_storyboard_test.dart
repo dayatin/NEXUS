@@ -1,5 +1,8 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nexus_app/core/theme/nexus_theme.dart';
 import 'package:nexus_app/shared/widgets/video_storyboard_bridge.dart';
+import 'package:nexus_app/shared/widgets/video_storyboard_strip.dart';
 
 void main() {
   test('computeStoryboardTimestampsMs computes 10%/35%/60%/85% safely', () {
@@ -37,5 +40,38 @@ void main() {
     );
     expect(fallback.available, isFalse);
     expect(fallback.hasFrames, isFalse);
+  });
+
+  testWidgets('VideoStoryboardStrip renders 4 chapters and fires tap-to-seek',
+      (tester) async {
+    Duration? sought;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: NexusTheme.dark(),
+        home: Scaffold(
+          body: VideoStoryboardStrip(
+            storyboard: const VideoStoryboardDescriptor(
+              available: true,
+              durationMs: 120000,
+              framePaths: ['/a.png', '/b.png', '/c.png', '/d.png'],
+              frameTimestampsMs: [12000, 42000, 72000, 102000],
+            ),
+            onSeek: (pos) => sought = pos,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('video-storyboard-strip')), findsOneWidget);
+    expect(find.text('0:12'), findsOneWidget);
+    expect(find.text('0:42'), findsOneWidget);
+    expect(find.text('1:12'), findsOneWidget);
+    expect(find.text('1:42'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('storyboard-chapter-2')));
+    await tester.pumpAndSettle();
+    expect(sought, const Duration(milliseconds: 72000));
+    expect(tester.takeException(), isNull);
   });
 }

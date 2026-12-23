@@ -10,6 +10,7 @@ import 'local_image_view.dart';
 import 'media_player_view.dart';
 import 'nexus_status_pill.dart';
 import 'pdf_reader_view.dart';
+import 'thumbnail_cache.dart';
 
 const Set<String> _imagePreviewExtensions = {
   'png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp',
@@ -172,6 +173,7 @@ class _NexusPreviewBodyState extends State<_NexusPreviewBody> {
   Object? _error;
   FilePreviewDto? _preview;
   String? _absPath;
+  String? _storyboardCachePath;
   String? _offlineDriveLabel;
   String? _actionMessage;
   bool _pdfTextMode = false;
@@ -208,6 +210,18 @@ class _NexusPreviewBodyState extends State<_NexusPreviewBody> {
     } catch (_) {
       absPath = null;
     }
+    String? storyboardCachePath;
+    if (_videoPreviewExtensions.contains(widget.ext)) {
+      try {
+        final thumb = await ThumbnailLookupCache.getOrFetch(
+          widget.repository,
+          widget.fileId,
+        );
+        storyboardCachePath = thumb.cachePath;
+      } catch (_) {
+        storyboardCachePath = null;
+      }
+    }
     try {
       final preview = await widget.repository.previewFile(
         widget.fileId,
@@ -216,6 +230,7 @@ class _NexusPreviewBodyState extends State<_NexusPreviewBody> {
       if (!mounted) return;
       setState(() {
         _absPath = absPath;
+        _storyboardCachePath = storyboardCachePath;
         _offlineDriveLabel = offlineLabel;
         _preview = preview;
         _loading = false;
@@ -224,6 +239,7 @@ class _NexusPreviewBodyState extends State<_NexusPreviewBody> {
       if (!mounted) return;
       setState(() {
         _absPath = absPath;
+        _storyboardCachePath = storyboardCachePath;
         _offlineDriveLabel = offlineLabel;
         _error = e;
         _loading = false;
@@ -483,6 +499,7 @@ class _NexusPreviewBodyState extends State<_NexusPreviewBody> {
         initialPosition: widget.initialPositionMs != null
             ? Duration(milliseconds: widget.initialPositionMs!)
             : null,
+        storyboardCachePath: _storyboardCachePath,
       );
     }
 

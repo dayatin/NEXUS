@@ -2,6 +2,8 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:video_player/video_player.dart';
+import 'video_storyboard_bridge.dart';
+import 'video_storyboard_strip.dart';
 
 /// Pro in-app audio/video player backed by native OS media APIs
 /// (Windows Media Foundation via `video_player_win`, AVPlayer on Apple, ExoPlayer on Android).
@@ -17,12 +19,14 @@ class MediaPlayerView extends StatefulWidget {
     required this.isVideo,
     required this.displayName,
     this.initialPosition,
+    this.storyboardCachePath,
   });
 
   final String absPath;
   final bool isVideo;
   final String displayName;
   final Duration? initialPosition;
+  final String? storyboardCachePath;
 
   @override
   State<MediaPlayerView> createState() => _MediaPlayerViewState();
@@ -39,12 +43,25 @@ class _MediaPlayerViewState extends State<MediaPlayerView> {
   bool _looping = false;
   bool _showRemaining = false;
   bool _controlsVisible = true;
+  VideoStoryboardDescriptor _storyboard = VideoStoryboardDescriptor.unavailable;
   final FocusNode _focusNode = FocusNode();
 
   @override
   void initState() {
     super.initState();
     _init();
+    _loadStoryboard();
+  }
+
+  Future<void> _loadStoryboard() async {
+    final cachePath = widget.storyboardCachePath;
+    if (!widget.isVideo || cachePath == null || cachePath.isEmpty) return;
+    final sb = await extractVideoStoryboard(
+      sourcePath: widget.absPath,
+      cachePath: cachePath,
+    );
+    if (!mounted || !sb.hasFrames) return;
+    setState(() => _storyboard = sb);
   }
 
   Future<void> _init() async {
@@ -278,6 +295,13 @@ class _MediaPlayerViewState extends State<MediaPlayerView> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
+                  if (_storyboard.hasFrames) ...[
+                    VideoStoryboardStrip(
+                      storyboard: _storyboard,
+                      onSeek: (pos) => ctrl.seekTo(pos),
+                    ),
+                    const SizedBox(height: 6),
+                  ],
                   Row(
                     children: [
                       Text(
