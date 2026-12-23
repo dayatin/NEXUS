@@ -67,6 +67,19 @@ class MainActivity : FlutterActivity() {
                             mainHandler.post { result.success(ok) }
                         }
                     }
+                    "getVideoStoryboard" -> {
+                        val sourcePath = call.argument<String>("sourcePath")
+                        val cachePath = call.argument<String>("cachePath")
+                        val maxPx = (call.argument<Int>("maxPx") ?: 320).coerceIn(64, 640)
+                        if (sourcePath.isNullOrBlank() || cachePath.isNullOrBlank()) {
+                            result.success(mapOf("available" to false))
+                            return@setMethodCallHandler
+                        }
+                        thumbExecutor.execute {
+                            val payload = extractVideoStoryboard(sourcePath, cachePath, maxPx)
+                            mainHandler.post { result.success(payload) }
+                        }
+                    }
                     "analyzeImageOnDevice" -> {
                         val sourcePath = call.argument<String>("sourcePath")
                         val minConfidence =
@@ -223,6 +236,98 @@ class MainActivity : FlutterActivity() {
             )
         } finally {
             bitmap?.recycle()
+        }
+    }
+
+    private fun extractVideoStoryboard(
+        sourcePath: String,
+        cachePath: String,
+        maxPx: Int,
+    ): Map<String, Any> {
+        val baseOut = File(cachePath)
+        val stem = baseOut.nameWithoutExtension
+        val parentDir = baseOut.parentFile ?: return mapOf("available" to false)
+        val retriever = MediaMetadataRetriever()
+        return try {
+            retriever.setDataSource(sourcePath)
+            val durationMs = retriever
+                .extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)
+                ?.toLongOrNull()
+                ?.coerceAtLeast(0L) ?: 0L
+            val ratios = doubleArrayOf(0.10, 0.35, 0.60, 0.85)
+            val timestampsMs = if (durationMs > 0L) {
+                ratios.map { (durationMs * it).toLong() }
+            } else {
+                listOf(1_000L, 2_000L, 3_000L, 4_000L)
+            }
+            parentDir.mkdirs()
+            val framePaths = mutableListOf<String>()
+            val savedTimestamps = mutableListOf<Long>()
+            for ((idx, tsMs) in timestampsMs.withIndex()) {
+                val frameFile = File(parentDir, "${stem}_f$idx.png")
+                if (!frameFile.isFile || frameFile.length() <= 16L) {
+                    val timeUs = tsMs * 1_000L
+                    val bmp = extractScaledFrame(retriever, timeUs, maxPx) ?: continue
+                    val tmp = File(parentDir, ".${frameFile.name}.tmp")
+                    FileOutputStream(tmp).use { fos ->
+                        bmp.compress(Bitmap.CompressFormat.PNG, 85, fos)
+                    }
+                    bmp.recycle()
+                    if (!tmp.renameTo(frameFile)) {
+                        tmp.copyTo(frameFile, overwrite = true)
+                        tmp.delete()
+                    }
+                }
+                if (frameFile.isFile && frameFile.length() > 16L) {
+                    framePaths.add(frameFile.absolutePath)
+                    savedTimestamps.add(tsMs)
+                }
+            }
+            mapOf(
+                "available" to framePaths.isNotEmpty(),
+                "durationMs" to durationMs,
+                "framePaths" to framePaths,
+                "frameTimestampsMs" to savedTimestamps,
+            )
+        } catch (_: Exception) {
+            mapOf("available" to false)
+        } finally {
+            try {
+                retriever.release()
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    private fun extractScaledFrame(
+        retriever: MediaMetadataRetriever,
+        timeUs: Long,
+        maxPx: Int,
+    ): Bitmap? {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+            retriever.getScaledFrameAtTime(
+                timeUs,
+                MediaMetadataRetriever.OPTION_CLOSEST_SYNC,
+                maxPx,
+                maxPx,
+            )
+        } else {
+            retriever.getFrameAtTime(
+                timeUs,
+                MediaMetadataRetriever.OPTION_CLOSEST_SYNC,
+            )?.let { bmp ->
+                val scale = maxPx.toFloat() / maxOf(bmp.width, bmp.height).coerceAtLeast(1)
+                if (scale < 1f) {
+                    Bitmap.createScaledBitmap(
+                        bmp,
+                        (bmp.width * scale).toInt().coerceAtLeast(1),
+                        (bmp.height * scale).toInt().coerceAtLeast(1),
+                        true,
+                    )
+                } else {
+                    bmp
+                }
+            }
         }
     }
 

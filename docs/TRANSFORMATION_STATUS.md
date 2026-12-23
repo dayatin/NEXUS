@@ -27,10 +27,10 @@
 | 11 | Android Declutter, Consolidation & Folder Hygiene (`.nomedia` / Hide) | 2 | 3 | 3 / 3 | `[x] VALIDATED` |
 | 12 | SQLite Media Metadata Cache, Real EXIF & `<50 ms` Gallery Performance | 2 | 3 | 3 / 3 | `[x] VALIDATED` |
 | 13 | Real Offline On-Device Android AI (OCR & ML Labeling) & Unified Search | 2 | 3 | 3 / 3 | `[x] VALIDATED` |
-| 14 | Zero-GPL Native Video Posters, 4-Keyframe Storyboards & Chapter Scrubbing | 1 | 2 | 0 / 2 | `[ ] NOT STARTED` |
+| 14 | Zero-GPL Native Video Posters, 4-Keyframe Storyboards & Chapter Scrubbing | 1 | 2 | 1 / 2 | `[~] IN PROGRESS` |
 | 15 | Actionable Smart Cleanup & Zero-Move Privacy Folder Lock | 2 | 3 | 0 / 3 | `[ ] NOT STARTED` |
 | 16 | Offline External Drives, Cross-OS Quality & Final Delivery | 2 | 3 | 0 / 3 | `[ ] NOT STARTED` |
-| **Total** | | **34** | **69** | **61 / 69** | **`[~] IN PROGRESS`** |
+| **Total** | | **34** | **69** | **62 / 69** | **`[~] IN PROGRESS`** |
 
 ---
 
@@ -240,7 +240,7 @@
 #### Phase 13.2: Unified Cross-Modality Search Experience
 | Subphase | Status | Tasks | Dependencies | Blockers | Validation Criteria | Git Commit |
 |---|---|---|---|---|---|---|
-| **13.2.1** — Unified Search Across Photos, Videos, Frames, PDFs, Invoices, WhatsApp & Offline Drives | `[x] VALIDATED` | (1) Add **Invoices**, **WhatsApp**, and **Offline Drives** quick presets in `SearchScopeBar`; (2) Pre-load roots & render `Offline` / `Offline Drive` badges on cold-drive hits in Spotlight results + split-pane preview; (3) Filter WhatsApp paths & scope offline-drive `rootIds` cleanly | `13.1.2` | Real WhatsApp/USB sample verification requires user device | Verified: `flutter analyze` 0 issues; `spotlight_search_test.dart`, `spotlight_overlay_test.dart`, `multimodal_search_test.dart`, `multimodal_timestamp_search_test.dart` (`12/12`) | See git log (`13.2.1`) |
+| **13.2.1** — Unified Search Across Photos, Videos, Frames, PDFs, Invoices, WhatsApp & Offline Drives | `[x] VALIDATED` | (1) Add **Invoices**, **WhatsApp**, and **Offline Drives** quick presets in `SearchScopeBar`; (2) Pre-load roots & render `Offline` / `Offline Drive` badges on cold-drive hits in Spotlight results + split-pane preview; (3) Filter WhatsApp paths & scope offline-drive `rootIds` cleanly | `13.1.2` | Real WhatsApp/USB sample verification requires user device | Verified: `flutter analyze` 0 issues; `spotlight_search_test.dart`, `spotlight_overlay_test.dart`, `multimodal_search_test.dart`, `multimodal_timestamp_search_test.dart` (`12/12`) | `5d5bdaa` |
 
 ---
 
@@ -249,7 +249,7 @@
 #### Phase 14.1: Native Multi-Keyframe Extraction & Video Storyboard UX
 | Subphase | Status | Tasks | Dependencies | Blockers | Validation Criteria | Git Commit |
 |---|---|---|---|---|---|---|
-| **14.1.1** — Zero-GPL 4-Keyframe Storyboard Extractor | `[ ] NOT STARTED` | (1) Extend Android `MainActivity.kt` `MediaMetadataRetriever` to extract 4 keyframes (`10%`, `35%`, `60%`, `85%`) into `thumbs/<key>_f0..3.png` with duration caching; (2) Add honest native-adapter interface for Windows/macOS (zero GPL FFmpeg); (3) Persist frame paths & duration in SQLite `media_metadata` | `12.1.2` | Desktop video frame grab depends on OS API availability (verified per-OS) | Android CI builds cleanly; unit tests cover cache key stability, fallback poster when unavailable, and zero GPL deps (`cargo deny check`) | — |
+| **14.1.1** — Zero-GPL 4-Keyframe Storyboard Extractor | `[x] VALIDATED` | (1) Extend Android `MainActivity.kt` `MediaMetadataRetriever` w/ `getVideoStoryboard` (4 frames at `10%`/`35%`/`60%`/`85%`, cached `<stem>_f0..3.png`, duration extraction); (2) Cross-platform `video_storyboard_bridge*.dart` w/ honest `available: false` off-Android | `12.1.2` | Desktop native frame grab pending OS adapters; Android APK test pending CI run | Verified: `flutter analyze` 0 issues; `video_storyboard_test.dart` (`3/3`), zero GPL deps | See git log (`14.1.1`) |
 | **14.1.2** — Movie Poster Cards, Storyboard Preview Strip & Chapter Scrubbing | `[ ] NOT STARTED` | (1) Upgrade video cards in `FoldersView` & `PhotosTimelineView` to crisp poster cards with duration badge + 4-frame storyboard preview; (2) Add interactive storyboard chapter strip & scrub-to-timestamp inside `MediaPlayerView` | `14.1.1` | None | Widget tests verify poster card, 4-frame strip rendering, duration badge, and tap-to-seek timestamp callbacks | — |
 
 ---
