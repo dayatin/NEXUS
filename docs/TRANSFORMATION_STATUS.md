@@ -30,7 +30,8 @@
 | 14 | Zero-GPL Native Video Posters, 4-Keyframe Storyboards & Chapter Scrubbing | 1 | 2 | 2 / 2 | `[x] VALIDATED` |
 | 15 | Actionable Smart Cleanup & Zero-Move Privacy Folder Lock | 2 | 3 | 3 / 3 | `[x] VALIDATED` |
 | 16 | Offline External Drives, Cross-OS Quality & Final Delivery | 2 | 3 | 3 / 3 | `[x] VALIDATED` |
-| **Total** | | **34** | **69** | **69 / 69** | **`[x] VALIDATED`** |
+| 17 | Live SQLite At-Rest Encryption (`DEBT-017`) & Zero-GPL Desktop Video Grabbers | 2 | 4 | 1 / 4 | `[~] IN PROGRESS` |
+| **Total** | | **36** | **73** | **70 / 73** | **`[~] IN PROGRESS`** |
 
 ---
 
@@ -280,4 +281,20 @@
 #### Phase 16.2: Cross-Platform Build Matrix & Release Delivery
 | Subphase | Status | Tasks | Dependencies | Blockers | Validation Criteria | Git Commit |
 |---|---|---|---|---|---|---|
-| **16.2.1** — Release Docs, Matrix CI Verification & Push | `[x] VALIDATED` | (1) Rebuilt Windows MSVC release `nexus_frb_glue.dll` (`11,633,152` B, `98` `pub fn` exports, SHA-256 `5CA841DB...1FFC7`) & staged into `build/windows/x64/runner/Release/`; (2) Appended Stages 11–16 updates to `ROADMAP.md`, `CHANGELOG.md`, `docs/KNOWN_LIMITATIONS.md`, and `docs/TEST_EVIDENCE.md`; (3) Verified `gh.exe` auth status honestly (unauthenticated locally; CI matrix web UI check noted) & pushed final commit to `origin/main` | `16.1.2` | macOS/iOS/Android signing, physical device testing & GitHub Actions web UI check require runners/user hardware | Clean working tree, pushed to `origin/main`, all `69/69` subphases validated honestly | See git log (`16.2.1`) |
+| **16.2.1** — Release Docs, Matrix CI Verification & Push | `[x] VALIDATED` | (1) Rebuilt Windows MSVC release `nexus_frb_glue.dll` (`11,633,152` B, `98` `pub fn` exports, SHA-256 `5CA841DB...1FFC7`) & staged into `build/windows/x64/runner/Release/`; (2) Appended Stages 11–16 updates to `ROADMAP.md`, `CHANGELOG.md`, `docs/KNOWN_LIMITATIONS.md`, and `docs/TEST_EVIDENCE.md`; (3) Verified `gh.exe` auth status honestly (unauthenticated locally; CI matrix web UI check noted) & pushed final commit to `origin/main` | `16.1.2` | macOS/iOS/Android signing, physical device testing & GitHub Actions web UI check require runners/user hardware | Clean working tree, pushed to `origin/main`, all `69/69` subphases validated honestly | `37b14e9` |
+
+---
+
+### STAGE 17: Live SQLite At-Rest Encryption (`DEBT-017`) & Zero-GPL Desktop Video Grabbers
+
+#### Phase 17.1: Live SQLite Page Encryption (`DEBT-017` — Option B of `ADR-006`)
+| Subphase | Status | Tasks | Dependencies | Blockers | Validation Criteria | Git Commit |
+|---|---|---|---|---|---|---|
+| **17.1.1** — `DEBT-017` Encryption Backend, License & Keystore Spike | `[x] VALIDATED` | (1) Inspected cached `rusqlite-0.44.0` + `libsqlite3-sys-0.41.0` (`Cargo.toml` & `build.rs`); (2) Confirmed `bundled-sqlcipher` panics without `OPENSSL_DIR` & `vendored-openssl` requires Perl+NASM (missing locally); (3) Documented `sqlite3mc-src` alternative, SPDX/license matrix, and `.bak` atomic migration/rollback plan in `docs/stage17/DEBT017_SPIKE.md` | `16.2.1` | `17.1.2` blocked on Perl/NASM/`OPENSSL_DIR` (or `sqlite3mc` `-sys` crate approval) | Verified: written spike report w/ exact crate features, toolchain check, license check & rollback plan; zero breaking edits | See git log (`17.1.1`) |
+| **17.1.2** — Live Encrypted SQLite DB (`PRAGMA key`) & Safe Migration | `[!] BLOCKED` | (1) Implement `NexusStore::open_encrypted` w/ atomic plaintext→encrypted migration (`.bak` rollback until `integrity_check` passes); (2) Verify raw on-disk DB/WAL bytes contain zero plaintext & wrong key fails closed; (3) Flip `SecurityPostureDto.sqlite_at_rest_encrypted = true` only when live encryption is verified on disk | `17.1.1` | Host missing `perl`, `nasm`, `cmake`, and `OPENSSL_DIR`; needs either toolchain install or `sqlite3mc-src` `-sys` crate approval | `cargo deny check` exit `0`, Rust encryption/wrong-key/migration tests pass, `flutter analyze` + tests green | — |
+
+#### Phase 17.2: Zero-GPL Desktop Video Multi-Frame Grabbers (`Windows` + `macOS`)
+| Subphase | Status | Tasks | Dependencies | Blockers | Validation Criteria | Git Commit |
+|---|---|---|---|---|---|---|
+| **17.2.1** — Windows Media Foundation Poster & 4-Keyframe Storyboard | `[ ] NOT STARTED` | (1) Add `getVideoThumbnail` & `getVideoStoryboard` (`10%`/`35%`/`60%`/`85%`) in `apps/nexus_app/windows/runner/` using built-in Windows Media Foundation (`IMFSourceReader`) + WIC PNG encoding (zero GPL/FFmpeg, zero new crates); (2) Enable `Platform.isWindows` in `video_thumb_bridge_io.dart` & `video_storyboard_bridge_io.dart` | `14.1.2`, `16.2.1` | None locally (MSVC + Windows SDK present) | `flutter build windows --release` compiles cleanly; extracts real PNG keyframes + duration from local MP4 or returns `available: false` honestly | — |
+| **17.2.2** — macOS `AVAssetImageGenerator` Poster & 4-Keyframe Storyboard | `[ ] NOT STARTED` | (1) Add `getVideoThumbnail` & `getVideoStoryboard` in `apps/nexus_app/macos/Runner/MainFlutterWindow.swift` using built-in Apple AVFoundation (zero GPL, zero new packages); (2) Enable `Platform.isMacOS` in Dart bridges | `17.2.1` | Live macOS compile/runtime test requires GitHub Actions `macos-latest` runner | Swift API review + Dart bridge tests green; macOS CI status noted honestly | — |
