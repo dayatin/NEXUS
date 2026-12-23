@@ -29,8 +29,8 @@
 | 13 | Real Offline On-Device Android AI (OCR & ML Labeling) & Unified Search | 2 | 3 | 3 / 3 | `[x] VALIDATED` |
 | 14 | Zero-GPL Native Video Posters, 4-Keyframe Storyboards & Chapter Scrubbing | 1 | 2 | 2 / 2 | `[x] VALIDATED` |
 | 15 | Actionable Smart Cleanup & Zero-Move Privacy Folder Lock | 2 | 3 | 3 / 3 | `[x] VALIDATED` |
-| 16 | Offline External Drives, Cross-OS Quality & Final Delivery | 2 | 3 | 1 / 3 | `[~] IN PROGRESS` |
-| **Total** | | **34** | **69** | **67 / 69** | **`[~] IN PROGRESS`** |
+| 16 | Offline External Drives, Cross-OS Quality & Final Delivery | 2 | 3 | 2 / 3 | `[~] IN PROGRESS` |
+| **Total** | | **34** | **69** | **68 / 69** | **`[~] IN PROGRESS`** |
 
 ---
 
@@ -274,8 +274,8 @@
 #### Phase 16.1: Cold-Drive Ghost Catalog & Cleanup Audit
 | Subphase | Status | Tasks | Dependencies | Blockers | Validation Criteria | Git Commit |
 |---|---|---|---|---|---|---|
-| **16.1.1** — Offline External Drive Ghost Catalog & Reconnect Refresh | `[x] VALIDATED` | (1) Exposed `refresh_root_availability_json` in `nexus-frb-glue` (`98` exports) + FRB `2.13.0` bindings + `NexusEngineRepository.refreshRootAvailability()`; (2) Upgraded `DrivesView` **Refresh Drives** button to call `refreshRootAvailability()` w/ reconnect/offline SnackBar feedback; (3) Strengthened `engine_cold_storage_retains_metadata_and_search_when_drive_offline` to assert offline folder summaries remain intact; (4) Added `drives_view_test.dart` verifying `"Offline · Plug in ..."` badge, reconnect transition, and disabled `Open External` in preview | `12.1.2`, `13.2.1` | Real USB plug/unplug test requires desktop/OTG device | Verified: `cargo fmt`, `nexus-frb-glue` check, `engine_slice1` (`5/5`), `flutter analyze` `0` issues, `drives_view_test.dart` + `connected_views_test.dart` (`16/16`) | See git log (`16.1.1`) |
-| **16.1.2** — Remove Mock/Duplicate Paths & Real-Data Cross-OS Audit | `[ ] NOT STARTED` | (1) Audit & remove any dead/duplicate/mock code paths across `apps/nexus_app` and `crates/`; (2) Run full Rust workspace (`fmt`, `clippy -D warnings`, `test`, `cargo deny check`) + Flutter (`analyze`, full `test -r expanded`); (3) Document real-data test notes honestly | `11.2.1`, `12.2.1`, `13.2.1`, `14.1.2`, `15.1.2`, `15.2.1`, `16.1.1` | None | `0` analyzer issues, `0` clippy warnings, `cargo deny check` green, zero mock data shown on live screens | — |
+| **16.1.1** — Offline External Drive Ghost Catalog & Reconnect Refresh | `[x] VALIDATED` | (1) Exposed `refresh_root_availability_json` in `nexus-frb-glue` (`98` exports) + FRB `2.13.0` bindings + `NexusEngineRepository.refreshRootAvailability()`; (2) Upgraded `DrivesView` **Refresh Drives** button to call `refreshRootAvailability()` w/ reconnect/offline SnackBar feedback; (3) Strengthened `engine_cold_storage_retains_metadata_and_search_when_drive_offline` to assert offline folder summaries remain intact; (4) Added `drives_view_test.dart` verifying `"Offline · Plug in ..."` badge, reconnect transition, and disabled `Open External` in preview | `12.1.2`, `13.2.1` | Real USB plug/unplug test requires desktop/OTG device | Verified: `cargo fmt`, `nexus-frb-glue` check, `engine_slice1` (`5/5`), `flutter analyze` `0` issues, `drives_view_test.dart` + `connected_views_test.dart` (`16/16`) | `6f7e70f` |
+| **16.1.2** — Remove Mock/Duplicate Paths & Real-Data Cross-OS Audit | `[x] VALIDATED` | (1) Deep static audit across all 20 core Rust crates and `apps/nexus_app/lib` (zero `TODO`/`FIXME`, `todo!()`, `unimplemented!()`, `unsafe {}`, or mock/fake data paths); (2) Full Rust workspace verification (`fmt`, `clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace`, `cargo deny check`); (3) Full Flutter verification (`analyze`, `flutter test -r compact`) | `11.2.1`, `12.2.1`, `13.2.1`, `14.1.2`, `15.1.2`, `15.2.1`, `16.1.1` | None | Verified: `cargo fmt`, `clippy -D warnings` (`0`), `cargo test --workspace` (**`182/182`** across `86` suites, `0` ignored), `cargo deny check` (`advisories ok, bans ok, licenses ok, sources ok`), `flutter analyze` (`0`), `flutter test` (**`147/147`**) | See git log (`16.1.2`) |
 
 #### Phase 16.2: Cross-Platform Build Matrix & Release Delivery
 | Subphase | Status | Tasks | Dependencies | Blockers | Validation Criteria | Git Commit |
