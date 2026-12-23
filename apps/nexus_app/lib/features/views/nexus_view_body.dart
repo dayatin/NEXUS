@@ -6,6 +6,7 @@ import '../../core/platform/platform_profile.dart';
 import '../../core/theme/nexus_theme.dart';
 import '../../core/theme/theme_controller.dart';
 import '../../shared/widgets/local_mcp_settings_card.dart';
+import '../../shared/widgets/model_packs_settings_card.dart';
 import '../../shared/widgets/nexus_empty_state.dart';
 import '../onboarding/onboarding_wizard_sheet.dart';
 import 'automation_views.dart';
@@ -348,6 +349,8 @@ class _NexusViewBodyState extends State<NexusViewBody> {
           _onboardingCard(context),
           const SizedBox(height: NexusTokens.spaceMd),
         ],
+        ModelPacksSettingsCard(repository: repository),
+        const SizedBox(height: NexusTokens.spaceMd),
         LocalMcpSettingsCard(repository: repository),
         const SizedBox(height: NexusTokens.spaceMd),
         _systemAndLicensingCard(context),

@@ -64,7 +64,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => -1081756566;
+  int get rustContentHash => -2095043037;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -174,6 +174,8 @@ abstract class RustLibApi extends BaseApi {
 
   Future<String> crateApiGetMediaIntelligenceJson({required BigInt fileId});
 
+  Future<String> crateApiGetMultimodalIndexStatusJson();
+
   Future<String> crateApiGetOrGenerateThumbnailJson({
     required BigInt fileId,
     required int maxPx,
@@ -226,10 +228,14 @@ abstract class RustLibApi extends BaseApi {
 
   Future<String> crateApiListExpiryFindingsJson({required BigInt limit});
 
+  Future<String> crateApiListMediaLocatorsJson({required BigInt fileId});
+
   Future<String> crateApiListMediaTimelineJson({
     required String rootIdsJson,
     required String mediaType,
   });
+
+  Future<String> crateApiListModelPacksJson();
 
   Future<String> crateApiListModulesJson();
 
@@ -1127,6 +1133,30 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
+  Future<String> crateApiGetMultimodalIndexStatusJson() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          return wire.wire__crate__api__get_multimodal_index_status_json(port_);
+        },
+        codec: DcoCodec(
+          decodeSuccessData: dco_decode_String,
+          decodeErrorData: dco_decode_String,
+        ),
+        constMeta: kCrateApiGetMultimodalIndexStatusJsonConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiGetMultimodalIndexStatusJsonConstMeta =>
+      const TaskConstMeta(
+        debugName: "get_multimodal_index_status_json",
+        argNames: [],
+      );
+
+  @override
   Future<String> crateApiGetOrGenerateThumbnailJson({
     required BigInt fileId,
     required int maxPx,
@@ -1508,6 +1538,31 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
+  Future<String> crateApiListMediaLocatorsJson({required BigInt fileId}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          var arg0 = cst_encode_u_64(fileId);
+          return wire.wire__crate__api__list_media_locators_json(port_, arg0);
+        },
+        codec: DcoCodec(
+          decodeSuccessData: dco_decode_String,
+          decodeErrorData: dco_decode_String,
+        ),
+        constMeta: kCrateApiListMediaLocatorsJsonConstMeta,
+        argValues: [fileId],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiListMediaLocatorsJsonConstMeta =>
+      const TaskConstMeta(
+        debugName: "list_media_locators_json",
+        argNames: ["fileId"],
+      );
+
+  @override
   Future<String> crateApiListMediaTimelineJson({
     required String rootIdsJson,
     required String mediaType,
@@ -1539,6 +1594,27 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         debugName: "list_media_timeline_json",
         argNames: ["rootIdsJson", "mediaType"],
       );
+
+  @override
+  Future<String> crateApiListModelPacksJson() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          return wire.wire__crate__api__list_model_packs_json(port_);
+        },
+        codec: DcoCodec(
+          decodeSuccessData: dco_decode_String,
+          decodeErrorData: dco_decode_String,
+        ),
+        constMeta: kCrateApiListModelPacksJsonConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiListModelPacksJsonConstMeta =>
+      const TaskConstMeta(debugName: "list_model_packs_json", argNames: []);
 
   @override
   Future<String> crateApiListModulesJson() {

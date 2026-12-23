@@ -499,3 +499,74 @@ fn engine_slice2_scoped_search_multi_root_modality_size_and_date() {
 
     let _ = fs::remove_dir_all(&base);
 }
+
+#[test]
+fn engine_slice2_scoped_search_fused_merges_visual_and_audio_shards_with_badges() {
+    let base = std::env::temp_dir().join(format!(
+        "nexus_fused_{}",
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos()
+    ));
+    let root = base.join("ws");
+    fs::create_dir_all(&root).unwrap();
+    fs::write(root.join("report.txt"), "Quarterly roadmap review").unwrap();
+    fs::write(root.join("car_photo.png"), b"\x89PNG\r\n\x1a\n").unwrap();
+    fs::write(root.join("clip.mp4"), b"\x00\x00\x00\x18ftypmp42").unwrap();
+
+    let mut engine = EngineSession::open_in_memory().unwrap();
+    engine.open_search_in_ram().unwrap();
+    engine.add_root("r1", "WS", &root).unwrap();
+    engine.index_root("r1", true, None).unwrap();
+    engine.sync_search_outbox(100).unwrap();
+
+    let car_id = engine.exact_path_lookup("car_photo.png").unwrap().unwrap();
+    let vid_id = engine.exact_path_lookup("clip.mp4").unwrap().unwrap();
+
+    let shard_hits = vec![
+        nexus_semantic::ShardVectorHit {
+            shard: nexus_semantic::VectorShardKind::VisualSemantic,
+            chunk_id: 1,
+            file_id: nexus_kernel::FileId(car_id),
+            root_id: nexus_kernel::RootId("r1".to_owned()),
+            modality: nexus_semantic::ChunkModality::Image,
+            score: 0.88,
+            timestamp_ms: None,
+        },
+        nexus_semantic::ShardVectorHit {
+            shard: nexus_semantic::VectorShardKind::VisualSemantic,
+            chunk_id: 2,
+            file_id: nexus_kernel::FileId(vid_id),
+            root_id: nexus_kernel::RootId("r1".to_owned()),
+            modality: nexus_semantic::ChunkModality::VideoScene,
+            score: 0.81,
+            timestamp_ms: Some(15_000),
+        },
+    ];
+
+    let fused = engine
+        .scoped_search_fused(
+            &nexus_api::ScopedSearchQuery {
+                query: "roadmap".to_owned(),
+                limit: 10,
+                ..Default::default()
+            },
+            &shard_hits,
+            &nexus_kernel::CancelToken::new(),
+        )
+        .unwrap();
+    assert!(
+        fused
+            .hits
+            .iter()
+            .any(|h| h.file_id == car_id && h.match_reason == "Visual Match")
+    );
+    assert!(fused.hits.iter().any(|h| {
+        h.file_id == vid_id
+            && h.match_reason == "Visual Match"
+            && h.matched_timestamp_ms == Some(15_000)
+    }));
+
+    let _ = fs::remove_dir_all(&base);
+}

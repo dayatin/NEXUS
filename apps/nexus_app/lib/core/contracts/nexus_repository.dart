@@ -71,6 +71,8 @@ abstract interface class NexusEngineRepository {
     required bool enabled,
     List<String> allowedRoots = const [],
   });
+  Future<List<ModelPackDto>> listModelPacks();
+  Future<MultimodalIndexStatusSummaryDto> getMultimodalIndexStatus();
   Future<List<RecommendationDto>> getRecommendations(
     int fileId, {
     double minKgConfidence = 0.5,
@@ -321,6 +323,13 @@ class UnlinkedEngineRepository implements NexusEngineRepository {
     required bool enabled,
     List<String> allowedRoots = const [],
   }) async =>
+      throw _unlinkedError;
+
+  @override
+  Future<List<ModelPackDto>> listModelPacks() async => throw _unlinkedError;
+
+  @override
+  Future<MultimodalIndexStatusSummaryDto> getMultimodalIndexStatus() async =>
       throw _unlinkedError;
 
   @override

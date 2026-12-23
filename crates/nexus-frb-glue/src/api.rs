@@ -732,6 +732,21 @@ pub fn ask_library_rag_json(
     })
 }
 
+/// Return persisted timestamped transcript locators (`start_ms`, `end_ms`, `excerpt`) for a media file (`Subphase 6.2.3`).
+pub fn list_media_locators_json(file_id: u64) -> Result<String, String> {
+    with_engine(|e| to_json_res(&e.list_media_locators(file_id).map_err(err_json)?))
+}
+
+/// List opt-in local multimodal AI model packs with honest install/checksum status (`Subphase 6.2.1` expanded).
+pub fn list_model_packs_json() -> Result<String, String> {
+    with_engine(|e| to_json_res(&e.list_model_packs()))
+}
+
+/// Return multi-shard `NXV1` vector counts, calibrated `min_score` thresholds & CLI status (`Subphase 6.2.1` expanded).
+pub fn get_multimodal_index_status_json() -> Result<String, String> {
+    with_engine(|e| to_json_res(&e.get_multimodal_index_status().map_err(err_json)?))
+}
+
 /// Return consent-gated local MCP server status and copyable configuration snippet (`Subphase 6.3.2`).
 pub fn get_mcp_status_json(allowed_roots_json: String) -> Result<String, String> {
     let roots: Vec<String> = serde_json::from_str(&allowed_roots_json).map_err(|e| {

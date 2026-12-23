@@ -1,4 +1,4 @@
-//! Layer 5 `EngineSession` — Slice 3 (`S2-P2.2-03`):
+//! Layer 5 `EngineSession` Ã¢â‚¬â€ Slice 3 (`S2-P2.2-03`):
 //! AI classification & honest unavailable RAG, knowledge graph queries, storage analytics,
 //! UTF-8 edit sessions, format support registry, workflow dry-run status, and honest sync status.
 
@@ -25,6 +25,124 @@ use nexus_workflows::{
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
+
+/// Timestamped media citation locator exposed across `nexus-api` and `nexus-frb-glue` (`Subphase 6.2.3`).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MediaLocatorDto {
+    /// Locator kind (`timestamp_ms`).
+    pub kind: String,
+    /// Segment start time in milliseconds.
+    pub start_ms: u64,
+    /// Segment end time in milliseconds.
+    pub end_ms: u64,
+    /// Bounded untrusted transcript excerpt.
+    pub excerpt: String,
+}
+
+/// Summary returned after policy-governed Whisper + optional CLAP audio indexing (`Subphase 6.2.3`).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AudioIndexResultDto {
+    /// Canonical indexed file ID.
+    pub file_id: u64,
+    /// Transcript chunks inserted into SQLite/Tantivy.
+    pub transcript_chunks_indexed: usize,
+    /// Transcript vectors inserted into `text_semantic.nxv1`.
+    pub text_vectors_indexed: usize,
+    /// Audio-event vectors inserted into `audio_event.nxv1`.
+    pub audio_event_vectors_indexed: usize,
+    /// Optional policy throttle/pause reason.
+    pub throttle_reason: Option<String>,
+    /// `indexed`, `paused`, or `unavailable`.
+    pub status: String,
+    /// Timestamped transcript locators persisted for this media file.
+    pub locators: Vec<MediaLocatorDto>,
+}
+
+/// Result returned after policy-governed visual/keyframe + OCR indexing (`Subphase 6.2.2`).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct VisualIndexResultDto {
+    /// Canonical indexed file ID.
+    pub file_id: u64,
+    /// Number of image or video keyframe vectors written to `visual_semantic.nxv1`.
+    pub visual_vectors_indexed: usize,
+    /// Number of OCR text chunks indexed into SQLite/Tantivy.
+    pub ocr_chunks_indexed: usize,
+    /// Optional policy throttle/pause reason (`battery_low`, `thermal_critical`, etc.).
+    pub throttle_reason: Option<String>,
+    /// `indexed`, `paused`, or `unavailable`.
+    pub status: String,
+}
+
+/// Wire DTO mirror of [`nexus_ai::ModelPackSpec`] (`Subphase 6.2.1` expanded).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ModelPackDto {
+    /// Stable pack ID (`text_docs`, `visual_search`, `speech_audio`).
+    pub id: String,
+    /// Human-readable pack title.
+    pub display_name: String,
+    /// Capabilities unlocked offline by this pack.
+    pub description: String,
+    /// Included model names.
+    pub models: Vec<String>,
+    /// SPDX license identifier (`Apache-2.0` / `MIT`).
+    pub license_spdx: String,
+    /// Informational on-disk size estimate in bytes.
+    pub estimated_bytes: u64,
+    /// Recommended free RAM in bytes.
+    pub min_ram_bytes: u64,
+    /// Associated `NXV1` vector shard filenames.
+    pub target_shards: Vec<String>,
+    /// True only when local model weights are detected on disk.
+    pub installed: bool,
+    /// True when a valid 64-char SHA-256 stamp file exists alongside weights.
+    pub checksum_present: bool,
+    /// Honest installation status (`installed` / `not_installed`).
+    pub status: String,
+    /// Local target directory path.
+    pub pack_dir: String,
+}
+
+impl From<nexus_ai::ModelPackSpec> for ModelPackDto {
+    fn from(p: nexus_ai::ModelPackSpec) -> Self {
+        Self {
+            id: p.id.as_str().to_owned(),
+            display_name: p.display_name.to_owned(),
+            description: p.description.to_owned(),
+            models: p.models.into_iter().map(str::to_owned).collect(),
+            license_spdx: p.license_spdx.to_owned(),
+            estimated_bytes: p.estimated_bytes,
+            min_ram_bytes: p.min_ram_bytes,
+            target_shards: p.target_shards.into_iter().map(str::to_owned).collect(),
+            installed: p.installed,
+            checksum_present: p.checksum_present,
+            status: p.status.to_owned(),
+            pack_dir: p.pack_dir.to_string_lossy().into_owned(),
+        }
+    }
+}
+
+/// Summary status for the 3-shard `NXV1` multimodal vector store & optional CLIs (`Subphase 6.2.1` expanded).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct MultimodalIndexStatusSummaryDto {
+    /// Directory backing `text_semantic.nxv1`, `visual_semantic.nxv1`, `audio_event.nxv1`.
+    pub vectors_dir: String,
+    /// Live vector count in `text_semantic.nxv1`.
+    pub text_vectors: usize,
+    /// Live vector count in `visual_semantic.nxv1`.
+    pub visual_vectors: usize,
+    /// Live vector count in `audio_event.nxv1`.
+    pub audio_vectors: usize,
+    /// Active cosine similarity cutoff for text semantic search.
+    pub text_min_score: f32,
+    /// Active cosine similarity cutoff for visual search.
+    pub visual_min_score: f32,
+    /// Active cosine similarity cutoff for audio-event search.
+    pub audio_min_score: f32,
+    /// True when local `tesseract` CLI is callable on host PATH.
+    pub tesseract_available: bool,
+    /// True when local `whisper-cli` is callable on host PATH.
+    pub whisper_available: bool,
+}
 
 /// Serializable local document expiry/action radar finding (`Subphase 6.2.2`).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -236,7 +354,7 @@ pub struct OrganizationPlanItemDto {
     pub already_attached: bool,
     /// Mandatory approval invariant (`true`).
     pub requires_approval: bool,
-    /// Mandatory dry-run invariant (`true` — planning never writes tags).
+    /// Mandatory dry-run invariant (`true` Ã¢â‚¬â€ planning never writes tags).
     pub dry_run: bool,
 }
 
@@ -531,7 +649,7 @@ pub struct LocalAiHealthDto {
     pub models: Vec<String>,
     /// First installed model tag when available.
     pub default_model: Option<String>,
-    /// Always `false` — strictly loopback-only.
+    /// Always `false` Ã¢â‚¬â€ strictly loopback-only.
     pub outbound_network_used: bool,
     /// Honest diagnostic or setup hint.
     pub status_message: String,
@@ -597,6 +715,383 @@ pub struct SyncStatusDto {
 }
 
 impl EngineSession {
+    /// Return persisted timestamped transcript locators for an audio/video file (`Subphase 6.2.3`).
+    pub fn list_media_locators(&self, file_id: u64) -> NexusResult<Vec<MediaLocatorDto>> {
+        let chunks = self.store.list_chunks_for_file(FileId(file_id))?;
+        let mut out = Vec::new();
+        for ch in chunks {
+            if ch.modality != "transcript" {
+                continue;
+            }
+            if let Ok(nexus_domain::CitationLocator::TimestampMs { start_ms, end_ms }) =
+                serde_json::from_str::<nexus_domain::CitationLocator>(&ch.locator_json)
+            {
+                out.push(MediaLocatorDto {
+                    kind: "timestamp_ms".to_owned(),
+                    start_ms,
+                    end_ms,
+                    excerpt: ch.text_excerpt.unwrap_or_default(),
+                });
+            } else if let Ok(v) = serde_json::from_str::<serde_json::Value>(&ch.locator_json)
+                && v.get("kind").and_then(serde_json::Value::as_str) == Some("timestamp_ms")
+                && let (Some(start_ms), Some(end_ms)) = (
+                    v.get("start_ms").and_then(serde_json::Value::as_u64),
+                    v.get("end_ms").and_then(serde_json::Value::as_u64),
+                )
+            {
+                out.push(MediaLocatorDto {
+                    kind: "timestamp_ms".to_owned(),
+                    start_ms,
+                    end_ms,
+                    excerpt: ch.text_excerpt.unwrap_or_default(),
+                });
+            }
+        }
+        out.sort_by_key(|l| l.start_ms);
+        Ok(out)
+    }
+
+    /// Policy-governed Whisper transcript + optional text-embedding + optional CLAP audio-event indexing (`Subphase 6.2.3`).
+    #[allow(clippy::too_many_arguments)]
+    pub fn index_audio_media_with_backends<T, E, A>(
+        &mut self,
+        file_id: u64,
+        audio_bytes: &[u8],
+        snapshot: &nexus_jobs::ResourceSnapshot,
+        base_workers: usize,
+        vectors: &mut nexus_semantic::MultiShardVectorStore,
+        transcriber: Option<&T>,
+        text_embedder: Option<&E>,
+        audio_encoder: Option<&A>,
+    ) -> NexusResult<AudioIndexResultDto>
+    where
+        T: nexus_media::Transcriber,
+        E: nexus_semantic::EmbeddingProvider,
+        A: nexus_semantic::AudioEventEncoder,
+    {
+        let plan = nexus_jobs::plan_multimodal_batch(snapshot, base_workers, 1);
+        if !plan.allowed {
+            return Ok(AudioIndexResultDto {
+                file_id,
+                transcript_chunks_indexed: 0,
+                text_vectors_indexed: 0,
+                audio_event_vectors_indexed: 0,
+                throttle_reason: plan.reason.map(str::to_owned),
+                status: "paused".to_owned(),
+                locators: Vec::new(),
+            });
+        }
+
+        let mut file_ref = self.store.get_file(FileId(file_id))?.ok_or_else(|| {
+            NexusError::new(
+                NexusErrorCode::NotFound,
+                format!("file not found: {file_id}"),
+                false,
+            )
+        })?;
+        let abs_path_str = self.resolve_file_abs_path(file_id)?;
+        let abs_path = Path::new(&abs_path_str);
+
+        let job_id = format!("aud-{}", self.next_job_seq);
+        self.next_job_seq = self.next_job_seq.saturating_add(1);
+        let cancel = self
+            .scheduler
+            .submit(&job_id, "audio_index", 0, None, None)?;
+        let decision = nexus_jobs::evaluate_policy(snapshot, base_workers);
+        let _ = self.scheduler.next_runnable(&decision, None);
+
+        let mut transcript_count = 0usize;
+        let mut text_vecs = 0usize;
+        let mut audio_vecs = 0usize;
+        let mut combined_body = String::new();
+        let mut locators = Vec::new();
+        let mut any_unavailable = false;
+
+        if let Some(stt) = transcriber {
+            match stt.transcribe(abs_path, None, &cancel) {
+                Ok(segments) => {
+                    for (idx, seg) in segments.into_iter().enumerate() {
+                        let trimmed = seg.text.trim();
+                        if trimmed.is_empty() {
+                            continue;
+                        }
+                        let span_hash = nexus_crypto::sha256_bytes(trimmed.as_bytes());
+                        let locator = format!(
+                            r#"{{"kind":"timestamp_ms","start_ms":{},"end_ms":{}}}"#,
+                            seg.start_ms, seg.end_ms
+                        );
+                        let chunk_id = self.store.insert_chunk(
+                            FileId(file_id),
+                            "transcript",
+                            &locator,
+                            Some(trimmed),
+                            &span_hash,
+                            1,
+                        )?;
+                        if !combined_body.is_empty() {
+                            combined_body.push('\n');
+                        }
+                        combined_body.push_str(trimmed);
+                        transcript_count += 1;
+                        locators.push(MediaLocatorDto {
+                            kind: "timestamp_ms".to_owned(),
+                            start_ms: seg.start_ms,
+                            end_ms: seg.end_ms,
+                            excerpt: trimmed.to_owned(),
+                        });
+
+                        if let Some(embedder) = text_embedder
+                            && let Ok(mut vecs) = embedder.embed_batch(&[trimmed], &cancel)
+                            && let Some(emb) = vecs.pop()
+                        {
+                            let _ = idx;
+                            vectors.upsert(
+                                nexus_semantic::VectorShardKind::TextSemantic,
+                                embedder.model_id(),
+                                nexus_semantic::VectorRecord {
+                                    chunk_id: chunk_id as u64,
+                                    file_id: FileId(file_id),
+                                    root_id: &file_ref.root_id,
+                                    modality: nexus_semantic::ChunkModality::Transcript,
+                                    embedding: &emb,
+                                },
+                                Some(seg.start_ms),
+                            )?;
+                            text_vecs += 1;
+                        }
+                    }
+                    if transcript_count > 0
+                        && let Some(idx_ref) = &self.search_index
+                    {
+                        file_ref.tags = self.store.list_tags_for_file(FileId(file_id))?;
+                        idx_ref.upsert_document(&file_ref, &combined_body)?;
+                    }
+                }
+                Err(e) if e.code == NexusErrorCode::ModelUnavailable => {
+                    any_unavailable = true;
+                }
+                Err(e) => {
+                    let _ = self.scheduler.fail(&job_id, e.clone(), None);
+                    return Err(e);
+                }
+            }
+        }
+
+        if let Some(clap) = audio_encoder {
+            match clap.encode_audio_clip(audio_bytes, &cancel) {
+                Ok(emb) => {
+                    let chunk_id = file_id.saturating_mul(10_000).saturating_add(1);
+                    vectors.upsert(
+                        nexus_semantic::VectorShardKind::AudioEvent,
+                        clap.model_id(),
+                        nexus_semantic::VectorRecord {
+                            chunk_id,
+                            file_id: FileId(file_id),
+                            root_id: &file_ref.root_id,
+                            modality: nexus_semantic::ChunkModality::AudioEvent,
+                            embedding: &emb,
+                        },
+                        Some(0),
+                    )?;
+                    audio_vecs += 1;
+                }
+                Err(e) if e.code == NexusErrorCode::ModelUnavailable => {
+                    any_unavailable = true;
+                }
+                Err(e) => {
+                    let _ = self.scheduler.fail(&job_id, e.clone(), None);
+                    return Err(e);
+                }
+            }
+        }
+
+        let _ = self.scheduler.complete(&job_id, None);
+        let status = if transcript_count > 0 || audio_vecs > 0 {
+            "indexed"
+        } else if any_unavailable {
+            "unavailable"
+        } else {
+            "indexed"
+        };
+        Ok(AudioIndexResultDto {
+            file_id,
+            transcript_chunks_indexed: transcript_count,
+            text_vectors_indexed: text_vecs,
+            audio_event_vectors_indexed: audio_vecs,
+            throttle_reason: plan.reason.map(str::to_owned),
+            status: status.to_owned(),
+            locators,
+        })
+    }
+
+    /// Policy-governed image or video-keyframe visual indexing into `visual_semantic.nxv1` + optional OCR (`Subphase 6.2.2`).
+    #[allow(clippy::too_many_arguments)]
+    pub fn index_visual_media_with_backends<V, O>(
+        &mut self,
+        file_id: u64,
+        image_or_keyframes: &[(u64, &[u8])],
+        scene_boundaries_ms: &[u64],
+        duration_ms: u64,
+        snapshot: &nexus_jobs::ResourceSnapshot,
+        base_workers: usize,
+        vectors: &mut nexus_semantic::MultiShardVectorStore,
+        encoder: &V,
+        ocr_engine: Option<&O>,
+    ) -> NexusResult<VisualIndexResultDto>
+    where
+        V: nexus_semantic::VisualEncoder,
+        O: nexus_documents::OcrEngine,
+    {
+        let plan = nexus_jobs::plan_multimodal_batch(
+            snapshot,
+            base_workers,
+            image_or_keyframes.len().max(1),
+        );
+        if !plan.allowed {
+            return Ok(VisualIndexResultDto {
+                file_id,
+                visual_vectors_indexed: 0,
+                ocr_chunks_indexed: 0,
+                throttle_reason: plan.reason.map(str::to_owned),
+                status: "paused".to_owned(),
+            });
+        }
+
+        let mut file_ref = self.store.get_file(FileId(file_id))?.ok_or_else(|| {
+            NexusError::new(
+                NexusErrorCode::NotFound,
+                format!("file not found: {file_id}"),
+                false,
+            )
+        })?;
+        let ext = file_ref.ext.to_ascii_lowercase();
+        let is_video = matches!(ext.as_str(), "mp4" | "mkv" | "mov" | "webm" | "avi" | "m4v");
+        let target_ts: Vec<u64> = if is_video {
+            nexus_semantic::sample_keyframe_timestamps_ms(duration_ms, scene_boundaries_ms)
+        } else {
+            vec![0]
+        };
+
+        let job_id = format!("vis-{}", self.next_job_seq);
+        self.next_job_seq = self.next_job_seq.saturating_add(1);
+        let cancel = self
+            .scheduler
+            .submit(&job_id, "visual_encode", 0, None, None)?;
+        let decision = nexus_jobs::evaluate_policy(snapshot, base_workers);
+        let _ = self.scheduler.next_runnable(&decision, None);
+
+        let mut visual_indexed = 0usize;
+        let mut ocr_indexed = 0usize;
+
+        for (idx, ts) in target_ts.iter().enumerate() {
+            let frame_bytes = image_or_keyframes
+                .iter()
+                .find(|(fts, _)| fts == ts)
+                .or_else(|| image_or_keyframes.get(idx))
+                .map(|(_, b)| *b);
+            let Some(bytes) = frame_bytes else {
+                continue;
+            };
+            let emb = match encoder.encode_image(bytes, &cancel) {
+                Ok(v) => v,
+                Err(e) if e.code == NexusErrorCode::ModelUnavailable => {
+                    let _ = self.scheduler.fail(&job_id, e, None);
+                    return Ok(VisualIndexResultDto {
+                        file_id,
+                        visual_vectors_indexed: visual_indexed,
+                        ocr_chunks_indexed: ocr_indexed,
+                        throttle_reason: plan.reason.map(str::to_owned),
+                        status: "unavailable".to_owned(),
+                    });
+                }
+                Err(e) => {
+                    let _ = self.scheduler.fail(&job_id, e.clone(), None);
+                    return Err(e);
+                }
+            };
+
+            let chunk_id = file_id.saturating_mul(1_000).saturating_add(idx as u64 + 1);
+            let modality = if is_video {
+                nexus_semantic::ChunkModality::VideoScene
+            } else {
+                nexus_semantic::ChunkModality::Image
+            };
+            vectors.upsert(
+                nexus_semantic::VectorShardKind::VisualSemantic,
+                encoder.model_id(),
+                nexus_semantic::VectorRecord {
+                    chunk_id,
+                    file_id: FileId(file_id),
+                    root_id: &file_ref.root_id,
+                    modality,
+                    embedding: &emb,
+                },
+                is_video.then_some(*ts),
+            )?;
+            visual_indexed += 1;
+
+            if !is_video
+                && idx == 0
+                && let Some(ocr) = ocr_engine
+                && let Ok(res) = ocr.recognize_image(bytes, "eng", &cancel)
+            {
+                let trimmed = res.text.trim();
+                if !trimmed.is_empty() {
+                    let span_hash = nexus_crypto::sha256_bytes(trimmed.as_bytes());
+                    self.store.insert_chunk(
+                        FileId(file_id),
+                        "ocr",
+                        r#"{"kind":"region","page":null,"x":0.0,"y":0.0,"w":1.0,"h":1.0}"#,
+                        Some(trimmed),
+                        &span_hash,
+                        1,
+                    )?;
+                    ocr_indexed += 1;
+                    if let Some(idx_ref) = &self.search_index {
+                        file_ref.tags = self.store.list_tags_for_file(FileId(file_id))?;
+                        idx_ref.upsert_document(&file_ref, trimmed)?;
+                    }
+                }
+            }
+        }
+
+        let _ = self.scheduler.complete(&job_id, None);
+        Ok(VisualIndexResultDto {
+            file_id,
+            visual_vectors_indexed: visual_indexed,
+            ocr_chunks_indexed: ocr_indexed,
+            throttle_reason: plan.reason.map(str::to_owned),
+            status: "indexed".to_owned(),
+        })
+    }
+
+    /// List opt-in local multimodal AI model packs with honest disk presence (`Subphase 6.2.1` expanded).
+    pub fn list_model_packs(&self) -> Vec<ModelPackDto> {
+        nexus_ai::list_model_packs(None)
+            .into_iter()
+            .map(ModelPackDto::from)
+            .collect()
+    }
+
+    /// Return live multi-shard `NXV1` vector counts, calibrated `min_score` thresholds & CLI status (`Subphase 6.2.1` expanded).
+    pub fn get_multimodal_index_status(&self) -> NexusResult<MultimodalIndexStatusSummaryDto> {
+        let vectors_dir = nexus_semantic::resolve_default_vectors_dir();
+        let stats = nexus_semantic::MultiShardVectorStore::open_dir(&vectors_dir)?.stats();
+        let ocr = nexus_documents::CliOcrEngine::default();
+        let stt = nexus_media::CliWhisperTranscriber::default();
+        Ok(MultimodalIndexStatusSummaryDto {
+            vectors_dir: stats.vectors_dir.to_string_lossy().into_owned(),
+            text_vectors: stats.text_vectors,
+            visual_vectors: stats.visual_vectors,
+            audio_vectors: stats.audio_vectors,
+            text_min_score: stats.text_min_score,
+            visual_min_score: stats.visual_min_score,
+            audio_min_score: stats.audio_min_score,
+            tesseract_available: ocr.is_available(),
+            whisper_available: stt.is_available(),
+        })
+    }
+
     /// Scan indexed documents for expiry/renewal/action dates, persist in SQLite, and return upcoming items (`Subphase 6.2.2`).
     pub fn scan_expiry_radar(
         &mut self,

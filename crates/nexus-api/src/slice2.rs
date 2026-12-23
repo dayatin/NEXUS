@@ -129,6 +129,12 @@ pub struct RichSearchHitDto {
     /// Optional start timestamp (ms) of the first matching transcript chunk (`Subphase 6.2.1`).
     #[serde(default)]
     pub matched_timestamp_ms: Option<u64>,
+    /// Optional 1-based page number of the first matching document chunk (`Subphase 6.2.4`).
+    #[serde(default)]
+    pub matched_page_number: Option<u32>,
+    /// Human-readable match reason badge (`Visual Match`, `Spoken Word`, `OCR Text`, `Semantic Doc`, `Filename`).
+    #[serde(default)]
+    pub match_reason: String,
     /// BM25 relevance score.
     pub score: f32,
 }
@@ -145,6 +151,8 @@ impl From<SearchHitRich> for RichSearchHitDto {
             mtime_ms: h.mtime_ms,
             snippet: h.snippet,
             matched_timestamp_ms: h.matched_timestamp_ms,
+            matched_page_number: h.matched_page_number,
+            match_reason: h.match_reason,
             score: h.score,
         }
     }
@@ -459,6 +467,106 @@ impl EngineSession {
             self.require_search()?
                 .scoped_search_page(&q, &self.store, cancel)?,
         ))
+    }
+
+    /// Fuse Tantivy BM25 + optional multi-shard `NXV1` vector hits via RRF (`Subphase 6.2.4`).
+    pub fn scoped_search_fused(
+        &self,
+        req: &ScopedSearchQuery,
+        shard_hits: &[nexus_semantic::ShardVectorHit],
+        cancel: &CancelToken,
+    ) -> NexusResult<SearchPageDto> {
+        let mut page = self.scoped_search(req, cancel)?;
+        if shard_hits.is_empty() || page.cancelled {
+            return Ok(page);
+        }
+
+        let bm25_rank: Vec<nexus_search::SearchHit> = page
+            .hits
+            .iter()
+            .map(|h| nexus_search::SearchHit {
+                file_id: FileId(h.file_id),
+                score: h.score,
+            })
+            .collect();
+        let vec_rank: Vec<nexus_semantic::VectorHit> = shard_hits
+            .iter()
+            .map(|h| nexus_semantic::VectorHit {
+                chunk_id: h.chunk_id,
+                file_id: h.file_id,
+                root_id: h.root_id.clone(),
+                modality: h.modality,
+                score: h.score,
+            })
+            .collect();
+        let mut fused =
+            nexus_semantic::rrf_fuse(&bm25_rank, &vec_rank, &nexus_semantic::RrfConfig::default());
+        fused.truncate(req.limit.clamp(1, MAX_PAGE_LIMIT));
+
+        let mut existing_by_id: std::collections::HashMap<u64, RichSearchHitDto> =
+            page.hits.into_iter().map(|h| (h.file_id, h)).collect();
+        let mut vec_by_file: std::collections::HashMap<u64, &nexus_semantic::ShardVectorHit> =
+            std::collections::HashMap::new();
+        for vh in shard_hits {
+            vec_by_file
+                .entry(vh.file_id.0)
+                .and_modify(|cur| {
+                    if vh.score > cur.score {
+                        *cur = vh;
+                    }
+                })
+                .or_insert(vh);
+        }
+
+        let allowed_roots: std::collections::HashSet<&str> =
+            req.root_ids.iter().map(String::as_str).collect();
+        let mut out_hits = Vec::with_capacity(fused.len());
+        for fh in fused {
+            let fid = fh.file_id.0;
+            let mut dto = if let Some(h) = existing_by_id.remove(&fid) {
+                h
+            } else if let Some(file_ref) = self.store.get_file(FileId(fid))? {
+                if !allowed_roots.is_empty() && !allowed_roots.contains(file_ref.root_id.0.as_str())
+                {
+                    continue;
+                }
+                RichSearchHitDto {
+                    file_id: fid,
+                    display_name: file_ref.display_name,
+                    rel_path: file_ref.rel_path,
+                    root_id: file_ref.root_id.0,
+                    ext: file_ref.ext,
+                    size_bytes: file_ref.size_bytes,
+                    mtime_ms: file_ref.mtime_ms,
+                    snippet: None,
+                    matched_timestamp_ms: None,
+                    matched_page_number: None,
+                    match_reason: "Semantic Doc".to_owned(),
+                    score: fh.rrf_score,
+                }
+            } else {
+                continue;
+            };
+            dto.score = fh.rrf_score;
+            if let Some(vh) = vec_by_file.get(&fid) {
+                dto.match_reason = match vh.shard {
+                    nexus_semantic::VectorShardKind::VisualSemantic => "Visual Match".to_owned(),
+                    nexus_semantic::VectorShardKind::AudioEvent => "Audio Event".to_owned(),
+                    nexus_semantic::VectorShardKind::TextSemantic => match vh.modality {
+                        nexus_semantic::ChunkModality::Transcript => "Spoken Word".to_owned(),
+                        nexus_semantic::ChunkModality::Ocr => "OCR Text".to_owned(),
+                        _ => "Semantic Doc".to_owned(),
+                    },
+                };
+                if dto.matched_timestamp_ms.is_none() && vh.timestamp_ms.is_some() {
+                    dto.matched_timestamp_ms = vh.timestamp_ms;
+                }
+            }
+            out_hits.push(dto);
+        }
+        page.total_hits = out_hits.len().max(page.total_hits);
+        page.hits = out_hits;
+        Ok(page)
     }
 
     /// Exact untokenized lookup by root-relative path (`_`-safe).

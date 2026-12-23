@@ -338,6 +338,8 @@ class _GlobalSpotlightDialogState extends State<_GlobalSpotlightDialog> {
         rootId: hit.rootId,
         ext: hit.ext,
         initialPositionMs: hit.matchedTimestampMs,
+        initialPageNumber: hit.matchedPageNumber,
+        matchReason: hit.matchReason,
       );
     } else {
       item.onRun?.call();
@@ -569,12 +571,28 @@ class _GlobalSpotlightDialogState extends State<_GlobalSpotlightDialog> {
     if (items.isEmpty) {
       return Padding(
         padding: const EdgeInsets.all(24),
-        child: Text(
-          _searching
-              ? 'Searching…'
-              : 'No matching files, view, or command.',
-          textAlign: TextAlign.center,
-          style: TextStyle(color: scheme.onSurfaceVariant),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              _searching
+                  ? 'Searching…'
+                  : 'No matching files, view, or command.',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: scheme.onSurfaceVariant),
+            ),
+            if (!_searching && _engineLinked && _query.trim().isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Text(
+                'Tip: Install optional Local AI Model Packs in Settings for offline visual & spoken-word search.',
+                textAlign: TextAlign.center,
+                style: Theme.of(context)
+                    .textTheme
+                    .bodySmall
+                    ?.copyWith(color: surfaces.accentSecondary),
+              ),
+            ],
+          ],
         ),
       );
     }
@@ -616,6 +634,11 @@ class _GlobalSpotlightDialogState extends State<_GlobalSpotlightDialog> {
                 ? Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
+                      if (item.hit!.matchReason.isNotEmpty)
+                        Padding(
+                          padding: const EdgeInsets.only(right: 6),
+                          child: _metaPill(context, item.hit!.matchReason),
+                        ),
                       if (item.hit!.matchedTimestampMs != null)
                         Padding(
                           padding: const EdgeInsets.only(right: 6),
@@ -624,6 +647,14 @@ class _GlobalSpotlightDialogState extends State<_GlobalSpotlightDialog> {
                             _formatMatchTimestamp(
                               item.hit!.matchedTimestampMs!,
                             ),
+                          ),
+                        )
+                      else if (item.hit!.matchedPageNumber != null)
+                        Padding(
+                          padding: const EdgeInsets.only(right: 6),
+                          child: _metaPill(
+                            context,
+                            'p.${item.hit!.matchedPageNumber}',
                           ),
                         ),
                       Text(
@@ -765,6 +796,8 @@ class _GlobalSpotlightDialogState extends State<_GlobalSpotlightDialog> {
                     spacing: 8,
                     runSpacing: 6,
                     children: [
+                      if (hit.matchReason.isNotEmpty)
+                        _metaPill(context, hit.matchReason),
                       _metaPill(context, formatBytes(hit.sizeBytes)),
                       if (hit.mtimeMs > 0)
                         _metaPill(context, formatTimestampUtc(hit.mtimeMs)),
@@ -772,6 +805,11 @@ class _GlobalSpotlightDialogState extends State<_GlobalSpotlightDialog> {
                         _metaPill(
                           context,
                           'Jump @ ${_formatMatchTimestamp(hit.matchedTimestampMs!)}',
+                        )
+                      else if (hit.matchedPageNumber != null)
+                        _metaPill(
+                          context,
+                          'Jump p.${hit.matchedPageNumber}',
                         ),
                     ],
                   ),

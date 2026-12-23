@@ -534,6 +534,16 @@ class RustBridgeEngineRepository implements NexusEngineRepository {
               allowedRootsJson: jsonEncode(allowedRoots),
             ),
           ));
+
+  @override
+  Future<List<ModelPackDto>> listModelPacks() =>
+      _guard(() async => decodeModelPacksJson(await frb.listModelPacksJson()));
+
+  @override
+  Future<MultimodalIndexStatusSummaryDto> getMultimodalIndexStatus() =>
+      _guard(() async => decodeMultimodalIndexStatusSummaryJson(
+            await frb.getMultimodalIndexStatusJson(),
+          ));
 }
 
 /// Resolve a private per-user directory for NEXUS canonical SQLite DB & Tantivy index.

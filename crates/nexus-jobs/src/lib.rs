@@ -4,7 +4,8 @@ pub mod policy;
 pub mod scheduler;
 
 pub use policy::{
-    MIN_DISK_FREE_BYTES, ResourceSnapshot, ThermalState, ThrottleDecision, evaluate_policy,
+    MIN_DISK_FREE_BYTES, MediaJobPlan, ResourceSnapshot, ThermalState, ThrottleDecision,
+    evaluate_policy, plan_multimodal_batch,
 };
 pub use scheduler::{DiagnosticsSnapshot, JobScheduler};
 

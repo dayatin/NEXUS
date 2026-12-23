@@ -6,7 +6,7 @@
 
 **Status Legend**: `[ ] NOT STARTED` · `[~] IN PROGRESS` · `[x] VALIDATED` · `[!] BLOCKED`
 
-> **Count note:** The master specification refers to "31 Subphases" in prose, while explicitly enumerating **32 subphases** across **6 Stages / 14 Phases**. All **32** enumerated subphases are tracked below so none are dropped.
+> **Count note:** Originally 32 subphases (31 mentioned in prose) across 6 Stages / 14 Phases; expanded to **35 subphases** when Phase 6.2 was expanded from 3 to 6 subphases (`6.2.1`–`6.2.6`). All **35** are tracked and validated below.
 
 ---
 
@@ -19,8 +19,8 @@
 | 3 | Visual Media & Document Hub (Photos, Videos, Audio & Docs Organizer) | 2 | 5 | 5 / 5 | `[x] VALIDATED` |
 | 4 | Storage Studio — Duplicate Finder, Size Explorer & Cold-Drive Ghost Index | 3 | 6 | 6 / 6 | `[x] VALIDATED` |
 | 5 | Local AI Core (`GA-10`), Cited RAG & Interactive Spatial Knowledge Graph | 2 | 5 | 5 / 5 | `[x] VALIDATED` |
-| 6 | Futuristic Autonomous Intelligence — Smart Lenses, Multimodal Search, Expiry Radar & Local MCP | 3 | 7 | 7 / 7 | `[x] VALIDATED` |
-| **Total** | | **14** | **32** | **32 / 32** | **`[x] VALIDATED`** |
+| 6 | Futuristic Autonomous Intelligence — Smart Lenses, Multimodal Search, Expiry Radar & Local MCP | 3 | 10 | 10 / 10 | `[x] VALIDATED` |
+| **Total** | | **14** | **35** | **35 / 35** | **`[x] VALIDATED`** |
 
 ---
 
@@ -99,10 +99,13 @@
 - `[x] VALIDATED` **6.1.1** — Ambient Smart Lenses (`classify_file` auto-tagging, `smart_lenses_view.dart`)
 - `[x] VALIDATED` **6.1.2** — Natural-Language Virtual View Builder (`parse_nl_virtual_view`, `save_nl_virtual_view`, `CollectionKind::Smart`, Save button in Spotlight & Smart Lenses, `nl_virtual_view_test.dart`)
 
-#### Phase 6.2: Multimodal Temporal/Visual Search, Expiry Radar & Time Machine
-- `[x] VALIDATED` **6.2.1** — Spoken-Word (Audio/Video) & Visual OCR Search (`check_multimodal_tools_json`, `index_file_multimodal_json`, `evaluate_policy` + `JobScheduler`, Tantivy `matched_timestamp_ms`, `MediaPlayerView.initialPosition`, Spotlight jump badge)
-- `[x] VALIDATED` **6.2.2** — Local Document Expiry & Action Radar (`crates/nexus-documents/src/expiry_radar.rs`, SQLite `expiry_findings`, `scan_expiry_radar_json`, `list_expiry_findings_json`, Home **"Upcoming & Actionable"** Bento card)
-- `[x] VALIDATED` **6.2.3** — Live "Time Machine" Activity Feed & Semantic Diff (`ActivityView` grouped Today/Yesterday/This Week/Earlier feed, category chips, `text_diff_modal.dart`, `time_machine_diff_test.dart`)
+#### Phase 6.2: Universal Offline Multimodal Search (Images, Videos, Audio, Docs), Expiry Radar & Time Machine
+- `[x] VALIDATED` **6.2.1** — Multi-Shard `NXV1` Vector Store & Local Model Pack Manager (`text_semantic.nxv1`, `visual_semantic.nxv1`, `audio_event.nxv1`, calibrated `min_score`, `model_packs.rs`, `list_model_packs_json`, `get_multimodal_index_status_json`, Settings → Local AI Model Packs)
+- `[x] VALIDATED` **6.2.2** — Offline Visual Search for Images & Video Keyframes (`visual_encoder.rs`, `plan_multimodal_batch`, `index_visual_media_with_backends`, `scene_boundaries` + 5s fallback, `visual_search_integration.rs`, `cargo deny` clean)
+- `[x] VALIDATED` **6.2.3** — Offline Spoken-Word & Audio-Event Search (`audio_encoder.rs`, `index_audio_media_with_backends`, `list_media_locators_json`, CLAP `audio_event.nxv1`, `audio_search_integration.rs`)
+- `[x] VALIDATED` **6.2.4** — Unified Multimodal Spotlight Fusion & Jump-To-Locator UI (`rrf_fuse` across Tantivy + 3 `NXV1` shards, match badges `Visual Match`/`Spoken Word`/`OCR Text`/`Semantic Doc`/`Filename`, jump to `timestamp_ms`/`page_number`, `PdfReaderView.initialPage`, `multimodal_search_test.dart`)
+- `[x] VALIDATED` **6.2.5** — Local Document Expiry & Action Radar (`crates/nexus-documents/src/expiry_radar.rs`, SQLite `expiry_findings`, Home **"Upcoming & Actionable"** Bento card — originally validated as prior 6.2.2)
+- `[x] VALIDATED` **6.2.6** — Live "Time Machine" Activity Feed & Semantic Diff (`ActivityView` grouped Today/Yesterday/This Week/Earlier feed, category chips, `text_diff_modal.dart`, `time_machine_diff_test.dart` — originally validated as prior 6.2.3)
 
 #### Phase 6.3: Review-First Magic Rules & Opt-In Local MCP Server
 - `[x] VALIDATED` **6.3.1** — Plain-English Magic Rules with Visual Dry-Run (`WorkflowsView` rule builder, mandatory dry-run gate, reversible `attachTag` + 1-click `detachTag` undo, `magic_rules_test.dart`)

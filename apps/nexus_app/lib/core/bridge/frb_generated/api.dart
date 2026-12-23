@@ -462,6 +462,18 @@ Future<String> askLibraryRagJson({
   model: model,
 );
 
+/// Return persisted timestamped transcript locators (`start_ms`, `end_ms`, `excerpt`) for a media file (`Subphase 6.2.3`).
+Future<String> listMediaLocatorsJson({required BigInt fileId}) =>
+    RustLib.instance.api.crateApiListMediaLocatorsJson(fileId: fileId);
+
+/// List opt-in local multimodal AI model packs with honest install/checksum status (`Subphase 6.2.1` expanded).
+Future<String> listModelPacksJson() =>
+    RustLib.instance.api.crateApiListModelPacksJson();
+
+/// Return multi-shard `NXV1` vector counts, calibrated `min_score` thresholds & CLI status (`Subphase 6.2.1` expanded).
+Future<String> getMultimodalIndexStatusJson() =>
+    RustLib.instance.api.crateApiGetMultimodalIndexStatusJson();
+
 /// Return consent-gated local MCP server status and copyable configuration snippet (`Subphase 6.3.2`).
 Future<String> getMcpStatusJson({required String allowedRootsJson}) => RustLib
     .instance

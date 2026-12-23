@@ -37,6 +37,8 @@ Future<void> showNexusFilePreview(
   required String rootId,
   required String ext,
   int? initialPositionMs,
+  int? initialPageNumber,
+  String? matchReason,
   void Function(String rootId, String relPath)? onOpenInEditor,
 }) {
   return showDialog<void>(
@@ -51,6 +53,8 @@ Future<void> showNexusFilePreview(
       rootId: rootId,
       ext: ext.toLowerCase(),
       initialPositionMs: initialPositionMs,
+      initialPageNumber: initialPageNumber,
+      matchReason: matchReason,
       onOpenInEditor: onOpenInEditor,
     ),
   );
@@ -65,6 +69,8 @@ class _NexusPreviewDialog extends StatefulWidget {
     required this.rootId,
     required this.ext,
     this.initialPositionMs,
+    this.initialPageNumber,
+    this.matchReason,
     this.onOpenInEditor,
   });
 
@@ -75,6 +81,8 @@ class _NexusPreviewDialog extends StatefulWidget {
   final String rootId;
   final String ext;
   final int? initialPositionMs;
+  final int? initialPageNumber;
+  final String? matchReason;
   final void Function(String rootId, String relPath)? onOpenInEditor;
 
   @override
@@ -107,6 +115,8 @@ class _NexusPreviewDialogState extends State<_NexusPreviewDialog> {
           rootId: widget.rootId,
           ext: widget.ext,
           initialPositionMs: widget.initialPositionMs,
+          initialPageNumber: widget.initialPageNumber,
+          matchReason: widget.matchReason,
           onOpenInEditor: widget.onOpenInEditor,
           maximized: _maximized,
           hideHeader: _hideHeader,
@@ -131,6 +141,8 @@ class _NexusPreviewBody extends StatefulWidget {
     required this.onToggleMaximize,
     required this.onToggleHeader,
     this.initialPositionMs,
+    this.initialPageNumber,
+    this.matchReason,
     this.onOpenInEditor,
   });
 
@@ -145,6 +157,8 @@ class _NexusPreviewBody extends StatefulWidget {
   final VoidCallback onToggleMaximize;
   final VoidCallback onToggleHeader;
   final int? initialPositionMs;
+  final int? initialPageNumber;
+  final String? matchReason;
   final void Function(String rootId, String relPath)? onOpenInEditor;
 
   @override
@@ -408,7 +422,10 @@ class _NexusPreviewBodyState extends State<_NexusPreviewBody> {
 
     // Full visual PDFium reader (default for PDFs; user can switch to extracted Text mode).
     if (widget.ext == 'pdf' && _absPath != null && !_pdfTextMode) {
-      return PdfReaderView(absPath: _absPath!);
+      return PdfReaderView(
+        absPath: _absPath!,
+        initialPage: widget.initialPageNumber,
+      );
     }
 
     // Native OS media playback (Windows Media Foundation / AVPlayer / ExoPlayer; zero GPL).
@@ -431,27 +448,35 @@ class _NexusPreviewBodyState extends State<_NexusPreviewBody> {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (header != null)
+          if (header != null || (widget.matchReason != null && widget.matchReason!.isNotEmpty))
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
               child: Wrap(
                 spacing: 8,
                 runSpacing: 6,
                 children: [
-                  NexusStatusPill(
-                    icon: Icons.photo_size_select_actual_outlined,
-                    label: '${header.format.toUpperCase()} · ${header.width}×${header.height}',
-                    color: scheme.primary,
-                  ),
-                  NexusStatusPill(
-                    icon: header.safeForDecode
-                        ? Icons.verified_user_outlined
-                        : Icons.warning_amber_outlined,
-                    label: header.safeForDecode
-                        ? 'EC-08 Safe dimensions'
-                        : (header.warning ?? 'Large image'),
-                    color: header.safeForDecode ? scheme.primary : scheme.error,
-                  ),
+                  if (widget.matchReason != null && widget.matchReason!.isNotEmpty)
+                    NexusStatusPill(
+                      icon: Icons.auto_awesome_outlined,
+                      label: widget.matchReason!,
+                      color: scheme.tertiary,
+                    ),
+                  if (header != null) ...[
+                    NexusStatusPill(
+                      icon: Icons.photo_size_select_actual_outlined,
+                      label: '${header.format.toUpperCase()} · ${header.width}×${header.height}',
+                      color: scheme.primary,
+                    ),
+                    NexusStatusPill(
+                      icon: header.safeForDecode
+                          ? Icons.verified_user_outlined
+                          : Icons.warning_amber_outlined,
+                      label: header.safeForDecode
+                          ? 'EC-08 Safe dimensions'
+                          : (header.warning ?? 'Large image'),
+                      color: header.safeForDecode ? scheme.primary : scheme.error,
+                    ),
+                  ],
                 ],
               ),
             ),

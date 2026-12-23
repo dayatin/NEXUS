@@ -134,3 +134,48 @@ pub fn evaluate_policy(snapshot: &ResourceSnapshot, base_workers: usize) -> Thro
 
     ThrottleDecision::Normal { max_workers: base }
 }
+
+/// Resource-bounded execution plan for a multimodal indexing batch (`Subphase 6.2.2`).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct MediaJobPlan {
+    /// Whether jobs may execute immediately.
+    pub allowed: bool,
+    /// Maximum concurrent workers allowed (`0` when paused).
+    pub max_workers: usize,
+    /// Maximum items permitted in this batch tick.
+    pub batch_limit: usize,
+    /// Optional human-readable throttle/pause reason.
+    pub reason: Option<&'static str>,
+}
+
+/// Plan a background visual/audio indexing batch strictly under [`evaluate_policy`].
+pub fn plan_multimodal_batch(
+    snapshot: &ResourceSnapshot,
+    base_workers: usize,
+    queued_items: usize,
+) -> MediaJobPlan {
+    match evaluate_policy(snapshot, base_workers) {
+        ThrottleDecision::Normal { max_workers } => MediaJobPlan {
+            allowed: true,
+            max_workers,
+            batch_limit: queued_items.min(max_workers.saturating_mul(8)),
+            reason: None,
+        },
+        ThrottleDecision::Throttled {
+            max_workers,
+            reason,
+            ..
+        } => MediaJobPlan {
+            allowed: true,
+            max_workers,
+            batch_limit: queued_items.min(max_workers.saturating_mul(2)),
+            reason: Some(reason),
+        },
+        ThrottleDecision::Paused { reason, .. } => MediaJobPlan {
+            allowed: false,
+            max_workers: 0,
+            batch_limit: 0,
+            reason: Some(reason),
+        },
+    }
+}

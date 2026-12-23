@@ -203,3 +203,15 @@ List<ExpiryFindingDto> decodeExpiryFindingsJson(String raw) =>
 
 McpStatusDto decodeMcpStatusJson(String raw) =>
     McpStatusDto.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+
+List<ModelPackDto> decodeModelPacksJson(String raw) =>
+    (jsonDecode(raw) as List<dynamic>)
+        .map((e) => ModelPackDto.fromJson(e as Map<String, dynamic>))
+        .toList(growable: false);
+
+MultimodalIndexStatusSummaryDto decodeMultimodalIndexStatusSummaryJson(
+  String raw,
+) =>
+    MultimodalIndexStatusSummaryDto.fromJson(
+      jsonDecode(raw) as Map<String, dynamic>,
+    );

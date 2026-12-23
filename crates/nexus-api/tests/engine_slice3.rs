@@ -1115,3 +1115,18 @@ fn engine_slice3_expiry_radar_extracts_and_persists_dates() {
 
     let _ = fs::remove_dir_all(&base);
 }
+
+#[test]
+fn engine_slice3_lists_model_packs_and_multishard_status_honestly() {
+    let engine = EngineSession::open_in_memory().unwrap();
+    let packs = engine.list_model_packs();
+    assert_eq!(packs.len(), 3);
+    assert!(packs.iter().any(|p| p.id == "text_docs"));
+    assert!(packs.iter().any(|p| p.id == "visual_search"));
+    assert!(packs.iter().any(|p| p.id == "speech_audio"));
+
+    let status = engine.get_multimodal_index_status().unwrap();
+    assert!(status.text_min_score > 0.0 && status.text_min_score < 1.0);
+    assert!(status.visual_min_score > 0.0 && status.visual_min_score < 1.0);
+    assert!(status.audio_min_score > 0.0 && status.audio_min_score < 1.0);
+}

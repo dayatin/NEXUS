@@ -37,6 +37,8 @@ pub enum ChunkModality {
     Image = 3,
     /// Video scene keyframe embedding chunk.
     VideoScene = 4,
+    /// Non-speech audio event embedding chunk (optional CLAP shard).
+    AudioEvent = 5,
 }
 
 impl ChunkModality {
@@ -47,6 +49,7 @@ impl ChunkModality {
             2 => Ok(Self::Transcript),
             3 => Ok(Self::Image),
             4 => Ok(Self::VideoScene),
+            5 => Ok(Self::AudioEvent),
             other => Err(NexusError::new(
                 NexusErrorCode::CorruptData,
                 format!("unknown chunk modality tag: {other}"),

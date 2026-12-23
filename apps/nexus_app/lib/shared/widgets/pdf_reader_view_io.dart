@@ -7,9 +7,14 @@ import 'package:pdfrx/pdfrx.dart';
 /// Features: draggable scrollbar thumb, jump-to-page input, zoom controls + fit reset,
 /// live in-PDF text search (`PdfTextSearcher`), and collapsible page outline sidebar.
 class PdfReaderView extends StatefulWidget {
-  const PdfReaderView({super.key, required this.absPath});
+  const PdfReaderView({
+    super.key,
+    required this.absPath,
+    this.initialPage,
+  });
 
   final String absPath;
+  final int? initialPage;
 
   @override
   State<PdfReaderView> createState() => _PdfReaderViewState();
@@ -314,6 +319,12 @@ class _PdfReaderViewState extends State<PdfReaderView> {
                           _zoom = _controller.currentZoom;
                           _outline = outline;
                         });
+                        final initPage = widget.initialPage;
+                        if (initPage != null &&
+                            initPage > 1 &&
+                            initPage <= doc.pages.length) {
+                          _controller.goToPage(pageNumber: initPage);
+                        }
                       },
                       onPageChanged: (page) {
                         if (!mounted || page == null) return;

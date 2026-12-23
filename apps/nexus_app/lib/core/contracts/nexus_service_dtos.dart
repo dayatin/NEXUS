@@ -267,6 +267,8 @@ class RichSearchHitDto {
     this.mtimeMs = 0,
     this.snippet,
     this.matchedTimestampMs,
+    this.matchedPageNumber,
+    this.matchReason = '',
     required this.score,
   });
 
@@ -279,6 +281,8 @@ class RichSearchHitDto {
   final int mtimeMs;
   final String? snippet;
   final int? matchedTimestampMs;
+  final int? matchedPageNumber;
+  final String matchReason;
   final double score;
 
   factory RichSearchHitDto.fromJson(Map<String, dynamic> json) =>
@@ -292,6 +296,8 @@ class RichSearchHitDto {
         mtimeMs: json['mtime_ms'] as int? ?? 0,
         snippet: json['snippet'] as String?,
         matchedTimestampMs: json['matched_timestamp_ms'] as int?,
+        matchedPageNumber: json['matched_page_number'] as int?,
+        matchReason: json['match_reason'] as String? ?? '',
         score: (json['score'] as num).toDouble(),
       );
 }
@@ -790,6 +796,94 @@ class SmartLensBucketDto {
         files: (json['files'] as List<dynamic>? ?? const [])
             .map((e) => FileRef.fromJson(e as Map<String, dynamic>))
             .toList(growable: false),
+      );
+}
+
+/// Opt-in local multimodal AI model pack descriptor (`Subphase 6.2.1` expanded).
+class ModelPackDto {
+  const ModelPackDto({
+    required this.id,
+    required this.displayName,
+    required this.description,
+    this.models = const [],
+    required this.licenseSpdx,
+    required this.estimatedBytes,
+    required this.minRamBytes,
+    this.targetShards = const [],
+    required this.installed,
+    required this.checksumPresent,
+    required this.status,
+    required this.packDir,
+  });
+
+  final String id;
+  final String displayName;
+  final String description;
+  final List<String> models;
+  final String licenseSpdx;
+  final int estimatedBytes;
+  final int minRamBytes;
+  final List<String> targetShards;
+  final bool installed;
+  final bool checksumPresent;
+  final String status;
+  final String packDir;
+
+  factory ModelPackDto.fromJson(Map<String, dynamic> json) => ModelPackDto(
+        id: json['id'] as String,
+        displayName: json['display_name'] as String,
+        description: json['description'] as String? ?? '',
+        models: (json['models'] as List<dynamic>? ?? const [])
+            .map((e) => e as String)
+            .toList(growable: false),
+        licenseSpdx: json['license_spdx'] as String? ?? '',
+        estimatedBytes: json['estimated_bytes'] as int? ?? 0,
+        minRamBytes: json['min_ram_bytes'] as int? ?? 0,
+        targetShards: (json['target_shards'] as List<dynamic>? ?? const [])
+            .map((e) => e as String)
+            .toList(growable: false),
+        installed: json['installed'] as bool? ?? false,
+        checksumPresent: json['checksum_present'] as bool? ?? false,
+        status: json['status'] as String? ?? 'not_installed',
+        packDir: json['pack_dir'] as String? ?? '',
+      );
+}
+
+/// Multi-shard `NXV1` vector counts, calibrated `min_score` thresholds & CLI status (`Subphase 6.2.1` expanded).
+class MultimodalIndexStatusSummaryDto {
+  const MultimodalIndexStatusSummaryDto({
+    required this.vectorsDir,
+    required this.textVectors,
+    required this.visualVectors,
+    required this.audioVectors,
+    required this.textMinScore,
+    required this.visualMinScore,
+    required this.audioMinScore,
+    required this.tesseractAvailable,
+    required this.whisperAvailable,
+  });
+
+  final String vectorsDir;
+  final int textVectors;
+  final int visualVectors;
+  final int audioVectors;
+  final double textMinScore;
+  final double visualMinScore;
+  final double audioMinScore;
+  final bool tesseractAvailable;
+  final bool whisperAvailable;
+
+  factory MultimodalIndexStatusSummaryDto.fromJson(Map<String, dynamic> json) =>
+      MultimodalIndexStatusSummaryDto(
+        vectorsDir: json['vectors_dir'] as String? ?? '',
+        textVectors: json['text_vectors'] as int? ?? 0,
+        visualVectors: json['visual_vectors'] as int? ?? 0,
+        audioVectors: json['audio_vectors'] as int? ?? 0,
+        textMinScore: (json['text_min_score'] as num? ?? 0.28).toDouble(),
+        visualMinScore: (json['visual_min_score'] as num? ?? 0.22).toDouble(),
+        audioMinScore: (json['audio_min_score'] as num? ?? 0.24).toDouble(),
+        tesseractAvailable: json['tesseract_available'] as bool? ?? false,
+        whisperAvailable: json['whisper_available'] as bool? ?? false,
       );
 }
 

@@ -881,6 +881,18 @@ class RustLibWire implements BaseWire {
       _wire__crate__api__get_media_intelligence_jsonPtr
           .asFunction<void Function(int, int)>();
 
+  void wire__crate__api__get_multimodal_index_status_json(int port_) {
+    return _wire__crate__api__get_multimodal_index_status_json(port_);
+  }
+
+  late final _wire__crate__api__get_multimodal_index_status_jsonPtr =
+      _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Int64)>>(
+        'frbgen_nexus_app_wire__crate__api__get_multimodal_index_status_json',
+      );
+  late final _wire__crate__api__get_multimodal_index_status_json =
+      _wire__crate__api__get_multimodal_index_status_jsonPtr
+          .asFunction<void Function(int)>();
+
   void wire__crate__api__get_or_generate_thumbnail_json(
     int port_,
     int file_id,
@@ -1160,6 +1172,18 @@ class RustLibWire implements BaseWire {
       _wire__crate__api__list_expiry_findings_jsonPtr
           .asFunction<void Function(int, int)>();
 
+  void wire__crate__api__list_media_locators_json(int port_, int file_id) {
+    return _wire__crate__api__list_media_locators_json(port_, file_id);
+  }
+
+  late final _wire__crate__api__list_media_locators_jsonPtr =
+      _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Int64, ffi.Uint64)>>(
+        'frbgen_nexus_app_wire__crate__api__list_media_locators_json',
+      );
+  late final _wire__crate__api__list_media_locators_json =
+      _wire__crate__api__list_media_locators_jsonPtr
+          .asFunction<void Function(int, int)>();
+
   void wire__crate__api__list_media_timeline_json(
     int port_,
     ffi.Pointer<wire_cst_list_prim_u_8_strict> root_ids_json,
@@ -1191,6 +1215,18 @@ class RustLibWire implements BaseWire {
               ffi.Pointer<wire_cst_list_prim_u_8_strict>,
             )
           >();
+
+  void wire__crate__api__list_model_packs_json(int port_) {
+    return _wire__crate__api__list_model_packs_json(port_);
+  }
+
+  late final _wire__crate__api__list_model_packs_jsonPtr =
+      _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Int64)>>(
+        'frbgen_nexus_app_wire__crate__api__list_model_packs_json',
+      );
+  late final _wire__crate__api__list_model_packs_json =
+      _wire__crate__api__list_model_packs_jsonPtr
+          .asFunction<void Function(int)>();
 
   void wire__crate__api__list_modules_json(int port_) {
     return _wire__crate__api__list_modules_json(port_);

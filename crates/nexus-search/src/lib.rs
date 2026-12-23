@@ -141,6 +141,10 @@ pub struct SearchHitRich {
     pub snippet: Option<String>,
     /// Optional start timestamp (ms) of the first matching transcript chunk (`Subphase 6.2.1`).
     pub matched_timestamp_ms: Option<u64>,
+    /// Optional 1-based page number of the first matching PDF/doc chunk (`Subphase 6.2.4`).
+    pub matched_page_number: Option<u32>,
+    /// Human-readable match reason badge (`Spoken Word`, `OCR Text`, `Semantic Doc`, `Filename`).
+    pub match_reason: String,
     /// BM25 relevance score.
     pub score: f32,
 }
@@ -590,14 +594,33 @@ impl NexusSearchIndex {
             let Some(file_ref) = store.get_file(file_id)? else {
                 continue;
             };
-            let (matched_timestamp_ms, snippet) =
-                match find_matched_transcript_chunk(store, file_id, query_terms)? {
-                    Some((ts_ms, excerpt)) => {
-                        (Some(ts_ms), build_plain_snippet(&excerpt, query_terms))
-                    }
+            let (matched_timestamp_ms, matched_page_number, match_reason, snippet) =
+                match find_matched_chunk_locator(store, file_id, query_terms)? {
+                    Some(m) => (
+                        m.timestamp_ms,
+                        m.page_number,
+                        m.reason.to_owned(),
+                        build_plain_snippet(&m.excerpt, query_terms),
+                    ),
                     None => {
                         let body = load_body_text(store, file_id)?;
-                        (None, build_plain_snippet(&body, query_terms))
+                        let reason = if !query_terms.is_empty()
+                            && query_terms
+                                .iter()
+                                .any(|t| file_ref.display_name.to_lowercase().contains(t.as_str()))
+                        {
+                            "Filename"
+                        } else if !body.is_empty() {
+                            "Semantic Doc"
+                        } else {
+                            "Filename"
+                        };
+                        (
+                            None,
+                            None,
+                            reason.to_owned(),
+                            build_plain_snippet(&body, query_terms),
+                        )
                     }
                 };
             hits.push(SearchHitRich {
@@ -610,6 +633,8 @@ impl NexusSearchIndex {
                 mtime_ms: file_ref.mtime_ms,
                 snippet,
                 matched_timestamp_ms,
+                matched_page_number,
+                match_reason,
                 score,
             });
         }
@@ -911,35 +936,98 @@ fn parse_timestamp_start_ms(locator_json: &str) -> Option<u64> {
     trimmed[..digits_len].parse::<u64>().ok()
 }
 
-/// Find the earliest matching transcript chunk for `file_id` and return `(start_ms, text_excerpt)`.
-fn find_matched_transcript_chunk(
+/// Parse `"page": <u32>` or `"page_number": <u32>` from a chunk locator JSON string.
+fn parse_page_number(locator_json: &str) -> Option<u32> {
+    if !locator_json.contains("page") && !locator_json.contains("Page") {
+        return None;
+    }
+    let idx = locator_json
+        .find("\"page_number\"")
+        .map(|i| i + "\"page_number\"".len())
+        .or_else(|| locator_json.find("\"page\"").map(|i| i + "\"page\"".len()))?;
+    let rest = &locator_json[idx..];
+    let after_colon = rest.trim_start().strip_prefix(':')?;
+    let trimmed = after_colon.trim_start();
+    let digits_len = trimmed.bytes().take_while(|b| b.is_ascii_digit()).count();
+    if digits_len == 0 {
+        return None;
+    }
+    trimmed[..digits_len].parse::<u32>().ok().filter(|&p| p > 0)
+}
+
+struct MatchedChunkLocator {
+    timestamp_ms: Option<u64>,
+    page_number: Option<u32>,
+    reason: &'static str,
+    excerpt: String,
+}
+
+/// Find the earliest matching chunk locator across transcript, OCR, and text chunks.
+fn find_matched_chunk_locator(
     store: &NexusStore,
     file_id: FileId,
     terms: &[String],
-) -> NexusResult<Option<(u64, String)>> {
+) -> NexusResult<Option<MatchedChunkLocator>> {
     if terms.is_empty() {
         return Ok(None);
     }
     let chunks = store.list_chunks_for_file(file_id)?;
-    let mut best: Option<(u64, String)> = None;
+    let mut best_ts: Option<(u64, String)> = None;
+    let mut best_ocr: Option<String> = None;
+    let mut best_text: Option<(Option<u32>, String)> = None;
     for chunk in chunks {
-        if chunk.modality != "transcript" {
-            continue;
-        }
-        let Some(start_ms) = parse_timestamp_start_ms(&chunk.locator_json) else {
-            continue;
-        };
         let Some(excerpt) = chunk.text_excerpt else {
             continue;
         };
         let lower = excerpt.to_lowercase();
-        if terms.iter().any(|t| lower.contains(t.as_str()))
-            && best.as_ref().is_none_or(|(best_ts, _)| start_ms < *best_ts)
-        {
-            best = Some((start_ms, excerpt));
+        if !terms.iter().any(|t| lower.contains(t.as_str())) {
+            continue;
+        }
+        match chunk.modality.as_str() {
+            "transcript" => {
+                if let Some(start_ms) = parse_timestamp_start_ms(&chunk.locator_json)
+                    && best_ts.as_ref().is_none_or(|(b, _)| start_ms < *b)
+                {
+                    best_ts = Some((start_ms, excerpt));
+                }
+            }
+            "ocr" => {
+                if best_ocr.is_none() {
+                    best_ocr = Some(excerpt);
+                }
+            }
+            _ => {
+                if best_text.is_none() {
+                    best_text = Some((parse_page_number(&chunk.locator_json), excerpt));
+                }
+            }
         }
     }
-    Ok(best)
+    if let Some((ts, excerpt)) = best_ts {
+        return Ok(Some(MatchedChunkLocator {
+            timestamp_ms: Some(ts),
+            page_number: None,
+            reason: "Spoken Word",
+            excerpt,
+        }));
+    }
+    if let Some(excerpt) = best_ocr {
+        return Ok(Some(MatchedChunkLocator {
+            timestamp_ms: None,
+            page_number: None,
+            reason: "OCR Text",
+            excerpt,
+        }));
+    }
+    if let Some((page, excerpt)) = best_text {
+        return Ok(Some(MatchedChunkLocator {
+            timestamp_ms: None,
+            page_number: page,
+            reason: "Semantic Doc",
+            excerpt,
+        }));
+    }
+    Ok(None)
 }
 
 /// Load persisted chunk excerpts from canonical SQLite so outbox sync & rebuilds retain full-text content (`BUG-008`).

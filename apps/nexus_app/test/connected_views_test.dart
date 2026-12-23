@@ -600,6 +600,23 @@ class _FakeLinkedRepository implements NexusEngineRepository {
       );
 
   @override
+  Future<List<ModelPackDto>> listModelPacks() async => const [];
+
+  @override
+  Future<MultimodalIndexStatusSummaryDto> getMultimodalIndexStatus() async =>
+      const MultimodalIndexStatusSummaryDto(
+        vectorsDir: '',
+        textVectors: 0,
+        visualVectors: 0,
+        audioVectors: 0,
+        textMinScore: 0.28,
+        visualMinScore: 0.22,
+        audioMinScore: 0.24,
+        tesseractAvailable: false,
+        whisperAvailable: false,
+      );
+
+  @override
   Future<List<AuditDto>> listAuditLog({int limit = 50}) async => const [];
 
   @override
