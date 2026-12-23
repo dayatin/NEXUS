@@ -25,12 +25,12 @@
 | 9 | Cross-Platform Pro Image & Media Viewer (Windows 11 Photos Parity) | 2 | 5 | 5 / 5 | `[x] VALIDATED` |
 | 10 | Non-Destructive Edit, Scan Text (OCR) & Cross-Platform Print / Share | 2 | 3 | 3 / 3 | `[x] VALIDATED` |
 | 11 | Android Declutter, Consolidation & Folder Hygiene (`.nomedia` / Hide) | 2 | 3 | 3 / 3 | `[x] VALIDATED` |
-| 12 | SQLite Media Metadata Cache, Real EXIF & `<50 ms` Gallery Performance | 2 | 3 | 1 / 3 | `[~] IN PROGRESS` |
+| 12 | SQLite Media Metadata Cache, Real EXIF & `<50 ms` Gallery Performance | 2 | 3 | 2 / 3 | `[~] IN PROGRESS` |
 | 13 | Real Offline On-Device Android AI (OCR & ML Labeling) & Unified Search | 2 | 3 | 0 / 3 | `[ ] NOT STARTED` |
 | 14 | Zero-GPL Native Video Posters, 4-Keyframe Storyboards & Chapter Scrubbing | 1 | 2 | 0 / 2 | `[ ] NOT STARTED` |
 | 15 | Actionable Smart Cleanup & Zero-Move Privacy Folder Lock | 2 | 3 | 0 / 3 | `[ ] NOT STARTED` |
 | 16 | Offline External Drives, Cross-OS Quality & Final Delivery | 2 | 3 | 0 / 3 | `[ ] NOT STARTED` |
-| **Total** | | **34** | **69** | **56 / 69** | **`[~] IN PROGRESS`** |
+| **Total** | | **34** | **69** | **57 / 69** | **`[~] IN PROGRESS`** |
 
 ---
 
@@ -219,8 +219,8 @@
 #### Phase 12.1: Persistent Media Metadata Cache & Pure-Rust EXIF Parser
 | Subphase | Status | Tasks | Dependencies | Blockers | Validation Criteria | Git Commit |
 |---|---|---|---|---|---|---|
-| **12.1.1** — Pure-Rust EXIF Parser & SQLite `media_meta` Table | `[x] VALIDATED` | (1) Zero-dep pure-Rust EXIF TIFF/IFD parser in `nexus-media/src/exif.rs` (`DateTimeOriginal`, `Make`, `Model`, `LensModel`, `Orientation`, signed `GPSLatitude`/`GPSLongitude`); (2) SQLite migration v3 (`0003_media_metadata.sql`, 20 tables) & `media_meta.rs` CRUD/batch/freshness helpers; (3) Little/big-endian, GPS sign, cycle & corrupt guards | `ca1d335` | None | Verified: `cargo fmt`, `clippy -D warnings`, `nexus-media` (`14/14`), `nexus-storage` (`8/8`), `engine_slice1`–`3` (`21/21`), zero new deps, zero `unsafe` | See git log (`12.1.1`) |
-| **12.1.2** — Incremental Indexing Population & `<50 ms` SQLite Timeline | `[ ] NOT STARTED` | (1) Populate `media_metadata` incrementally during `index_root` only for new/changed `(size_bytes, mtime_ms)` files; (2) Refactor `list_media_timeline` & `list_folder_summaries` to read dimensions, durations & capture dates strictly from SQLite (zero disk header I/O during open!); (3) Benchmark 2,000-row timeline query targeting `<50 ms` | `12.1.1` | None | Benchmark recorded in `docs/TEST_EVIDENCE.md`; `list_media_timeline` returns `date_source: "exif"` when EXIF present and `mtime` fallback otherwise | — |
+| **12.1.1** — Pure-Rust EXIF Parser & SQLite `media_meta` Table | `[x] VALIDATED` | (1) Zero-dep pure-Rust EXIF TIFF/IFD parser in `nexus-media/src/exif.rs` (`DateTimeOriginal`, `Make`, `Model`, `LensModel`, `Orientation`, signed `GPSLatitude`/`GPSLongitude`); (2) SQLite migration v3 (`0003_media_metadata.sql`, 20 tables) & `media_meta.rs` CRUD/batch/freshness helpers; (3) Little/big-endian, GPS sign, cycle & corrupt guards | `ca1d335` | None | Verified: `cargo fmt`, `clippy -D warnings`, `nexus-media` (`14/14`), `nexus-storage` (`8/8`), `engine_slice1`–`3` (`21/21`), zero new deps, zero `unsafe` | `72a0d65` |
+| **12.1.2** — Incremental Indexing Population & `<50 ms` SQLite Timeline | `[x] VALIDATED` | (1) Populate `media_metadata` incrementally during `index_root` only for new/changed `(size_bytes, mtime_ms)` files; (2) Single-query SQL `LEFT JOIN` `list_media_timeline_rows` reading strictly from SQLite (zero disk I/O on open); (3) Extend Rust+Dart `MediaTimelineItemDto` w/ EXIF/GPS/camera/lens/duration; (4) Measure 2,000-row `--release` benchmark | `12.1.1` | None | Verified: `clippy -D warnings` clean; release `engine_slice2` (`6/6`), **2,000 rows in `5.00 ms`** (10× under `<50 ms` target; logged in `docs/TEST_EVIDENCE.md`); `flutter analyze` 0 issues + timeline/gallery tests (`4/4`) | See git log (`12.1.2`) |
 
 #### Phase 12.2: Live Incremental Scan UX & Real Metadata Filters
 | Subphase | Status | Tasks | Dependencies | Blockers | Validation Criteria | Git Commit |

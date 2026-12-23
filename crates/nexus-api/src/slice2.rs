@@ -1181,11 +1181,9 @@ impl EngineSession {
         })
     }
 
-    /// Group indexed media items chronologically by `YYYY-MM` (UTC `mtime` fallback when EXIF is absent).
-    ///
-    /// Paginates across up to `10,000` indexed files (matching `list_folder_summaries`) so folders
-    /// beyond row #500 never appear empty, and bounds synchronous image header probes so large mobile
-    /// libraries load rapidly.
+    /// Group indexed media items chronologically by `YYYY-MM`, reading dimensions,
+    /// durations, and EXIF capture dates strictly from SQLite `media_metadata`
+    /// (zero disk header I/O during Gallery open — `Subphase 12.1.2`).
     pub fn list_media_timeline(
         &self,
         root_ids: &[String],
@@ -1193,99 +1191,61 @@ impl EngineSession {
     ) -> NexusResult<Vec<MediaTimelineBucketDto>> {
         const MAX_SCAN: usize = 10_000;
         let exts = nexus_search::modality_extensions(media_type);
-        let filter_roots: std::collections::HashSet<&str> = root_ids
-            .iter()
-            .map(|r| r.trim())
-            .filter(|r| !r.is_empty())
-            .collect();
-        let single_root = if filter_roots.len() == 1 {
-            filter_roots.iter().next().map(|r| RootId((*r).to_owned()))
-        } else {
-            None
-        };
-        // Bound synchronous disk header reads so opening Gallery with 2,000+ photos stays snappy.
-        let max_header_probes = if single_root.is_some() { 250 } else { 150 };
-        let mut header_probes = 0usize;
         let hidden = self.hidden_folder_set();
+        let rows = self
+            .store
+            .list_media_timeline_rows(root_ids, exts, MAX_SCAN)?;
 
         let mut by_month: std::collections::BTreeMap<String, Vec<MediaTimelineItemDto>> =
             std::collections::BTreeMap::new();
-        let lim = nexus_media::MediaLimits::default();
-        let mut offset = 0usize;
-        let mut scanned = 0usize;
-        while scanned < MAX_SCAN {
-            let files = self
-                .store
-                .browse_files(&nexus_storage::collections::BrowseFilter {
-                    root_id: single_root.clone(),
-                    limit: MAX_PAGE_LIMIT,
-                    offset,
-                    ..nexus_storage::collections::BrowseFilter::default()
-                })?;
-            if files.is_empty() {
-                break;
+        for f in rows {
+            let parent_rel = nexus_storage::hidden_folders::parent_folder_rel(&f.rel_path);
+            if nexus_storage::hidden_folders::is_folder_or_ancestor_hidden(
+                &f.root_id,
+                &parent_rel,
+                &hidden,
+            ) {
+                continue;
             }
-            let page_len = files.len();
-            for f in files {
-                scanned += 1;
-                if !filter_roots.is_empty() && !filter_roots.contains(f.root_id.0.as_str()) {
-                    continue;
-                }
-                let parent_rel = nexus_storage::hidden_folders::parent_folder_rel(&f.rel_path);
-                if nexus_storage::hidden_folders::is_folder_or_ancestor_hidden(
-                    &f.root_id.0,
-                    &parent_rel,
-                    &hidden,
-                ) {
-                    continue;
-                }
-                let ext_lower = f.ext.to_ascii_lowercase();
-                if !exts.is_empty() && !exts.contains(&ext_lower.as_str()) {
-                    continue;
-                }
-                let (width, height) = if header_probes < max_header_probes
-                    && matches!(
-                        ext_lower.as_str(),
-                        "png" | "jpg" | "jpeg" | "webp" | "gif" | "bmp"
-                    ) {
-                    header_probes += 1;
-                    self.canonical_root_path(&f.root_id.0)
-                        .ok()
-                        .and_then(|rp| nexus_filesystem::resolve_within_root(&rp, &f.rel_path).ok())
-                        .and_then(|abs| nexus_media::inspect_image_file_header(&abs, &lim).ok())
-                        .map(|h| (Some(h.width), Some(h.height)))
-                        .unwrap_or((None, None))
-                } else {
-                    (None, None)
-                };
-                let month_key = epoch_ms_to_year_month(f.mtime_ms);
-                by_month
-                    .entry(month_key)
-                    .or_default()
-                    .push(MediaTimelineItemDto {
-                        file_id: f.id.0,
-                        display_name: f.display_name,
-                        rel_path: f.rel_path,
-                        root_id: f.root_id.0,
-                        ext: ext_lower,
-                        size_bytes: f.size_bytes,
-                        mtime_ms: f.mtime_ms,
-                        width,
-                        height,
-                        date_source: "mtime".to_owned(),
-                    });
-            }
-            if page_len < MAX_PAGE_LIMIT {
-                break;
-            }
-            offset += page_len;
+            let effective_ms = f.captured_at_ms.unwrap_or(f.mtime_ms);
+            let date_source = if f.captured_at_ms.is_some() {
+                "exif"
+            } else {
+                "mtime"
+            };
+            let month_key = epoch_ms_to_year_month(effective_ms);
+            by_month
+                .entry(month_key)
+                .or_default()
+                .push(MediaTimelineItemDto {
+                    file_id: f.file_id,
+                    display_name: f.display_name,
+                    rel_path: f.rel_path,
+                    root_id: f.root_id,
+                    ext: f.ext,
+                    size_bytes: f.size_bytes,
+                    mtime_ms: f.mtime_ms,
+                    width: f.width,
+                    height: f.height,
+                    duration_ms: f.duration_ms,
+                    captured_at_ms: f.captured_at_ms,
+                    camera_make: f.camera_make,
+                    camera_model: f.camera_model,
+                    lens_model: f.lens_model,
+                    gps_lat: f.gps_lat,
+                    gps_lon: f.gps_lon,
+                    orientation: f.orientation,
+                    date_source: date_source.to_owned(),
+                });
         }
 
         let mut buckets: Vec<MediaTimelineBucketDto> = by_month
             .into_iter()
             .rev()
             .map(|(month_key, mut items)| {
-                items.sort_by_key(|item| std::cmp::Reverse(item.mtime_ms));
+                items.sort_by_key(|item| {
+                    std::cmp::Reverse(item.captured_at_ms.unwrap_or(item.mtime_ms))
+                });
                 MediaTimelineBucketDto { month_key, items }
             })
             .collect();
@@ -1344,7 +1304,7 @@ impl EngineSession {
 }
 
 /// Serializable media item returned inside a [`MediaTimelineBucketDto`].
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct MediaTimelineItemDto {
     /// Canonical file ID.
     pub file_id: u64,
@@ -1360,16 +1320,40 @@ pub struct MediaTimelineItemDto {
     pub size_bytes: u64,
     /// Modification timestamp (Unix ms).
     pub mtime_ms: i64,
-    /// Image width in pixels when inspected safely.
+    /// Image width in pixels when cached in SQLite.
     pub width: Option<u32>,
-    /// Image height in pixels when inspected safely.
+    /// Image height in pixels when cached in SQLite.
     pub height: Option<u32>,
+    /// Audio/video duration in milliseconds when cached in SQLite.
+    #[serde(default)]
+    pub duration_ms: Option<u64>,
+    /// Real EXIF capture timestamp (Unix ms) when present.
+    #[serde(default)]
+    pub captured_at_ms: Option<i64>,
+    /// Camera manufacturer (`Make`) when present.
+    #[serde(default)]
+    pub camera_make: Option<String>,
+    /// Camera model (`Model`) when present.
+    #[serde(default)]
+    pub camera_model: Option<String>,
+    /// Lens model (`LensModel`) when present.
+    #[serde(default)]
+    pub lens_model: Option<String>,
+    /// Signed decimal GPS latitude when present.
+    #[serde(default)]
+    pub gps_lat: Option<f64>,
+    /// Signed decimal GPS longitude when present.
+    #[serde(default)]
+    pub gps_lon: Option<f64>,
+    /// EXIF orientation (`1..=8`) when present.
+    #[serde(default)]
+    pub orientation: Option<u16>,
     /// Source of the timeline date (`"exif"` or `"mtime"`).
     pub date_source: String,
 }
 
 /// Chronological `YYYY-MM` media bucket (`Subphase 3.2.1`).
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct MediaTimelineBucketDto {
     /// Bucket key in `YYYY-MM` UTC format (or `"unknown"` when timestamp unavailable).
     pub month_key: String,

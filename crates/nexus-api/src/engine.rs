@@ -553,6 +553,9 @@ impl EngineSession {
                 if rep.cancelled {
                     let _ = self.scheduler.cancel(&job_id, None);
                 } else {
+                    // Incrementally populate SQLite media_metadata cache (EXIF, dimensions, duration)
+                    // strictly for new/changed files so Gallery opens hit zero disk headers (12.1.2).
+                    let _ = self.populate_media_metadata_incremental(&root.id, &root_path, &cancel);
                     let _ = self.scheduler.complete(&job_id, None);
                 }
                 self.store.append_audit(
@@ -589,6 +592,102 @@ impl EngineSession {
                 Err(e)
             }
         }
+    }
+
+    /// Incrementally extract dimensions, video/audio duration, and real EXIF metadata
+    /// into SQLite `media_metadata` only for files missing from the cache or whose
+    /// `(size_bytes, mtime_ms)` changed (`Subphase 12.1.2`).
+    fn populate_media_metadata_incremental(
+        &mut self,
+        root_id: &RootId,
+        root_path: &Path,
+        cancel: &CancelToken,
+    ) -> NexusResult<usize> {
+        const IMAGE_EXTS: &[&str] = &[
+            "png", "jpg", "jpeg", "webp", "gif", "bmp", "heic", "heif", "tiff", "tif",
+        ];
+        const EXIF_EXTS: &[&str] = &["jpg", "jpeg", "webp", "tiff", "tif"];
+        const AV_EXTS: &[&str] = &[
+            "mp4", "mov", "mkv", "webm", "avi", "m4v", "mp3", "wav", "flac", "ogg", "m4a",
+        ];
+        const MAX_SCAN: usize = 10_000;
+
+        let lim = nexus_media::MediaLimits::default();
+        let mut offset = 0usize;
+        let mut scanned = 0usize;
+        let mut updated = 0usize;
+        while scanned < MAX_SCAN {
+            if cancel.is_cancelled() {
+                break;
+            }
+            let files = self.store.browse_files(&BrowseFilter {
+                root_id: Some(root_id.clone()),
+                limit: MAX_PAGE_LIMIT,
+                offset,
+                ..BrowseFilter::default()
+            })?;
+            if files.is_empty() {
+                break;
+            }
+            let page_len = files.len();
+            for f in files {
+                scanned += 1;
+                if cancel.is_cancelled() {
+                    break;
+                }
+                let ext = f.ext.to_ascii_lowercase();
+                let is_img = IMAGE_EXTS.contains(&ext.as_str());
+                let is_av = AV_EXTS.contains(&ext.as_str());
+                if !is_img && !is_av {
+                    continue;
+                }
+                if !self
+                    .store
+                    .needs_media_metadata_refresh(f.id, f.size_bytes, f.mtime_ms)?
+                {
+                    continue;
+                }
+                let Ok(abs) = nexus_filesystem::resolve_within_root(root_path, &f.rel_path) else {
+                    continue;
+                };
+                let mut rec = nexus_storage::media_meta::MediaMetadataRecord {
+                    file_id: f.id.0,
+                    date_source: "mtime".to_owned(),
+                    updated_size_bytes: f.size_bytes,
+                    updated_mtime_ms: f.mtime_ms,
+                    ..nexus_storage::media_meta::MediaMetadataRecord::default()
+                };
+                if is_img {
+                    if let Ok(header) = nexus_media::inspect_image_file_header(&abs, &lim) {
+                        rec.width = Some(header.width);
+                        rec.height = Some(header.height);
+                    }
+                    if EXIF_EXTS.contains(&ext.as_str())
+                        && let Some(exif) = nexus_media::extract_exif_from_file(&abs)
+                    {
+                        rec.captured_at_ms = exif.captured_at_ms;
+                        rec.camera_make = exif.camera_make;
+                        rec.camera_model = exif.camera_model;
+                        rec.lens_model = exif.lens_model;
+                        rec.gps_lat = exif.gps_lat;
+                        rec.gps_lon = exif.gps_lon;
+                        rec.orientation = exif.orientation;
+                        if rec.captured_at_ms.is_some() {
+                            rec.date_source = "exif".to_owned();
+                        }
+                    }
+                } else if is_av && let Ok(av) = nexus_media::inspect_av_file_header(&abs, &lim) {
+                    rec.duration_ms = av.duration_ms;
+                }
+                self.store.upsert_media_metadata(&rec)?;
+                updated += 1;
+            }
+            if page_len < MAX_PAGE_LIMIT {
+                break;
+            }
+            offset += page_len;
+        }
+        Ok(updated)
     }
 
     /// List immediate accessible entries inside a root-relative directory (safe & paginated).

@@ -472,6 +472,7 @@ fn engine_slice2_scoped_search_multi_root_modality_size_and_date() {
     png_bytes.extend_from_slice(&6u32.to_be_bytes());
     png_bytes.extend_from_slice(&[8, 2, 0, 0, 0, 0, 0, 0, 0]);
     fs::write(root_b.join("photo.png"), png_bytes).expect("rewrite png");
+    engine.index_root("rb", false, None).expect("reindex png");
     let photo_id = engine
         .exact_path_lookup("photo.png")
         .expect("photo lookup")
@@ -759,6 +760,128 @@ fn engine_slice2_timeline_paginates_past_500_and_search_matches_substrings() {
         )
         .expect("search folder");
     assert!(res_folder.hits.iter().any(|h| h.display_name == "shot.png"));
+
+    let _ = fs::remove_dir_all(&base);
+}
+
+#[test]
+fn engine_slice2_caches_exif_and_benchmarks_2000_row_sqlite_timeline() {
+    use std::time::Instant;
+
+    let base = temp_dir("exif-cache-bench");
+    let root = base.join("photos");
+    fs::create_dir_all(&root).expect("mkdir");
+
+    // Synthetic JPEG with SOF0 (640x480) + little-endian EXIF DateTimeOriginal = 2024:05:15 08:30:00.
+    let mut tiff = vec![0u8; 256];
+    tiff[0..4].copy_from_slice(b"II\x2a\x00");
+    tiff[4..8].copy_from_slice(&8u32.to_le_bytes());
+    tiff[8..10].copy_from_slice(&2u16.to_le_bytes()); // 2 IFD0 entries
+    // Model -> "Pixel 9\0" at 120
+    tiff[120..128].copy_from_slice(b"Pixel 9\0");
+    tiff[10..12].copy_from_slice(&0x0110u16.to_le_bytes());
+    tiff[12..14].copy_from_slice(&2u16.to_le_bytes());
+    tiff[14..18].copy_from_slice(&8u32.to_le_bytes());
+    tiff[18..22].copy_from_slice(&120u32.to_le_bytes());
+    // ExifIFD pointer -> 150
+    tiff[22..24].copy_from_slice(&0x8769u16.to_le_bytes());
+    tiff[24..26].copy_from_slice(&4u16.to_le_bytes());
+    tiff[26..30].copy_from_slice(&1u32.to_le_bytes());
+    tiff[30..34].copy_from_slice(&150u32.to_le_bytes());
+    // ExifIFD: DateTimeOriginal -> "2024:05:15 08:30:00\0" at 180
+    tiff[150..152].copy_from_slice(&1u16.to_le_bytes());
+    tiff[180..200].copy_from_slice(b"2024:05:15 08:30:00\0");
+    tiff[152..154].copy_from_slice(&0x9003u16.to_le_bytes());
+    tiff[154..156].copy_from_slice(&2u16.to_le_bytes());
+    tiff[156..160].copy_from_slice(&20u32.to_le_bytes());
+    tiff[160..164].copy_from_slice(&180u32.to_le_bytes());
+
+    let app1_len = (2 + 6 + tiff.len()) as u16;
+    let mut jpeg = vec![0xFF, 0xD8, 0xFF, 0xE1];
+    jpeg.extend_from_slice(&app1_len.to_be_bytes());
+    jpeg.extend_from_slice(b"Exif\0\0");
+    jpeg.extend_from_slice(&tiff);
+    // Minimal SOF0 declaring 640x480
+    jpeg.extend_from_slice(&[
+        0xFF, 0xC0, 0x00, 0x0B, 0x08, 0x01, 0xE0, 0x02, 0x80, 0x01, 0x01, 0x11, 0x00,
+    ]);
+    fs::write(root.join("vacation.jpg"), &jpeg).expect("write exif jpeg");
+
+    let mut engine = EngineSession::open(base.join("db.sqlite")).expect("open");
+    engine
+        .open_search_dir(base.join("tantivy"))
+        .expect("search");
+    engine.add_root("r1", "Photos", &root).expect("add root");
+    engine.index_root("r1", false, None).expect("index");
+
+    // Remove the original file to PROVE list_media_timeline reads strictly from SQLite cache!
+    fs::remove_file(root.join("vacation.jpg")).expect("unlink after index");
+
+    let timeline = engine
+        .list_media_timeline(&["r1".to_owned()], "images")
+        .expect("timeline");
+    assert_eq!(timeline.len(), 1);
+    assert_eq!(timeline[0].month_key, "2024-05");
+    let item = &timeline[0].items[0];
+    assert_eq!(item.date_source, "exif");
+    assert_eq!(item.camera_model.as_deref(), Some("Pixel 9"));
+    assert_eq!((item.width, item.height), (Some(640), Some(480)));
+
+    // Benchmark 2,000 SQLite-cached media rows (no disk reads during timeline query).
+    let mut store = nexus_storage::NexusStore::open(base.join("bench.sqlite"), 1_000).unwrap();
+    store
+        .upsert_root(&nexus_storage::repo::StorageRootRecord {
+            id: nexus_kernel::RootId("r-bench".into()),
+            label: "Bench".into(),
+            canonical_uri: root.to_string_lossy().into_owned(),
+            volume_uuid: None,
+            availability: nexus_domain::Availability::Online,
+            sync_enabled: false,
+            created_at_ms: 1_000,
+        })
+        .unwrap();
+    for i in 0..2_000u64 {
+        let (fid, _) = store
+            .upsert_file(
+                &nexus_storage::repo::UpsertFileInput {
+                    root_id: nexus_kernel::RootId("r-bench".into()),
+                    rel_path: format!("Camera/IMG_{i:04}.jpg"),
+                    display_name: format!("IMG_{i:04}.jpg"),
+                    ext: "jpg".into(),
+                    mime: "image/jpeg".into(),
+                    size_bytes: 100_000 + i,
+                    mtime_ms: 1_700_000_000_000 + (i as i64) * 60_000,
+                    ctime_ms: None,
+                    availability: nexus_domain::Availability::Online,
+                },
+                1_000,
+            )
+            .unwrap();
+        store
+            .upsert_media_metadata(&nexus_storage::media_meta::MediaMetadataRecord {
+                file_id: fid.0,
+                width: Some(4032),
+                height: Some(3024),
+                captured_at_ms: Some(1_700_000_000_000 + (i as i64) * 60_000),
+                camera_model: Some("Pixel 9".into()),
+                date_source: "exif".into(),
+                updated_size_bytes: 100_000 + i,
+                updated_mtime_ms: 1_700_000_000_000 + (i as i64) * 60_000,
+                ..nexus_storage::media_meta::MediaMetadataRecord::default()
+            })
+            .unwrap();
+    }
+    drop(store);
+
+    let bench_engine = EngineSession::open(base.join("bench.sqlite")).expect("open bench");
+    let t0 = Instant::now();
+    let bench_buckets = bench_engine
+        .list_media_timeline(&["r-bench".to_owned()], "images")
+        .expect("bench timeline");
+    let elapsed_ms = t0.elapsed().as_secs_f64() * 1000.0;
+    let total_items: usize = bench_buckets.iter().map(|b| b.items.len()).sum();
+    assert_eq!(total_items, 2_000);
+    println!("BENCH_TIMELINE_2000_ROWS_MS={elapsed_ms:.2}");
 
     let _ = fs::remove_dir_all(&base);
 }

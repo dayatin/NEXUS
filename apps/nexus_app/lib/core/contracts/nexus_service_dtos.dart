@@ -1468,6 +1468,14 @@ class MediaTimelineItemDto {
     required this.mtimeMs,
     this.width,
     this.height,
+    this.durationMs,
+    this.capturedAtMs,
+    this.cameraMake,
+    this.cameraModel,
+    this.lensModel,
+    this.gpsLat,
+    this.gpsLon,
+    this.orientation,
     this.dateSource = 'mtime',
   });
 
@@ -1480,7 +1488,20 @@ class MediaTimelineItemDto {
   final int mtimeMs;
   final int? width;
   final int? height;
+  final int? durationMs;
+  final int? capturedAtMs;
+  final String? cameraMake;
+  final String? cameraModel;
+  final String? lensModel;
+  final double? gpsLat;
+  final double? gpsLon;
+  final int? orientation;
   final String dateSource;
+
+  int get effectiveDateMs => capturedAtMs ?? mtimeMs;
+  bool get hasGps => gpsLat != null && gpsLon != null;
+  bool get hasExif =>
+      capturedAtMs != null || cameraModel != null || lensModel != null || hasGps;
 
   bool get isLandscape => width != null && height != null && width! > height!;
   bool get isPortrait => width != null && height != null && height! > width!;
@@ -1509,6 +1530,14 @@ class MediaTimelineItemDto {
         mtimeMs: json['mtime_ms'] as int,
         width: json['width'] as int?,
         height: json['height'] as int?,
+        durationMs: json['duration_ms'] as int?,
+        capturedAtMs: json['captured_at_ms'] as int?,
+        cameraMake: json['camera_make'] as String?,
+        cameraModel: json['camera_model'] as String?,
+        lensModel: json['lens_model'] as String?,
+        gpsLat: (json['gps_lat'] as num?)?.toDouble(),
+        gpsLon: (json['gps_lon'] as num?)?.toDouble(),
+        orientation: json['orientation'] as int?,
         dateSource: json['date_source'] as String? ?? 'mtime',
       );
 }
