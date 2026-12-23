@@ -7,6 +7,7 @@ import '../../core/theme/nexus_theme.dart';
 import '../../core/theme/theme_controller.dart';
 import '../../shared/widgets/hidden_folders_settings_card.dart';
 import '../../shared/widgets/local_mcp_settings_card.dart';
+import '../../shared/widgets/on_device_ai_settings_card.dart';
 import '../../shared/widgets/model_packs_settings_card.dart';
 import '../../shared/widgets/nexus_empty_state.dart';
 import '../onboarding/onboarding_wizard_sheet.dart';
@@ -69,6 +70,7 @@ class _NexusViewBodyState extends State<NexusViewBody> {
   String? _pendingAiPrompt;
   bool _showOnboarding = true;
   bool _autoOnboardingChecked = false;
+  bool _onDeviceAiEnabled = false;
   int _galleryReloadToken = 0;
 
   @override
@@ -382,6 +384,13 @@ class _NexusViewBodyState extends State<NexusViewBody> {
         ],
         if (PlatformCapabilityProfile.current().supportsLocalMcp) ...[
           LocalMcpSettingsCard(repository: repository),
+          const SizedBox(height: NexusTokens.spaceMd),
+        ],
+        if (PlatformCapabilityProfile.current().isMobile) ...[
+          OnDeviceAiSettingsCard(
+            enabled: _onDeviceAiEnabled,
+            onChanged: (v) => setState(() => _onDeviceAiEnabled = v),
+          ),
           const SizedBox(height: NexusTokens.spaceMd),
         ],
         HiddenFoldersSettingsCard(repository: repository),

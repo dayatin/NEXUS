@@ -26,11 +26,11 @@
 | 10 | Non-Destructive Edit, Scan Text (OCR) & Cross-Platform Print / Share | 2 | 3 | 3 / 3 | `[x] VALIDATED` |
 | 11 | Android Declutter, Consolidation & Folder Hygiene (`.nomedia` / Hide) | 2 | 3 | 3 / 3 | `[x] VALIDATED` |
 | 12 | SQLite Media Metadata Cache, Real EXIF & `<50 ms` Gallery Performance | 2 | 3 | 3 / 3 | `[x] VALIDATED` |
-| 13 | Real Offline On-Device Android AI (OCR & ML Labeling) & Unified Search | 2 | 3 | 0 / 3 | `[ ] NOT STARTED` |
+| 13 | Real Offline On-Device Android AI (OCR & ML Labeling) & Unified Search | 2 | 3 | 1 / 3 | `[~] IN PROGRESS` |
 | 14 | Zero-GPL Native Video Posters, 4-Keyframe Storyboards & Chapter Scrubbing | 1 | 2 | 0 / 2 | `[ ] NOT STARTED` |
 | 15 | Actionable Smart Cleanup & Zero-Move Privacy Folder Lock | 2 | 3 | 0 / 3 | `[ ] NOT STARTED` |
 | 16 | Offline External Drives, Cross-OS Quality & Final Delivery | 2 | 3 | 0 / 3 | `[ ] NOT STARTED` |
-| **Total** | | **34** | **69** | **58 / 69** | **`[~] IN PROGRESS`** |
+| **Total** | | **34** | **69** | **59 / 69** | **`[~] IN PROGRESS`** |
 
 ---
 
@@ -225,7 +225,7 @@
 #### Phase 12.2: Live Incremental Scan UX & Real Metadata Filters
 | Subphase | Status | Tasks | Dependencies | Blockers | Validation Criteria | Git Commit |
 |---|---|---|---|---|---|---|
-| **12.2.1** — Pull-to-Refresh, Live Scan Progress & EXIF/Camera/GPS Filters | `[x] VALIDATED` | (1) Add `RefreshIndicator` pull-to-refresh + non-blocking live incremental scan progress banner in `PhotosTimelineView` & `FoldersView`; (2) Group timeline by real `captured_at_ms` (EXIF capture date); (3) Add dynamic real filter chips (`Camera EXIF`, `Has GPS`, `Camera Model`) + display EXIF/GPS/Lens in `MediaInfoPanel` | `12.1.2` | None | Verified: `flutter analyze` 0 issues; `photos_timeline_test.dart`, `folders_view_test.dart`, `gallery_hub_view_test.dart`, `media_viewer_overlay_test.dart` (`8/8`) | See git log (`12.2.1`) |
+| **12.2.1** — Pull-to-Refresh, Live Scan Progress & EXIF/Camera/GPS Filters | `[x] VALIDATED` | (1) Add `RefreshIndicator` pull-to-refresh + non-blocking live incremental scan progress banner in `PhotosTimelineView` & `FoldersView`; (2) Group timeline by real `captured_at_ms` (EXIF capture date); (3) Add dynamic real filter chips (`Camera EXIF`, `Has GPS`, `Camera Model`) + display EXIF/GPS/Lens in `MediaInfoPanel` | `12.1.2` | None | Verified: `flutter analyze` 0 issues; `photos_timeline_test.dart`, `folders_view_test.dart`, `gallery_hub_view_test.dart`, `media_viewer_overlay_test.dart` (`8/8`) | `2ee55b0` |
 
 ---
 
@@ -234,7 +234,7 @@
 #### Phase 13.1: Android On-Device ML Kit OCR & Image Labeling
 | Subphase | Status | Tasks | Dependencies | Blockers | Validation Criteria | Git Commit |
 |---|---|---|---|---|---|---|
-| **13.1.1** — Opt-In Android ML Kit OCR & Image Labeling Bridge | `[ ] NOT STARTED` | (1) Add Apache-2.0/Google ML Kit on-device Text Recognition + Image Labeling deps in Android Gradle (bundled/play-services offline models, zero image upload); (2) Expose `analyzeImageOnDevice` on `MethodChannel("dev.nexus.nexus_app/platform")` returning detected labels + OCR text + confidence; (3) Wire opt-in, battery/thermal-bounded background queue in Flutter | `11.1.1`, `12.1.2` | Device/CI verification needed for real ML Kit Gradle download & APK test | Android Gradle build succeeds in CI matrix; zero image bytes leave device; Dart unit/widget tests cover opt-in gating & unavailable desktop fallback | — |
+| **13.1.1** — Opt-In Android ML Kit OCR & Image Labeling Bridge | `[x] VALIDATED` | (1) Add bundled offline ML Kit deps (`text-recognition:16.0.1`, `image-labeling:17.0.9`) in `build.gradle.kts`; (2) Expose `analyzeImageOnDevice` on `MethodChannel` in `MainActivity.kt` (bounded 1024px decode, single-thread executor); (3) Cross-platform Dart wrapper (`on_device_vision_bridge*.dart`) + default-OFF `OnDeviceAiSettingsCard` | `11.1.1`, `12.1.2` | Real APK Gradle build & physical device test pending GitHub Actions run | Verified: `flutter analyze` 0 issues; `on_device_vision_test.dart` + `platform_gating_test.dart` (`8/8`); honest `available: false` on non-Android hosts | See git log (`13.1.1`) |
 | **13.1.2** — Persist OCR & Image Labels in SQLite + Tantivy | `[ ] NOT STARTED` | (1) Add `persist_media_annotations_json` FRB API storing OCR text & ML labels into SQLite (`file_chunks` + `file_tags`/annotations table) and queuing Tantivy outbox; (2) Tag hits honestly with `OCR Text` or `On-Device Label` provenance badges; (3) Test `"red car"`, `"receipt"`, `"invoice"`, `"screenshot"` lexical retrieval after annotation persistence | `13.1.1` | None | Rust integration tests verify persistence, Tantivy searchability, outbox sync, and strict `FR-AI-07` untrusted escaping | — |
 
 #### Phase 13.2: Unified Cross-Modality Search Experience

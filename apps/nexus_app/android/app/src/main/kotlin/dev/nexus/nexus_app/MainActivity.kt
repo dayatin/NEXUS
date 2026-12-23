@@ -3,18 +3,26 @@ package dev.nexus.nexus_app
 import android.Manifest
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.media.MediaMetadataRetriever
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import com.google.android.gms.tasks.Tasks
+import com.google.mlkit.vision.common.InputImage
+import com.google.mlkit.vision.label.ImageLabeling
+import com.google.mlkit.vision.label.defaults.ImageLabelerOptions
+import com.google.mlkit.vision.text.TextRecognition
+import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
 import java.io.FileOutputStream
 import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 
 class MainActivity : FlutterActivity() {
     companion object {
@@ -24,7 +32,19 @@ class MainActivity : FlutterActivity() {
 
     private var pendingPermResult: MethodChannel.Result? = null
     private val thumbExecutor = Executors.newFixedThreadPool(2)
+    private val mlExecutor = Executors.newSingleThreadExecutor()
     private val mainHandler = Handler(Looper.getMainLooper())
+    private val textRecognizer by lazy {
+        TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
+    }
+    private val imageLabeler by lazy {
+        ImageLabeling.getClient(
+            ImageLabelerOptions.Builder()
+                .setConfidenceThreshold(0.55f)
+                .build(),
+        )
+    }
+    private var mlInitialized = false
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -45,6 +65,26 @@ class MainActivity : FlutterActivity() {
                         thumbExecutor.execute {
                             val ok = extractVideoThumbnailPng(sourcePath, cachePath, maxPx)
                             mainHandler.post { result.success(ok) }
+                        }
+                    }
+                    "analyzeImageOnDevice" -> {
+                        val sourcePath = call.argument<String>("sourcePath")
+                        val minConfidence =
+                            (call.argument<Double>("minConfidence") ?: 0.55).toFloat()
+                        if (sourcePath.isNullOrBlank()) {
+                            result.success(
+                                mapOf(
+                                    "available" to true,
+                                    "ocrText" to "",
+                                    "labels" to emptyList<Map<String, Any>>(),
+                                    "error" to "empty path",
+                                ),
+                            )
+                            return@setMethodCallHandler
+                        }
+                        mlExecutor.execute {
+                            val payload = analyzeImageOnDevice(sourcePath, minConfidence)
+                            mainHandler.post { result.success(payload) }
                         }
                     }
                     "ensureStoragePermissions" -> {
@@ -99,7 +139,91 @@ class MainActivity : FlutterActivity() {
 
     override fun onDestroy() {
         thumbExecutor.shutdownNow()
+        mlExecutor.shutdownNow()
+        if (mlInitialized) {
+            try {
+                textRecognizer.close()
+            } catch (_: Exception) {
+            }
+            try {
+                imageLabeler.close()
+            } catch (_: Exception) {
+            }
+        }
         super.onDestroy()
+    }
+
+    private fun decodeBoundedBitmap(sourcePath: String, maxEdge: Int = 1024): Bitmap? {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(sourcePath, bounds)
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+        var sample = 1
+        while (bounds.outWidth / sample > maxEdge || bounds.outHeight / sample > maxEdge) {
+            sample *= 2
+        }
+        val opts = BitmapFactory.Options().apply { inSampleSize = sample }
+        return BitmapFactory.decodeFile(sourcePath, opts)
+    }
+
+    private fun analyzeImageOnDevice(
+        sourcePath: String,
+        minConfidence: Float,
+    ): Map<String, Any> {
+        val file = File(sourcePath)
+        if (!file.isFile) {
+            return mapOf(
+                "available" to true,
+                "ocrText" to "",
+                "labels" to emptyList<Map<String, Any>>(),
+                "error" to "file not found",
+            )
+        }
+        var bitmap: Bitmap? = null
+        return try {
+            bitmap = decodeBoundedBitmap(sourcePath, 1024) ?: return mapOf(
+                "available" to true,
+                "ocrText" to "",
+                "labels" to emptyList<Map<String, Any>>(),
+                "error" to "decode failed",
+            )
+            mlInitialized = true
+            val input = InputImage.fromBitmap(bitmap, 0)
+            val ocrTask = textRecognizer.process(input)
+            val labelTask = imageLabeler.process(input)
+            val ocrText = try {
+                Tasks.await(ocrTask, 10, TimeUnit.SECONDS).text.trim()
+            } catch (_: Exception) {
+                ""
+            }
+            val labels = try {
+                Tasks.await(labelTask, 10, TimeUnit.SECONDS)
+                    .filter { it.confidence >= minConfidence }
+                    .sortedByDescending { it.confidence }
+                    .take(12)
+                    .map {
+                        mapOf(
+                            "text" to it.text.trim(),
+                            "confidence" to it.confidence.toDouble(),
+                        )
+                    }
+            } catch (_: Exception) {
+                emptyList<Map<String, Any>>()
+            }
+            mapOf(
+                "available" to true,
+                "ocrText" to ocrText,
+                "labels" to labels,
+            )
+        } catch (e: Exception) {
+            mapOf(
+                "available" to true,
+                "ocrText" to "",
+                "labels" to emptyList<Map<String, Any>>(),
+                "error" to (e.message ?: "ml kit error"),
+            )
+        } finally {
+            bitmap?.recycle()
+        }
     }
 
     private fun extractVideoThumbnailPng(
