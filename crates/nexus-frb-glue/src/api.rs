@@ -927,3 +927,18 @@ pub fn restore_bin_item_json(bin_id: String) -> Result<String, String> {
 pub fn empty_bin_json(approval_token: String) -> Result<String, String> {
     with_engine(|e| to_json_res(&e.empty_bin(&approval_token).map_err(err_json)?))
 }
+
+/// Hide a folder from Gallery & Folders views without moving or altering originals (`Subphase 11.2.1`).
+pub fn hide_folder_json(root_id: String, rel_path: String) -> Result<String, String> {
+    with_engine(|e| to_json_res(&e.hide_folder(&root_id, &rel_path).map_err(err_json)?))
+}
+
+/// Unhide a previously user-hidden folder (`Subphase 11.2.1`).
+pub fn unhide_folder_json(root_id: String, rel_path: String) -> Result<bool, String> {
+    with_engine(|e| e.unhide_folder(&root_id, &rel_path).map_err(err_json))
+}
+
+/// List all user-hidden and `.nomedia`-excluded folders as JSON (`Subphase 11.2.1`).
+pub fn list_hidden_folders_json() -> Result<String, String> {
+    with_engine(|e| to_json_res(&e.list_hidden_folders().map_err(err_json)?))
+}

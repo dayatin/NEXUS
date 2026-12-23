@@ -20,11 +20,11 @@ fn sample_root(id: &str) -> StorageRootRecord {
 }
 
 #[test]
-fn migration_creates_all_18_tables_and_is_idempotent() {
+fn migration_creates_all_19_tables_and_is_idempotent() {
     let mut store = NexusStore::open_in_memory(1_000).expect("open");
-    assert_eq!(store.schema_version().expect("version"), 1);
+    assert_eq!(store.schema_version().expect("version"), 2);
     let tables = store.table_names().expect("tables");
-    assert_eq!(tables.len(), 18, "tables: {tables:?}");
+    assert_eq!(tables.len(), 19, "tables: {tables:?}");
     for expected in [
         "storage_roots",
         "files",
@@ -44,11 +44,64 @@ fn migration_creates_all_18_tables_and_is_idempotent() {
         "sync_state",
         "search_outbox",
         "schema_migrations",
+        "hidden_folders",
     ] {
         assert!(tables.contains(&expected.to_string()), "missing {expected}");
     }
-    assert_eq!(store.migrate(2_000).expect("re-migrate"), 1);
+    assert_eq!(store.migrate(2_000).expect("re-migrate"), 2);
     assert!(store.integrity_check().expect("integrity"));
+}
+
+#[test]
+fn hidden_folders_persist_reject_traversal_and_match_ancestors() {
+    use nexus_storage::hidden_folders::is_folder_or_ancestor_hidden;
+    use std::collections::HashSet;
+
+    let mut store = NexusStore::open_in_memory(1_000).expect("open");
+    store.upsert_root(&sample_root("r1")).expect("root");
+
+    assert!(
+        store
+            .hide_folder("r1", "../escape", "user_hidden", 10)
+            .is_err()
+    );
+    let rec = store
+        .hide_folder("r1", r"WhatsApp\Statuses\", "user_hidden", 1_500)
+        .expect("hide");
+    assert_eq!(rec.rel_path, "WhatsApp/Statuses");
+
+    let list = store.list_hidden_folders().expect("list");
+    assert_eq!(list.len(), 1);
+    let set: HashSet<(String, String)> =
+        list.into_iter().map(|h| (h.root_id, h.rel_path)).collect();
+    assert!(is_folder_or_ancestor_hidden(
+        "r1",
+        "WhatsApp/Statuses",
+        &set
+    ));
+    assert!(is_folder_or_ancestor_hidden(
+        "r1",
+        "WhatsApp/Statuses/Sub",
+        &set
+    ));
+    assert!(!is_folder_or_ancestor_hidden("r1", "WhatsApp/Media", &set));
+    assert!(!is_folder_or_ancestor_hidden(
+        "r2",
+        "WhatsApp/Statuses",
+        &set
+    ));
+
+    assert!(
+        store
+            .unhide_folder("r1", "WhatsApp/Statuses")
+            .expect("unhide")
+    );
+    assert!(
+        !store
+            .unhide_folder("r1", "WhatsApp/Statuses")
+            .expect("unhide again")
+    );
+    assert!(store.list_hidden_folders().expect("empty").is_empty());
 }
 
 #[test]

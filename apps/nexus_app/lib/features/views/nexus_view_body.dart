@@ -5,6 +5,7 @@ import '../../core/navigation/nexus_destinations.dart';
 import '../../core/platform/platform_profile.dart';
 import '../../core/theme/nexus_theme.dart';
 import '../../core/theme/theme_controller.dart';
+import '../../shared/widgets/hidden_folders_settings_card.dart';
 import '../../shared/widgets/local_mcp_settings_card.dart';
 import '../../shared/widgets/model_packs_settings_card.dart';
 import '../../shared/widgets/nexus_empty_state.dart';
@@ -383,6 +384,8 @@ class _NexusViewBodyState extends State<NexusViewBody> {
           LocalMcpSettingsCard(repository: repository),
           const SizedBox(height: NexusTokens.spaceMd),
         ],
+        HiddenFoldersSettingsCard(repository: repository),
+        const SizedBox(height: NexusTokens.spaceMd),
         _systemAndLicensingCard(context),
       ],
     );

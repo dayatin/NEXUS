@@ -588,3 +588,25 @@ Future<String> restoreBinItemJson({required String binId}) =>
 /// Permanently empty the NEXUS Recycle Bin (requires `APPROVE-EMPTY-BIN:` token) as JSON (`Subphase 8.1.2`).
 Future<String> emptyBinJson({required String approvalToken}) =>
     RustLib.instance.api.crateApiEmptyBinJson(approvalToken: approvalToken);
+
+/// Hide a folder from Gallery & Folders views without moving or altering originals (`Subphase 11.2.1`).
+Future<String> hideFolderJson({
+  required String rootId,
+  required String relPath,
+}) => RustLib.instance.api.crateApiHideFolderJson(
+  rootId: rootId,
+  relPath: relPath,
+);
+
+/// Unhide a previously user-hidden folder (`Subphase 11.2.1`).
+Future<bool> unhideFolderJson({
+  required String rootId,
+  required String relPath,
+}) => RustLib.instance.api.crateApiUnhideFolderJson(
+  rootId: rootId,
+  relPath: relPath,
+);
+
+/// List all user-hidden and `.nomedia`-excluded folders as JSON (`Subphase 11.2.1`).
+Future<String> listHiddenFoldersJson() =>
+    RustLib.instance.api.crateApiListHiddenFoldersJson();

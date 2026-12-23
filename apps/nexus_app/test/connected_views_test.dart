@@ -654,6 +654,20 @@ class _FakeLinkedRepository implements NexusEngineRepository {
       const EmptyBinResultDto(deletedCount: 0, reclaimedBytes: 0);
 
   @override
+  Future<HiddenFolderDto> hideFolder(String rootId, String relPath) async =>
+      HiddenFolderDto(
+        rootId: rootId,
+        relPath: relPath,
+        reason: 'user_hidden',
+      );
+
+  @override
+  Future<bool> unhideFolder(String rootId, String relPath) async => false;
+
+  @override
+  Future<List<HiddenFolderDto>> listHiddenFolders() async => const [];
+
+  @override
   Future<List<AuditDto>> listAuditLog({int limit = 50}) async => const [];
 
   @override

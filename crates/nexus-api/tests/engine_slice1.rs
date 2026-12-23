@@ -266,3 +266,76 @@ fn engine_folder_summaries_and_safe_create_folder() {
 
     let _ = fs::remove_dir_all(&base);
 }
+
+#[test]
+fn engine_hidden_folders_and_nomedia_exclude_without_moving_originals() {
+    let base = temp_dir("hidden-nomedia");
+    let root = base.join("media");
+    let camera = root.join("Camera");
+    let cache = root.join("AppCache");
+    let wa_status = root.join("WhatsApp").join("Statuses");
+    fs::create_dir_all(&camera).expect("mkdir camera");
+    fs::create_dir_all(&cache).expect("mkdir cache");
+    fs::create_dir_all(&wa_status).expect("mkdir statuses");
+
+    fs::write(camera.join("visible.jpg"), b"\xff\xd8\xff").expect("write visible");
+    fs::write(cache.join("junk.png"), b"\x89PNG\r\n\x1a\n").expect("write junk");
+    fs::write(cache.join(".nomedia"), b"").expect("write nomedia");
+    fs::write(wa_status.join("status.jpg"), b"\xff\xd8\xff").expect("write status");
+
+    let mut engine = EngineSession::open(base.join("db.sqlite")).expect("open");
+    engine
+        .open_search_dir(base.join("tantivy"))
+        .expect("search");
+    engine.add_root("r1", "Media", &root).expect("add root");
+    engine.index_root("r1", false, None).expect("index");
+
+    // `.nomedia` folder is excluded automatically even before any manual hide.
+    let folders_initial = engine
+        .list_folder_summaries(&[], true, "name")
+        .expect("summaries");
+    let names_initial: Vec<&str> = folders_initial.iter().map(|f| f.name.as_str()).collect();
+    assert!(names_initial.contains(&"Camera"));
+    assert!(names_initial.contains(&"Statuses"));
+    assert!(!names_initial.contains(&"AppCache"));
+
+    // User hides WhatsApp/Statuses -> excluded from both folders & timeline, originals untouched.
+    engine.hide_folder("r1", "WhatsApp/Statuses").expect("hide");
+    assert!(wa_status.join("status.jpg").is_file());
+
+    let folders_after = engine
+        .list_folder_summaries(&[], true, "name")
+        .expect("summaries after");
+    assert_eq!(folders_after.len(), 1);
+    assert_eq!(folders_after[0].name, "Camera");
+
+    let timeline_after = engine
+        .list_media_timeline(&["r1".to_owned()], "images")
+        .expect("timeline after");
+    let file_names: Vec<&str> = timeline_after
+        .iter()
+        .flat_map(|b| b.items.iter().map(|i| i.display_name.as_str()))
+        .collect();
+    assert_eq!(file_names, vec!["visible.jpg"]);
+
+    let hidden_list = engine.list_hidden_folders().expect("list hidden");
+    assert!(hidden_list.iter().any(|h| h.reason == "user_hidden"));
+    assert!(hidden_list.iter().any(|h| h.reason == "nomedia"));
+
+    // Unhide restores WhatsApp/Statuses cleanly.
+    assert!(
+        engine
+            .unhide_folder("r1", "WhatsApp/Statuses")
+            .expect("unhide")
+    );
+    let folders_restored = engine
+        .list_folder_summaries(&[], true, "name")
+        .expect("summaries restored");
+    assert_eq!(folders_restored.len(), 2);
+
+    let audit = engine.list_audit_log(20).expect("audit");
+    assert!(audit.iter().any(|a| a.action == "folder_hide"));
+    assert!(audit.iter().any(|a| a.action == "folder_unhide"));
+
+    let _ = fs::remove_dir_all(&base);
+}

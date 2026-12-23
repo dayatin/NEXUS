@@ -156,6 +156,9 @@ abstract interface class NexusEngineRepository {
     String mediaType = 'images',
   });
   Future<MediaIntelligenceDto> getMediaIntelligence(int fileId);
+  Future<HiddenFolderDto> hideFolder(String rootId, String relPath);
+  Future<bool> unhideFolder(String rootId, String relPath);
+  Future<List<HiddenFolderDto>> listHiddenFolders();
 }
 
 /// Honest pre-link repository used before `flutter_rust_bridge` 2.13.0 native linking (`S2-P2.1-02`).
@@ -385,6 +388,18 @@ class UnlinkedEngineRepository implements NexusEngineRepository {
 
   @override
   Future<EmptyBinResultDto> emptyBin(String approvalToken) async =>
+      throw _unlinkedError;
+
+  @override
+  Future<HiddenFolderDto> hideFolder(String rootId, String relPath) async =>
+      throw _unlinkedError;
+
+  @override
+  Future<bool> unhideFolder(String rootId, String relPath) async =>
+      throw _unlinkedError;
+
+  @override
+  Future<List<HiddenFolderDto>> listHiddenFolders() async =>
       throw _unlinkedError;
 
   @override

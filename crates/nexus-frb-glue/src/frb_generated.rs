@@ -39,7 +39,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueNom,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -1951368526;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -612367649;
 
 // Section: executor
 
@@ -785,6 +785,29 @@ fn wire__crate__api__handle_mcp_jsonrpc_json_impl(
         },
     )
 }
+fn wire__crate__api__hide_folder_json_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    root_id: impl CstDecode<String>,
+    rel_path: impl CstDecode<String>,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::DcoCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "hide_folder_json",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let api_root_id = root_id.cst_decode();
+            let api_rel_path = rel_path.cst_decode();
+            move |context| {
+                transform_result_dco::<_, _, String>((move || {
+                    let output_ok = crate::api::hide_folder_json(api_root_id, api_rel_path)?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
 fn wire__crate__api__index_file_multimodal_json_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     file_id: impl CstDecode<u64>,
@@ -1111,6 +1134,25 @@ fn wire__crate__api__list_folder_summaries_json_impl(
                         api_media_only,
                         api_sort,
                     )?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
+fn wire__crate__api__list_hidden_folders_json_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::DcoCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "list_hidden_folders_json",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            move |context| {
+                transform_result_dco::<_, _, String>((move || {
+                    let output_ok = crate::api::list_hidden_folders_json()?;
                     std::result::Result::Ok(output_ok)
                 })())
             }
@@ -2017,6 +2059,29 @@ fn wire__crate__api__undo_edit_json_impl(
         },
     )
 }
+fn wire__crate__api__unhide_folder_json_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    root_id: impl CstDecode<String>,
+    rel_path: impl CstDecode<String>,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::DcoCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "unhide_folder_json",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let api_root_id = root_id.cst_decode();
+            let api_rel_path = rel_path.cst_decode();
+            move |context| {
+                transform_result_dco::<_, _, String>((move || {
+                    let output_ok = crate::api::unhide_folder_json(api_root_id, api_rel_path)?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
 
 // Section: dart2rust
 
@@ -2613,6 +2678,15 @@ mod io {
     }
 
     #[unsafe(no_mangle)]
+    pub extern "C" fn frbgen_nexus_app_wire__crate__api__hide_folder_json(
+        port_: i64,
+        root_id: *mut wire_cst_list_prim_u_8_strict,
+        rel_path: *mut wire_cst_list_prim_u_8_strict,
+    ) {
+        wire__crate__api__hide_folder_json_impl(port_, root_id, rel_path)
+    }
+
+    #[unsafe(no_mangle)]
     pub extern "C" fn frbgen_nexus_app_wire__crate__api__index_file_multimodal_json(
         port_: i64,
         file_id: u64,
@@ -2732,6 +2806,11 @@ mod io {
         sort: *mut wire_cst_list_prim_u_8_strict,
     ) {
         wire__crate__api__list_folder_summaries_json_impl(port_, root_ids_json, media_only, sort)
+    }
+
+    #[unsafe(no_mangle)]
+    pub extern "C" fn frbgen_nexus_app_wire__crate__api__list_hidden_folders_json(port_: i64) {
+        wire__crate__api__list_hidden_folders_json_impl(port_)
     }
 
     #[unsafe(no_mangle)]
@@ -3068,6 +3147,15 @@ mod io {
         session_id: *mut wire_cst_list_prim_u_8_strict,
     ) {
         wire__crate__api__undo_edit_json_impl(port_, session_id)
+    }
+
+    #[unsafe(no_mangle)]
+    pub extern "C" fn frbgen_nexus_app_wire__crate__api__unhide_folder_json(
+        port_: i64,
+        root_id: *mut wire_cst_list_prim_u_8_strict,
+        rel_path: *mut wire_cst_list_prim_u_8_strict,
+    ) {
+        wire__crate__api__unhide_folder_json_impl(port_, root_id, rel_path)
     }
 
     #[unsafe(no_mangle)]

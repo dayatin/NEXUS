@@ -64,7 +64,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => -1951368526;
+  int get rustContentHash => -612367649;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -193,6 +193,11 @@ abstract class RustLibApi extends BaseApi {
     required String requestJson,
   });
 
+  Future<String> crateApiHideFolderJson({
+    required String rootId,
+    required String relPath,
+  });
+
   Future<String> crateApiIndexFileMultimodalJson({
     required BigInt fileId,
     String? language,
@@ -248,6 +253,8 @@ abstract class RustLibApi extends BaseApi {
     required bool mediaOnly,
     required String sort,
   });
+
+  Future<String> crateApiListHiddenFoldersJson();
 
   Future<String> crateApiListMediaLocatorsJson({required BigInt fileId});
 
@@ -389,6 +396,11 @@ abstract class RustLibApi extends BaseApi {
   Future<String> crateApiSyncStatusJson();
 
   Future<String> crateApiUndoEditJson({required String sessionId});
+
+  Future<bool> crateApiUnhideFolderJson({
+    required String rootId,
+    required String relPath,
+  });
 }
 
 class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
@@ -1303,6 +1315,34 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
+  Future<String> crateApiHideFolderJson({
+    required String rootId,
+    required String relPath,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          var arg0 = cst_encode_String(rootId);
+          var arg1 = cst_encode_String(relPath);
+          return wire.wire__crate__api__hide_folder_json(port_, arg0, arg1);
+        },
+        codec: DcoCodec(
+          decodeSuccessData: dco_decode_String,
+          decodeErrorData: dco_decode_String,
+        ),
+        constMeta: kCrateApiHideFolderJsonConstMeta,
+        argValues: [rootId, relPath],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiHideFolderJsonConstMeta => const TaskConstMeta(
+    debugName: "hide_folder_json",
+    argNames: ["rootId", "relPath"],
+  );
+
+  @override
   Future<String> crateApiIndexFileMultimodalJson({
     required BigInt fileId,
     String? language,
@@ -1708,6 +1748,27 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         debugName: "list_folder_summaries_json",
         argNames: ["rootIdsJson", "mediaOnly", "sort"],
       );
+
+  @override
+  Future<String> crateApiListHiddenFoldersJson() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          return wire.wire__crate__api__list_hidden_folders_json(port_);
+        },
+        codec: DcoCodec(
+          decodeSuccessData: dco_decode_String,
+          decodeErrorData: dco_decode_String,
+        ),
+        constMeta: kCrateApiListHiddenFoldersJsonConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiListHiddenFoldersJsonConstMeta =>
+      const TaskConstMeta(debugName: "list_hidden_folders_json", argNames: []);
 
   @override
   Future<String> crateApiListMediaLocatorsJson({required BigInt fileId}) {
@@ -2812,6 +2873,34 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   TaskConstMeta get kCrateApiUndoEditJsonConstMeta =>
       const TaskConstMeta(debugName: "undo_edit_json", argNames: ["sessionId"]);
+
+  @override
+  Future<bool> crateApiUnhideFolderJson({
+    required String rootId,
+    required String relPath,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          var arg0 = cst_encode_String(rootId);
+          var arg1 = cst_encode_String(relPath);
+          return wire.wire__crate__api__unhide_folder_json(port_, arg0, arg1);
+        },
+        codec: DcoCodec(
+          decodeSuccessData: dco_decode_bool,
+          decodeErrorData: dco_decode_String,
+        ),
+        constMeta: kCrateApiUnhideFolderJsonConstMeta,
+        argValues: [rootId, relPath],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiUnhideFolderJsonConstMeta => const TaskConstMeta(
+    debugName: "unhide_folder_json",
+    argNames: ["rootId", "relPath"],
+  );
 
   @protected
   String dco_decode_String(dynamic raw) {

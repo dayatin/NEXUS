@@ -603,6 +603,23 @@ class RustBridgeEngineRepository implements NexusEngineRepository {
           await frb.emptyBinJson(approvalToken: approvalToken),
         ),
       );
+
+  @override
+  Future<HiddenFolderDto> hideFolder(String rootId, String relPath) => _guard(
+        () async => decodeHiddenFolderJson(
+          await frb.hideFolderJson(rootId: rootId, relPath: relPath),
+        ),
+      );
+
+  @override
+  Future<bool> unhideFolder(String rootId, String relPath) => _guard(
+        () async => frb.unhideFolderJson(rootId: rootId, relPath: relPath),
+      );
+
+  @override
+  Future<List<HiddenFolderDto>> listHiddenFolders() => _guard(
+        () async => decodeHiddenFoldersJson(await frb.listHiddenFoldersJson()),
+      );
 }
 
 const MethodChannel _platformChannel =

@@ -1206,6 +1206,7 @@ impl EngineSession {
         // Bound synchronous disk header reads so opening Gallery with 2,000+ photos stays snappy.
         let max_header_probes = if single_root.is_some() { 250 } else { 150 };
         let mut header_probes = 0usize;
+        let hidden = self.hidden_folder_set();
 
         let mut by_month: std::collections::BTreeMap<String, Vec<MediaTimelineItemDto>> =
             std::collections::BTreeMap::new();
@@ -1228,6 +1229,14 @@ impl EngineSession {
             for f in files {
                 scanned += 1;
                 if !filter_roots.is_empty() && !filter_roots.contains(f.root_id.0.as_str()) {
+                    continue;
+                }
+                let parent_rel = nexus_storage::hidden_folders::parent_folder_rel(&f.rel_path);
+                if nexus_storage::hidden_folders::is_folder_or_ancestor_hidden(
+                    &f.root_id.0,
+                    &parent_rel,
+                    &hidden,
+                ) {
                     continue;
                 }
                 let ext_lower = f.ext.to_ascii_lowercase();

@@ -115,6 +115,60 @@ class _FoldersViewState extends State<FoldersView> {
     _load();
   }
 
+  Future<void> _showFolderOptions(FolderSummaryDto folder) async {
+    final action = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              title: Text(
+                folder.name,
+                style: Theme.of(ctx).textTheme.titleMedium,
+                overflow: TextOverflow.ellipsis,
+              ),
+              subtitle: Text(
+                folder.relPath.isEmpty ? folder.rootId : folder.relPath,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            const Divider(height: 1),
+            ListTile(
+              key: const ValueKey('folder-sheet-hide'),
+              leading: const Icon(Icons.visibility_off_outlined),
+              title: const Text('Hide / Ignore folder'),
+              subtitle: const Text(
+                'Removes from Gallery & Folders without moving original files.',
+              ),
+              onTap: () => Navigator.of(ctx).pop('hide'),
+            ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+    if (action != 'hide' || !mounted) return;
+    try {
+      await widget.repository.hideFolder(folder.rootId, folder.relPath);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Hidden "${folder.name}". Unhide anytime in Settings → Hidden Folders.',
+          ),
+        ),
+      );
+      await _load();
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not hide folder: $e')),
+      );
+    }
+  }
+
   Future<void> _promptNewFolder() async {
     if (_roots.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -291,6 +345,7 @@ class _FoldersViewState extends State<FoldersView> {
                           key: ValueKey('folder-card-${f.rootId}-${f.relPath}'),
                           borderRadius: BorderRadius.circular(16),
                           onTap: () => widget.onOpenFolder?.call(f),
+                          onLongPress: () => _showFolderOptions(f),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [

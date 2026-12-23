@@ -107,6 +107,19 @@ pub struct RootPermissionDto {
     pub reason: Option<String>,
 }
 
+/// Serialized hidden or `.nomedia`-excluded folder entry (`Subphase 11.2.1`).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct HiddenFolderDto {
+    /// Owning storage root ID.
+    pub root_id: String,
+    /// Normalized root-relative folder path (`""` = root itself).
+    pub rel_path: String,
+    /// `"user_hidden"` or `"nomedia"`.
+    pub reason: String,
+    /// Creation timestamp (Unix ms).
+    pub created_at_ms: i64,
+}
+
 /// Serializable storage root descriptor.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct RootDto {
@@ -736,6 +749,7 @@ impl EngineSession {
             roots.into_iter().map(|r| (r.id.0, r.label)).collect();
         let allow_set: std::collections::HashSet<&str> =
             root_ids.iter().map(String::as_str).collect();
+        let hidden = self.hidden_folder_set();
 
         struct Acc {
             root_id: String,
@@ -778,6 +792,13 @@ impl EngineSession {
                     Some((parent, _)) => parent.to_owned(),
                     None => String::new(),
                 };
+                if nexus_storage::hidden_folders::is_folder_or_ancestor_hidden(
+                    &file.root_id.0,
+                    &folder_rel,
+                    &hidden,
+                ) {
+                    continue;
+                }
                 let key = (file.root_id.0.clone(), folder_rel.clone());
                 let entry = map.entry(key).or_insert_with(|| {
                     let name = if folder_rel.is_empty() {
@@ -940,6 +961,87 @@ impl EngineSession {
     /// Return job scheduler diagnostics summary.
     pub fn diagnostics(&self) -> DiagnosticsDto {
         DiagnosticsDto::from(self.scheduler.diagnostics())
+    }
+
+    /// Build the combined `(root_id, folder_rel)` set of user-hidden folders and `.nomedia` dirs.
+    pub(crate) fn hidden_folder_set(&self) -> std::collections::HashSet<(String, String)> {
+        let mut set = std::collections::HashSet::new();
+        if let Ok(rows) = self.store.list_hidden_folders() {
+            for r in rows {
+                set.insert((r.root_id, r.rel_path));
+            }
+        }
+        if let Ok(nomedia) = self.store.list_nomedia_folders() {
+            for pair in nomedia {
+                set.insert(pair);
+            }
+        }
+        set
+    }
+
+    /// Hide a folder from Gallery & Folders views without moving or altering originals (`Subphase 11.2.1`).
+    pub fn hide_folder(&mut self, root_id: &str, rel_path: &str) -> NexusResult<HiddenFolderDto> {
+        let _ = self.get_root(root_id)?;
+        let now = now_ms();
+        let rec = self
+            .store
+            .hide_folder(root_id, rel_path, "user_hidden", now)?;
+        let _ = self.store.append_audit(
+            "user",
+            "folder_hide",
+            Some(root_id),
+            "ok",
+            Some(&serde_json::json!({ "rel_path": rec.rel_path }).to_string()),
+            now,
+        );
+        Ok(HiddenFolderDto {
+            root_id: rec.root_id,
+            rel_path: rec.rel_path,
+            reason: rec.reason,
+            created_at_ms: rec.created_at_ms,
+        })
+    }
+
+    /// Unhide a previously user-hidden folder (`Subphase 11.2.1`).
+    pub fn unhide_folder(&mut self, root_id: &str, rel_path: &str) -> NexusResult<bool> {
+        let removed = self.store.unhide_folder(root_id, rel_path)?;
+        if removed {
+            let _ = self.store.append_audit(
+                "user",
+                "folder_unhide",
+                Some(root_id),
+                "ok",
+                Some(&serde_json::json!({ "rel_path": rel_path }).to_string()),
+                now_ms(),
+            );
+        }
+        Ok(removed)
+    }
+
+    /// List all user-hidden and `.nomedia`-detected folders (`Subphase 11.2.1`).
+    pub fn list_hidden_folders(&self) -> NexusResult<Vec<HiddenFolderDto>> {
+        let mut seen = std::collections::HashSet::new();
+        let mut out = Vec::new();
+        for r in self.store.list_hidden_folders()? {
+            seen.insert((r.root_id.clone(), r.rel_path.clone()));
+            out.push(HiddenFolderDto {
+                root_id: r.root_id,
+                rel_path: r.rel_path,
+                reason: r.reason,
+                created_at_ms: r.created_at_ms,
+            });
+        }
+        for (root_id, rel_path) in self.store.list_nomedia_folders()? {
+            if seen.insert((root_id.clone(), rel_path.clone())) {
+                out.push(HiddenFolderDto {
+                    root_id,
+                    rel_path,
+                    reason: "nomedia".to_owned(),
+                    created_at_ms: 0,
+                });
+            }
+        }
+        Ok(out)
     }
 
     /// Return recent append-only audit log entries.

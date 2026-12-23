@@ -995,6 +995,34 @@ class RustLibWire implements BaseWire {
             )
           >();
 
+  void wire__crate__api__hide_folder_json(
+    int port_,
+    ffi.Pointer<wire_cst_list_prim_u_8_strict> root_id,
+    ffi.Pointer<wire_cst_list_prim_u_8_strict> rel_path,
+  ) {
+    return _wire__crate__api__hide_folder_json(port_, root_id, rel_path);
+  }
+
+  late final _wire__crate__api__hide_folder_jsonPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.Void Function(
+            ffi.Int64,
+            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+          )
+        >
+      >('frbgen_nexus_app_wire__crate__api__hide_folder_json');
+  late final _wire__crate__api__hide_folder_json =
+      _wire__crate__api__hide_folder_jsonPtr
+          .asFunction<
+            void Function(
+              int,
+              ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+              ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+            )
+          >();
+
   void wire__crate__api__index_file_multimodal_json(
     int port_,
     int file_id,
@@ -1305,6 +1333,18 @@ class RustLibWire implements BaseWire {
               ffi.Pointer<wire_cst_list_prim_u_8_strict>,
             )
           >();
+
+  void wire__crate__api__list_hidden_folders_json(int port_) {
+    return _wire__crate__api__list_hidden_folders_json(port_);
+  }
+
+  late final _wire__crate__api__list_hidden_folders_jsonPtr =
+      _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Int64)>>(
+        'frbgen_nexus_app_wire__crate__api__list_hidden_folders_json',
+      );
+  late final _wire__crate__api__list_hidden_folders_json =
+      _wire__crate__api__list_hidden_folders_jsonPtr
+          .asFunction<void Function(int)>();
 
   void wire__crate__api__list_media_locators_json(int port_, int file_id) {
     return _wire__crate__api__list_media_locators_json(port_, file_id);
@@ -2164,6 +2204,34 @@ class RustLibWire implements BaseWire {
       _wire__crate__api__undo_edit_jsonPtr
           .asFunction<
             void Function(int, ffi.Pointer<wire_cst_list_prim_u_8_strict>)
+          >();
+
+  void wire__crate__api__unhide_folder_json(
+    int port_,
+    ffi.Pointer<wire_cst_list_prim_u_8_strict> root_id,
+    ffi.Pointer<wire_cst_list_prim_u_8_strict> rel_path,
+  ) {
+    return _wire__crate__api__unhide_folder_json(port_, root_id, rel_path);
+  }
+
+  late final _wire__crate__api__unhide_folder_jsonPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.Void Function(
+            ffi.Int64,
+            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+          )
+        >
+      >('frbgen_nexus_app_wire__crate__api__unhide_folder_json');
+  late final _wire__crate__api__unhide_folder_json =
+      _wire__crate__api__unhide_folder_jsonPtr
+          .asFunction<
+            void Function(
+              int,
+              ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+              ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+            )
           >();
 
   ffi.Pointer<ffi.Uint64> cst_new_box_autoadd_u_64(int value) {

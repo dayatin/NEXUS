@@ -10,11 +10,18 @@ struct Migration {
     sql: &'static str,
 }
 
-const MIGRATIONS: &[Migration] = &[Migration {
-    version: 1,
-    name: "0001_initial_schema",
-    sql: include_str!("../migrations/0001_initial_schema.sql"),
-}];
+const MIGRATIONS: &[Migration] = &[
+    Migration {
+        version: 1,
+        name: "0001_initial_schema",
+        sql: include_str!("../migrations/0001_initial_schema.sql"),
+    },
+    Migration {
+        version: 2,
+        name: "0002_hidden_folders",
+        sql: include_str!("../migrations/0002_hidden_folders.sql"),
+    },
+];
 
 /// Apply all pending migrations idempotently inside per-migration transactions.
 pub fn run_migrations(conn: &mut Connection, now_ms: i64) -> NexusResult<i64> {

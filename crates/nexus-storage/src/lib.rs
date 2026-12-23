@@ -2,6 +2,7 @@
 
 pub mod analytics;
 pub mod collections;
+pub mod hidden_folders;
 pub mod knowledge;
 pub mod migrations;
 pub mod repo;

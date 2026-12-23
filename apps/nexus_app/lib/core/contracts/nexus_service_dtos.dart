@@ -1726,3 +1726,34 @@ class EmptyBinResultDto {
         failedCount: json['failed_count'] as int? ?? 0,
       );
 }
+
+/// User-hidden or `.nomedia`-excluded folder entry (`Subphase 11.2.1`).
+class HiddenFolderDto {
+  const HiddenFolderDto({
+    required this.rootId,
+    required this.relPath,
+    required this.reason,
+    this.createdAtMs = 0,
+  });
+
+  final String rootId;
+  final String relPath;
+  final String reason;
+  final int createdAtMs;
+
+  bool get isNomedia => reason == 'nomedia';
+
+  String get displayName {
+    if (relPath.isEmpty) return rootId;
+    final parts = relPath.split('/');
+    return parts.isEmpty ? relPath : parts.last;
+  }
+
+  factory HiddenFolderDto.fromJson(Map<String, dynamic> json) =>
+      HiddenFolderDto(
+        rootId: json['root_id'] as String? ?? '',
+        relPath: json['rel_path'] as String? ?? '',
+        reason: json['reason'] as String? ?? 'user_hidden',
+        createdAtMs: json['created_at_ms'] as int? ?? 0,
+      );
+}

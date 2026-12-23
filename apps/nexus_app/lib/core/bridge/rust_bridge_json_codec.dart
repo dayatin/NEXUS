@@ -233,3 +233,11 @@ List<BinItemDto> decodeBinItemsJson(String raw) =>
 
 EmptyBinResultDto decodeEmptyBinResultJson(String raw) =>
     EmptyBinResultDto.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+
+HiddenFolderDto decodeHiddenFolderJson(String raw) =>
+    HiddenFolderDto.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+
+List<HiddenFolderDto> decodeHiddenFoldersJson(String raw) =>
+    (jsonDecode(raw) as List<dynamic>)
+        .map((e) => HiddenFolderDto.fromJson(e as Map<String, dynamic>))
+        .toList(growable: false);

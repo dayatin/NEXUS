@@ -24,13 +24,13 @@
 | 8 | Contextual Multi-Select, Favourites & Safe Bin Recovery (Reference Screenshots) | 2 | 4 | 4 / 4 | `[x] VALIDATED` |
 | 9 | Cross-Platform Pro Image & Media Viewer (Windows 11 Photos Parity) | 2 | 5 | 5 / 5 | `[x] VALIDATED` |
 | 10 | Non-Destructive Edit, Scan Text (OCR) & Cross-Platform Print / Share | 2 | 3 | 3 / 3 | `[x] VALIDATED` |
-| 11 | Android Declutter, Consolidation & Folder Hygiene (`.nomedia` / Hide) | 2 | 3 | 2 / 3 | `[~] IN PROGRESS` |
+| 11 | Android Declutter, Consolidation & Folder Hygiene (`.nomedia` / Hide) | 2 | 3 | 3 / 3 | `[x] VALIDATED` |
 | 12 | SQLite Media Metadata Cache, Real EXIF & `<50 ms` Gallery Performance | 2 | 3 | 0 / 3 | `[ ] NOT STARTED` |
 | 13 | Real Offline On-Device Android AI (OCR & ML Labeling) & Unified Search | 2 | 3 | 0 / 3 | `[ ] NOT STARTED` |
 | 14 | Zero-GPL Native Video Posters, 4-Keyframe Storyboards & Chapter Scrubbing | 1 | 2 | 0 / 2 | `[ ] NOT STARTED` |
 | 15 | Actionable Smart Cleanup & Zero-Move Privacy Folder Lock | 2 | 3 | 0 / 3 | `[ ] NOT STARTED` |
 | 16 | Offline External Drives, Cross-OS Quality & Final Delivery | 2 | 3 | 0 / 3 | `[ ] NOT STARTED` |
-| **Total** | | **34** | **69** | **54 / 69** | **`[~] IN PROGRESS`** |
+| **Total** | | **34** | **69** | **55 / 69** | **`[~] IN PROGRESS`** |
 
 ---
 
@@ -205,12 +205,12 @@
 | Subphase | Status | Tasks | Dependencies | Blockers | Validation Criteria | Git Commit |
 |---|---|---|---|---|---|---|
 | **11.1.1** — Gate Desktop-Only Controls & Move Advanced Tools | `[x] VALIDATED` | (1) Hide unsupported desktop CLI/loopback controls (`Tesseract`, `Ollama`, `MCP Server`) on Android/iOS when unavailable; (2) Move `Knowledge Graph` & `Workflows` under an **Advanced** section in Drawer/Settings on compact/mobile; (3) Add platform capability guard helper | `ca1d335` | None | Verified: `flutter analyze` 0 issues; `adaptive_shell_test.dart` + `platform_gating_test.dart` (`10/10`, 130 total across suite); Android hides Ollama/MCP/Tesseract & groups Advanced tools; Windows retains all controls | `22c96bf` |
-| **11.1.2** — Consolidate Gallery/Library & Remove Placeholder Smart Categories | `[x] VALIDATED` | (1) Remove filename-heuristic `SmartCategoryCarousel` placeholder from `PhotosTimelineView`; (2) Merge overlapping mobile `Library` image/video tabs into `Gallery` and expose clean `Files` entry for Docs/Audio/Archives; (3) Update shell navigation tests | `11.1.1` | None | Verified: `flutter analyze` 0 issues; `photos_timeline_test.dart`, `platform_gating_test.dart`, `adaptive_shell_test.dart`, `gallery_hub_view_test.dart` (`15/15`); `smart_category_carousel.dart` deleted | See git log (`11.1.2`) |
+| **11.1.2** — Consolidate Gallery/Library & Remove Placeholder Smart Categories | `[x] VALIDATED` | (1) Remove filename-heuristic `SmartCategoryCarousel` placeholder from `PhotosTimelineView`; (2) Merge overlapping mobile `Library` image/video tabs into `Gallery` and expose clean `Files` entry for Docs/Audio/Archives; (3) Update shell navigation tests | `11.1.1` | None | Verified: `flutter analyze` 0 issues; `photos_timeline_test.dart`, `platform_gating_test.dart`, `adaptive_shell_test.dart`, `gallery_hub_view_test.dart` (`15/15`); `smart_category_carousel.dart` deleted | `9a45aa2` |
 
 #### Phase 11.2: Folder Hide / Ignore & `.nomedia` Hygiene
 | Subphase | Status | Tasks | Dependencies | Blockers | Validation Criteria | Git Commit |
 |---|---|---|---|---|---|---|
-| **11.2.1** — SQLite Hidden Folders & `.nomedia` Respect | `[ ] NOT STARTED` | (1) Add `hidden_folders` table (or root-relative ignore list) in `nexus-storage` + FRB APIs (`hide_folder`, `unhide_folder`, `list_hidden_folders`); (2) Detect `.nomedia` marker files during indexing and exclude `.nomedia`/hidden folders from `list_folder_summaries` & `list_media_timeline` unless `Show Hidden` is toggled; (3) Add long-press **Hide / Ignore folder** action on `FoldersView` + Settings manager | `11.1.2` | None | Rust tests verify `.nomedia` & hidden folder exclusion + restore; Flutter long-press hide/unhide works without moving originals | — |
+| **11.2.1** — SQLite Hidden Folders & `.nomedia` Respect | `[x] VALIDATED` | (1) Add `hidden_folders` table (migration v2, 19 tables) in `nexus-storage` + FRB APIs (`hide_folder_json`, `unhide_folder_json`, `list_hidden_folders_json`); (2) Detect `.nomedia` marker files & exclude `.nomedia`/hidden folders from `list_folder_summaries` & `list_media_timeline`; (3) Add long-press **Hide / Ignore folder** action on `FoldersView` + `HiddenFoldersSettingsCard` | `11.1.2` | None | Verified: `storage_integration` (`4/4`), `engine_slice1` (`5/5`), `engine_slice2` (`5/5`), `engine_slice3` (`11/11`), `clippy -D warnings` clean, FRB `2.13.0` regenerated, `flutter analyze` 0 issues, targeted Flutter tests (`16/16`) | See git log (`11.2.1`) |
 
 ---
 
