@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../core/bridge/open_external.dart';
+import '../../core/contracts/nexus_contracts.dart';
 import '../../core/contracts/nexus_repository.dart';
 import '../../core/contracts/nexus_service_dtos.dart';
 import '../../core/contracts/path_formatter.dart';
@@ -172,6 +173,9 @@ class _GlobalSpotlightDialogState extends State<_GlobalSpotlightDialog> {
   void initState() {
     super.initState();
     _inputFocusNode.onKeyEvent = _handleKeyEvent;
+    if (_engineLinked) {
+      unawaited(_ensureRootsLoaded());
+    }
   }
 
   Future<void> _ensureRootsLoaded() async {
@@ -274,19 +278,44 @@ class _GlobalSpotlightDialogState extends State<_GlobalSpotlightDialog> {
       _searchError = null;
     });
     final effectiveQuery = normalizeSpotlightQuery(query);
+    List<String>? overrideRoots;
+    if (_scope.offlineOnly) {
+      overrideRoots = _roots
+          .where((r) => r.availability == Availability.offlineDrive)
+          .map((r) => r.id)
+          .toList(growable: false);
+      if (overrideRoots.isEmpty) {
+        if (!mounted || gen != _searchGen) return;
+        setState(() {
+          _fileHits = const [];
+          _searching = false;
+        });
+        return;
+      }
+    }
     try {
       unawaited(_ensureRootsLoaded());
       final page = await widget.repository!.scopedSearch(
-        _scope.toScopedQuery(effectiveQuery, limit: 20, offset: 0),
+        _scope.toScopedQuery(
+          effectiveQuery,
+          overrideRootIds: overrideRoots,
+          limit: 20,
+          offset: 0,
+        ),
       );
       if (!mounted || gen != _searchGen) return;
+      final hits = _scope.whatsappOnly
+          ? page.hits
+              .where((h) => h.relPath.toLowerCase().contains('whatsapp'))
+              .toList(growable: false)
+          : page.hits;
       setState(() {
-        _fileHits = page.hits;
+        _fileHits = hits;
         _searching = false;
         _selectedIndex = 0;
       });
-      if (page.hits.isNotEmpty) {
-        final first = page.hits.first;
+      if (hits.isNotEmpty) {
+        final first = hits.first;
         if (_imageExtensions.contains(first.ext.toLowerCase())) {
           unawaited(_resolvePath(first.fileId));
         }
@@ -666,6 +695,13 @@ class _GlobalSpotlightDialogState extends State<_GlobalSpotlightDialog> {
                 ? Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
+                      if (_roots.any((r) =>
+                          r.id == item.hit!.rootId &&
+                          r.availability == Availability.offlineDrive))
+                        Padding(
+                          padding: const EdgeInsets.only(right: 6),
+                          child: _metaPill(context, 'Offline'),
+                        ),
                       if (item.hit!.matchReason.isNotEmpty)
                         Padding(
                           padding: const EdgeInsets.only(right: 6),
@@ -849,6 +885,10 @@ class _GlobalSpotlightDialogState extends State<_GlobalSpotlightDialog> {
                     spacing: 8,
                     runSpacing: 6,
                     children: [
+                      if (_roots.any((r) =>
+                          r.id == hit.rootId &&
+                          r.availability == Availability.offlineDrive))
+                        _metaPill(context, 'Offline Drive'),
                       if (hit.matchReason.isNotEmpty)
                         _metaPill(context, hit.matchReason),
                       _metaPill(context, formatBytes(hit.sizeBytes)),

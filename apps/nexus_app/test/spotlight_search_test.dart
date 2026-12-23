@@ -292,6 +292,58 @@ void main() {
     expect(safeArea.bottom, isFalse);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('Spotlight quick presets scope Invoices, WhatsApp, and Offline Drives with Offline badge',
+      (tester) async {
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final repo = _UnifiedPresetsFakeRepo();
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: NexusTheme.dark(),
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => ElevatedButton(
+              onPressed: () => showNexusCommandPalette(
+                context: context,
+                onNavigate: (_) {},
+                themeController: ThemeController(ThemeMode.dark),
+                repository: repo,
+              ),
+              child: const Text('Launch'),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Launch'));
+    await tester.pumpAndSettle();
+
+    // Tap Invoices preset -> sends 'invoice' query cleanly.
+    await tester.ensureVisible(find.byKey(const ValueKey('scope-preset-invoices')));
+    await tester.tap(find.byKey(const ValueKey('scope-preset-invoices')));
+    await tester.pumpAndSettle();
+    expect(repo.lastQuery?.query, 'invoice');
+    expect(find.text('invoice_2026.pdf'), findsWidgets);
+    expect(find.text('Offline'), findsWidgets);
+
+    // Tap WhatsApp preset -> filters strictly to WhatsApp rel_path hits.
+    await tester.ensureVisible(find.byKey(const ValueKey('scope-preset-whatsapp')));
+    await tester.tap(find.byKey(const ValueKey('scope-preset-whatsapp')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('spotlight-file-1')), findsOneWidget);
+    expect(find.byKey(const ValueKey('spotlight-file-2')), findsNothing);
+
+    // Tap Offline Drives preset -> restricts rootIds to offline USB drive.
+    await tester.ensureVisible(find.byKey(const ValueKey('scope-preset-offline')));
+    await tester.tap(find.byKey(const ValueKey('scope-preset-offline')));
+    await tester.pumpAndSettle();
+    expect(repo.lastQuery?.rootIds, ['r-usb']);
+    expect(tester.takeException(), isNull);
+  });
 }
 
 class _RecordingEmptySearchRepo extends UnlinkedEngineRepository {
@@ -305,5 +357,63 @@ class _RecordingEmptySearchRepo extends UnlinkedEngineRepository {
   Future<SearchPageDto> scopedSearch(ScopedSearchQueryDto query) async {
     onQuery(query.query);
     return const SearchPageDto(hits: [], totalHits: 0);
+  }
+}
+
+class _UnifiedPresetsFakeRepo extends UnlinkedEngineRepository {
+  ScopedSearchQueryDto? lastQuery;
+
+  @override
+  bool get isEngineLinked => true;
+
+  @override
+  Future<List<RootDto>> listRoots() async => const [
+        RootDto(
+          id: 'r-local',
+          label: 'Local',
+          canonicalUri: '/local',
+          availability: Availability.online,
+          syncEnabled: false,
+          createdAtMs: 0,
+        ),
+        RootDto(
+          id: 'r-usb',
+          label: 'Backup USB',
+          canonicalUri: 'E:\\Backup',
+          availability: Availability.offlineDrive,
+          syncEnabled: false,
+          createdAtMs: 0,
+        ),
+      ];
+
+  @override
+  Future<SearchPageDto> scopedSearch(ScopedSearchQueryDto query) async {
+    lastQuery = query;
+    return const SearchPageDto(
+      hits: [
+        RichSearchHitDto(
+          fileId: 1,
+          displayName: 'invoice_2026.pdf',
+          relPath: 'WhatsApp/Documents/invoice_2026.pdf',
+          rootId: 'r-usb',
+          ext: 'pdf',
+          sizeBytes: 4096,
+          matchReason: 'OCR Text',
+          matchedPageNumber: 2,
+          score: 2.0,
+        ),
+        RichSearchHitDto(
+          fileId: 2,
+          displayName: 'notes.txt',
+          relPath: 'Personal/notes.txt',
+          rootId: 'r-local',
+          ext: 'txt',
+          sizeBytes: 1024,
+          matchReason: 'Filename',
+          score: 1.0,
+        ),
+      ],
+      totalHits: 2,
+    );
   }
 }
