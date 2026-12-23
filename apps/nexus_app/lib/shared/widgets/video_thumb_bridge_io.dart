@@ -6,11 +6,11 @@ const MethodChannel _platformChannel =
     MethodChannel('dev.nexus.nexus_app/platform');
 
 /// Extracts a real video poster frame via native OS APIs (Android
-/// `MediaMetadataRetriever` or Windows Media Foundation — zero GPL, zero new
-/// packages) and returns a `cached` [ThumbnailDto] when successful.
+/// `MediaMetadataRetriever`, Windows Media Foundation, or macOS AVFoundation —
+/// zero GPL, zero new packages) and returns a `cached` [ThumbnailDto] on success.
 Future<ThumbnailDto> hydrateVideoThumbnailIfSupported(ThumbnailDto dto) async {
   if (dto.kind != 'video_metadata_poster' ||
-      (!Platform.isAndroid && !Platform.isWindows)) {
+      (!Platform.isAndroid && !Platform.isWindows && !Platform.isMacOS)) {
     return dto;
   }
   if (dto.sourcePath.isEmpty || dto.cachePath.isEmpty) {
