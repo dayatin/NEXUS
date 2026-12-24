@@ -289,10 +289,15 @@ jobs:
                 exit 1
               fi
               NDK_BIN="$NDK_ROOT/toolchains/llvm/prebuilt/linux-x86_64/bin"
+              export PATH="$NDK_BIN:$PATH"
+              export ANDROID_NDK_ROOT="$NDK_ROOT"
+              TARGET_ENV_SUFFIX="$(echo "$RUST_TARGET" | tr '-' '_')"
               LINKER_ENV="CARGO_TARGET_$(echo "$RUST_TARGET" | tr 'a-z-' 'A-Z_')_LINKER"
               export "$LINKER_ENV=$NDK_BIN/${NDK_TRIPLE}-clang"
-              export "CC_$(echo "$RUST_TARGET" | tr '-' '_')=$NDK_BIN/${NDK_TRIPLE}-clang"
-              export "AR_$(echo "$RUST_TARGET" | tr '-' '_')=$NDK_BIN/llvm-ar"
+              export "CC_${TARGET_ENV_SUFFIX}=$NDK_BIN/${NDK_TRIPLE}-clang"
+              export "AR_${TARGET_ENV_SUFFIX}=$NDK_BIN/llvm-ar"
+              export "RANLIB_${TARGET_ENV_SUFFIX}=$NDK_BIN/llvm-ranlib"
+              export RANLIB="$NDK_BIN/llvm-ranlib"
               cargo rustc --manifest-path ../../Cargo.toml --release --target "$RUST_TARGET" -p nexus-frb-glue --lib --crate-type cdylib 2>&1 | tee ../../out/meta/logs/rust-cdylib.log
               mkdir -p "android/app/src/main/jniLibs/$JNI_ABI"
               cp "../../target/$RUST_TARGET/release/libnexus_frb_glue.so" "android/app/src/main/jniLibs/$JNI_ABI/libnexus_frb_glue.so"
