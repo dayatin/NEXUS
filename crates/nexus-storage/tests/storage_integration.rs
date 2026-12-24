@@ -379,3 +379,107 @@ fn root_cascade_audit_log_and_wal_disk_persistence() {
 
     let _ = fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn encrypted_db_hides_plaintext_rejects_wrong_key_and_migrates() {
+    use nexus_crypto::generate_random_key;
+    use nexus_storage::encryption::is_plaintext_sqlite_file;
+
+    let nanos = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .expect("clock")
+        .as_nanos();
+    let dir = std::env::temp_dir().join(format!("nexus_sqlcipher_{nanos}"));
+    fs::create_dir_all(&dir).expect("mkdir");
+    let enc_path = dir.join("vault.sqlite");
+    let mig_path = dir.join("plain_then_enc.sqlite");
+    let secret_name = "UltraSecretProjectNeedle_9941.pdf";
+
+    let key = generate_random_key().expect("key");
+    let wrong_key = generate_random_key().expect("wrong key");
+
+    // 1. Fresh encrypted DB writes rows cleanly, rejects wrong key, hides plaintext bytes on disk.
+    {
+        let mut store = NexusStore::open_encrypted(&enc_path, &key, 1_000).expect("open enc");
+        assert!(store.is_encrypted());
+        store.upsert_root(&sample_root("enc-r1")).expect("root");
+        store
+            .upsert_file(
+                &UpsertFileInput {
+                    root_id: RootId("enc-r1".into()),
+                    rel_path: secret_name.into(),
+                    display_name: secret_name.into(),
+                    ext: "pdf".into(),
+                    mime: "application/pdf".into(),
+                    size_bytes: 4096,
+                    mtime_ms: 1_000,
+                    ctime_ms: None,
+                    availability: Availability::Online,
+                },
+                1_000,
+            )
+            .expect("file");
+        assert!(store.integrity_check().expect("integrity"));
+    }
+
+    assert!(!is_plaintext_sqlite_file(&enc_path).expect("not plaintext"));
+    let raw_bytes = fs::read(&enc_path).expect("read raw");
+    assert!(
+        !raw_bytes
+            .windows(secret_name.len())
+            .any(|w| w == secret_name.as_bytes()),
+        "raw encrypted DB bytes must not contain plaintext filename!"
+    );
+    let wrong = NexusStore::open_encrypted(&enc_path, &wrong_key, 2_000);
+    assert!(wrong.is_err(), "wrong key must fail closed");
+
+    let reopened = NexusStore::open_encrypted(&enc_path, &key, 2_000).expect("reopen enc");
+    assert!(reopened.is_encrypted());
+    assert_eq!(reopened.list_roots().expect("roots").len(), 1);
+    drop(reopened);
+
+    // 2. Migrate an existing plaintext DB safely with verified .plaintext.bak rollback file.
+    {
+        let mut plain = NexusStore::open(&mig_path, 1_000).expect("open plain");
+        assert!(!plain.is_encrypted());
+        plain.upsert_root(&sample_root("mig-r1")).expect("root");
+        plain
+            .upsert_file(
+                &UpsertFileInput {
+                    root_id: RootId("mig-r1".into()),
+                    rel_path: secret_name.into(),
+                    display_name: secret_name.into(),
+                    ext: "pdf".into(),
+                    mime: "application/pdf".into(),
+                    size_bytes: 2048,
+                    mtime_ms: 1_000,
+                    ctime_ms: None,
+                    availability: Availability::Online,
+                },
+                1_000,
+            )
+            .expect("file");
+    }
+    assert!(is_plaintext_sqlite_file(&mig_path).expect("plaintext before"));
+
+    let backup =
+        NexusStore::migrate_plaintext_to_encrypted(&mig_path, &key, 2_000).expect("migrate");
+    assert!(
+        backup.exists(),
+        "verified plaintext backup must remain for rollback"
+    );
+    assert!(!is_plaintext_sqlite_file(&mig_path).expect("encrypted after"));
+    let mig_raw = fs::read(&mig_path).expect("read migrated raw");
+    assert!(
+        !mig_raw
+            .windows(secret_name.len())
+            .any(|w| w == secret_name.as_bytes()),
+        "migrated DB must not leak plaintext filename!"
+    );
+    let mig_reopen = NexusStore::open_encrypted(&mig_path, &key, 3_000).expect("open migrated");
+    assert!(mig_reopen.integrity_check().expect("migrated integrity"));
+    assert_eq!(mig_reopen.list_roots().expect("migrated roots").len(), 1);
+    drop(mig_reopen);
+
+    let _ = fs::remove_dir_all(&dir);
+}

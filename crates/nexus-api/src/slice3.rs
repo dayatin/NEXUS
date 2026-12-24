@@ -3566,14 +3566,20 @@ impl EngineSession {
             .into_iter()
             .filter(|g| g.revoked_at_ms.is_none())
             .count();
+        let sqlite_encrypted = self.store.is_encrypted();
+        let summary_note = if sqlite_encrypted {
+            "SQLCipher live SQLite page encryption active; XChaCha20-Poly1305/Argon2id/Ed25519 vault active; OS keystore adapter and self-hosted sync relay (DEBT-020) remain honestly pending."
+        } else {
+            "XChaCha20-Poly1305/Argon2id/Ed25519 vault active; this session uses an unencrypted SQLite file (SQLCipher open_encrypted available for DEBT-017); OS keystore adapter and self-hosted sync relay (DEBT-020) remain honestly pending."
+        };
         Ok(SecurityPostureDto {
-            sqlite_at_rest_encrypted: false,
+            sqlite_at_rest_encrypted: sqlite_encrypted,
             os_keystore_available: false,
             active_consent_grants,
             offline_first_enforced: true,
             untrusted_firewall_active: true,
             e2e_sync_configured: false,
-            summary_note: "XChaCha20-Poly1305/Argon2id/Ed25519 vault active; SQLite at-rest encryption (DEBT-017), OS keystore adapter, and self-hosted sync relay (DEBT-020) remain honestly pending.".to_owned(),
+            summary_note: summary_note.to_owned(),
         })
     }
 

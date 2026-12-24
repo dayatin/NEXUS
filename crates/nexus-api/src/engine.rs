@@ -324,6 +324,24 @@ impl EngineSession {
         })
     }
 
+    /// Open or create a live SQLCipher-encrypted engine session keyed by `key` (`DEBT-017`).
+    pub fn open_encrypted(
+        db_path: impl AsRef<Path>,
+        key: &nexus_crypto::KeyBytes,
+    ) -> NexusResult<Self> {
+        let store = NexusStore::open_encrypted(db_path, key, now_ms())?;
+        Ok(Self {
+            store,
+            search_index: None,
+            vector_store: None,
+            edit_sessions: HashMap::new(),
+            scheduler: JobScheduler::new(128),
+            cancel_tokens: HashMap::new(),
+            unlocked_folders: std::collections::HashSet::new(),
+            next_job_seq: 1,
+        })
+    }
+
     /// Create an isolated in-memory engine session (tests / ephemeral sessions).
     pub fn open_in_memory() -> NexusResult<Self> {
         let store = NexusStore::open_in_memory(now_ms())?;

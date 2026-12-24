@@ -2,6 +2,7 @@
 
 pub mod analytics;
 pub mod collections;
+pub mod encryption;
 pub mod hidden_folders;
 pub mod knowledge;
 pub mod locked_folders;
@@ -22,6 +23,7 @@ pub const MODULE_LAYER: u8 = 1;
 /// Canonical SQLite WAL store backing NEXUS metadata, outbox, audit log, and graph projections.
 pub struct NexusStore {
     pub(crate) conn: Connection,
+    pub(crate) encrypted: bool,
 }
 
 impl NexusStore {
@@ -30,7 +32,10 @@ impl NexusStore {
         let mut conn = Connection::open(path).map_err(map_sqlite_err)?;
         configure_connection(&conn)?;
         migrations::run_migrations(&mut conn, now_ms)?;
-        Ok(Self { conn })
+        Ok(Self {
+            conn,
+            encrypted: false,
+        })
     }
 
     /// Open an isolated in-memory SQLite store and apply pending migrations.
@@ -38,7 +43,10 @@ impl NexusStore {
         let mut conn = Connection::open_in_memory().map_err(map_sqlite_err)?;
         configure_connection(&conn)?;
         migrations::run_migrations(&mut conn, now_ms)?;
-        Ok(Self { conn })
+        Ok(Self {
+            conn,
+            encrypted: false,
+        })
     }
 
     /// Re-run pending migrations explicitly (used to test idempotency and upgrades).
@@ -67,7 +75,7 @@ impl NexusStore {
     }
 }
 
-fn configure_connection(conn: &Connection) -> NexusResult<()> {
+pub(crate) fn configure_connection(conn: &Connection) -> NexusResult<()> {
     conn.execute_batch(
         "PRAGMA journal_mode = WAL;
          PRAGMA foreign_keys = ON;

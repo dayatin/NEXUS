@@ -21,6 +21,9 @@ allow = [
     "zlib-acknowledgement",
     "Unlicense",
     "Unicode-3.0",
+    # SQLite public-domain blessing & LibTomCrypt permissive license inside sqlcipher-src (zero GPL/AGPL)
+    "blessing",
+    "WTFPL",
 ]
 confidence-threshold = 0.8
 
