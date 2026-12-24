@@ -8,6 +8,7 @@ import '../../core/contracts/nexus_repository.dart';
 import '../../core/contracts/nexus_service_dtos.dart';
 import '../../core/contracts/path_formatter.dart';
 import '../../core/navigation/nexus_destinations.dart';
+import '../../core/platform/platform_profile.dart';
 import '../../core/theme/nexus_theme.dart';
 import '../../core/theme/theme_controller.dart';
 import '../../shared/widgets/local_image_view.dart';
@@ -643,9 +644,13 @@ class _GlobalSpotlightDialogState extends State<_GlobalSpotlightDialog> {
               const SizedBox(height: 10),
               Text(
                 key: const ValueKey('spotlight-visual-pack-hint'),
-                'No filename or text matches for "$normalizedQuery". '
-                'Install optional Local AI Model Packs in Settings (Visual Search Pack · SigLIP) '
-                'for offline visual & spoken-word search.',
+                PlatformCapabilityProfile.current().isMobile
+                    ? 'No filename, OCR, label, or color matches for "$normalizedQuery". '
+                        'Enable On-Device Visual AI (OCR, Labels & Colors) in Settings and scan photos. '
+                        'Full SigLIP neural search is not compiled into this build.'
+                    : 'No filename or text matches for "$normalizedQuery". '
+                        'Install optional Local AI Model Packs in Settings (Visual Search Pack · SigLIP) '
+                        'for offline visual & spoken-word search (requires a compiled ONNX/Candle inference runtime).',
                 textAlign: TextAlign.center,
                 style: Theme.of(context)
                     .textTheme
@@ -747,9 +752,13 @@ class _GlobalSpotlightDialogState extends State<_GlobalSpotlightDialog> {
           padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
           child: Text(
             key: const ValueKey('spotlight-visual-pack-hint'),
-            'No filename or text matches for "$normalizedQuery". '
-            'Install optional Local AI Model Packs in Settings (Visual Search Pack · SigLIP) '
-            'for offline visual & spoken-word search.',
+            PlatformCapabilityProfile.current().isMobile
+                ? 'No filename, OCR, label, or color matches for "$normalizedQuery". '
+                    'Enable On-Device Visual AI (OCR, Labels & Colors) in Settings and scan photos. '
+                    'Full SigLIP neural search is not compiled into this build.'
+                : 'No filename or text matches for "$normalizedQuery". '
+                    'Install optional Local AI Model Packs in Settings (Visual Search Pack · SigLIP) '
+                    'for offline visual & spoken-word search (requires a compiled ONNX/Candle inference runtime).',
             style: Theme.of(context)
                 .textTheme
                 .bodySmall

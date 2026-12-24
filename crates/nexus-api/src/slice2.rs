@@ -481,12 +481,17 @@ impl EngineSession {
             },
         };
 
+        let hidden = self.hidden_folder_set();
         let locked = self.locked_folder_set();
-        if !locked.is_empty() {
+        if !hidden.is_empty() || !locked.is_empty() {
             let before = page.hits.len();
             page.hits.retain(|h| {
                 let parent_rel = nexus_storage::hidden_folders::parent_folder_rel(&h.rel_path);
                 !nexus_storage::hidden_folders::is_folder_or_ancestor_hidden(
+                    &h.root_id,
+                    &parent_rel,
+                    &hidden,
+                ) && !nexus_storage::hidden_folders::is_folder_or_ancestor_hidden(
                     &h.root_id,
                     &parent_rel,
                     &locked,
@@ -572,9 +577,13 @@ impl EngineSession {
                 if !allow_roots.is_empty() && !allow_roots.contains(f.root_id.0.as_str()) {
                     continue;
                 }
-                if !locked.is_empty() {
+                if !hidden.is_empty() || !locked.is_empty() {
                     let parent_rel = nexus_storage::hidden_folders::parent_folder_rel(&f.rel_path);
                     if nexus_storage::hidden_folders::is_folder_or_ancestor_hidden(
+                        &f.root_id.0,
+                        &parent_rel,
+                        &hidden,
+                    ) || nexus_storage::hidden_folders::is_folder_or_ancestor_hidden(
                         &f.root_id.0,
                         &parent_rel,
                         &locked,
@@ -692,6 +701,22 @@ impl EngineSession {
 
         let allowed_roots: std::collections::HashSet<&str> =
             req.root_ids.iter().map(String::as_str).collect();
+        let mut allowed_exts: std::collections::HashSet<String> = std::collections::HashSet::new();
+        for m in &req.modalities {
+            let expanded = nexus_search::modality_extensions(m);
+            if !expanded.is_empty() {
+                for ext in expanded {
+                    allowed_exts.insert((*ext).to_owned());
+                }
+            } else {
+                let clean = m.trim().trim_start_matches('.').to_ascii_lowercase();
+                if !clean.is_empty() {
+                    allowed_exts.insert(clean);
+                }
+            }
+        }
+        let cutoff_ms = req.modified_after_epoch.map(|s| s.saturating_mul(1000));
+        let hidden = self.hidden_folder_set();
         let locked = self.locked_folder_set();
         let mut out_hits = Vec::with_capacity(fused.len());
         for fh in fused {
@@ -703,10 +728,33 @@ impl EngineSession {
                 {
                     continue;
                 }
-                if !locked.is_empty() {
+                let ext_lower = file_ref.ext.to_ascii_lowercase();
+                if !allowed_exts.is_empty() && !allowed_exts.contains(&ext_lower) {
+                    continue;
+                }
+                if let Some(min_b) = req.min_bytes
+                    && file_ref.size_bytes < min_b
+                {
+                    continue;
+                }
+                if let Some(max_b) = req.max_bytes
+                    && file_ref.size_bytes > max_b
+                {
+                    continue;
+                }
+                if let Some(min_ms) = cutoff_ms
+                    && file_ref.mtime_ms < min_ms
+                {
+                    continue;
+                }
+                if !hidden.is_empty() || !locked.is_empty() {
                     let parent_rel =
                         nexus_storage::hidden_folders::parent_folder_rel(&file_ref.rel_path);
                     if nexus_storage::hidden_folders::is_folder_or_ancestor_hidden(
+                        &file_ref.root_id.0,
+                        &parent_rel,
+                        &hidden,
+                    ) || nexus_storage::hidden_folders::is_folder_or_ancestor_hidden(
                         &file_ref.root_id.0,
                         &parent_rel,
                         &locked,
@@ -719,7 +767,7 @@ impl EngineSession {
                     display_name: file_ref.display_name,
                     rel_path: file_ref.rel_path,
                     root_id: file_ref.root_id.0,
-                    ext: file_ref.ext,
+                    ext: ext_lower,
                     size_bytes: file_ref.size_bytes,
                     mtime_ms: file_ref.mtime_ms,
                     snippet: None,
@@ -1344,6 +1392,8 @@ impl EngineSession {
 
         let mut seen_labels = std::collections::HashSet::new();
         let mut clean_labels = Vec::new();
+        let mut seen_colors = std::collections::HashSet::new();
+        let mut clean_colors = Vec::new();
         for raw in labels {
             let cleaned: String = raw
                 .trim()
@@ -1352,11 +1402,21 @@ impl EngineSession {
                 .take(48)
                 .collect();
             let trimmed = cleaned.trim();
-            if !trimmed.is_empty() && seen_labels.insert(trimmed.to_ascii_lowercase()) {
-                clean_labels.push(trimmed.to_owned());
+            if trimmed.is_empty() {
+                continue;
             }
-            if clean_labels.len() >= 32 {
-                break;
+            if let Some(color_raw) = trimmed.strip_prefix("color:") {
+                let color_clean = color_raw.trim().to_ascii_lowercase();
+                if !color_clean.is_empty()
+                    && seen_colors.insert(color_clean.clone())
+                    && clean_colors.len() < 8
+                {
+                    clean_colors.push(color_clean);
+                }
+                continue;
+            }
+            if seen_labels.insert(trimmed.to_ascii_lowercase()) && clean_labels.len() < 32 {
+                clean_labels.push(trimmed.to_owned());
             }
         }
         if !clean_labels.is_empty() {
@@ -1371,7 +1431,22 @@ impl EngineSession {
                     &span_hash,
                     1,
                 )?;
-                label_chunks_added = 1;
+                label_chunks_added += 1;
+            }
+        }
+        if !clean_colors.is_empty() {
+            let joined = clean_colors.join(", ");
+            let span_hash = nexus_crypto::sha256_bytes(format!("color:{joined}").as_bytes());
+            if !existing_hashes.contains(span_hash.as_slice()) {
+                self.store.insert_chunk(
+                    FileId(file_id),
+                    "image",
+                    r#"{"kind":"color_analysis","untrusted":true}"#,
+                    Some(&joined),
+                    &span_hash,
+                    1,
+                )?;
+                label_chunks_added += 1;
             }
         }
 
@@ -1397,6 +1472,17 @@ impl EngineSession {
             label_chunks_added,
             search_updated,
         })
+    }
+
+    /// Persist real pixel-derived dominant color labels (never filenames) into `chunks`
+    /// with honest `locator_json: {"kind":"color_analysis","untrusted":true}`.
+    pub fn persist_color_tags(
+        &mut self,
+        file_id: u64,
+        colors: &[String],
+    ) -> NexusResult<MediaAnnotationResultDto> {
+        let tagged: Vec<String> = colors.iter().map(|c| format!("color:{c}")).collect();
+        self.persist_media_annotations(file_id, "", &tagged)
     }
 
     /// Inspect audio/video header metadata, PCM16 WAV waveform peaks, and scene boundaries (`Subphase 3.2.2`).

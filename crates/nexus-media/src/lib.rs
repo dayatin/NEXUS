@@ -3,6 +3,7 @@
 pub mod algorithms;
 pub mod av_header;
 pub mod cleanup_heuristics;
+pub mod color_tags;
 pub mod exif;
 pub mod guards;
 pub mod image_header;
@@ -18,6 +19,10 @@ pub use av_header::{AvHeaderInfo, MAX_AV_HEADER_BYTES, inspect_av_file_header, p
 pub use cleanup_heuristics::{
     DEFAULT_BLUR_VARIANCE_THRESHOLD, compute_laplacian_variance_luma, is_likely_blurry,
     is_likely_screenshot,
+};
+pub use color_tags::{
+    MAX_BMP_COLOR_BYTES, classify_rgb_color, extract_bmp_dominant_colors_file,
+    extract_dominant_color_labels_rgb,
 };
 pub use exif::{
     ExifMetadata, MAX_EXIF_READ_BYTES, extract_exif_from_file, parse_exif_datetime_ms,

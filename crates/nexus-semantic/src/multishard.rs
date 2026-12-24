@@ -273,13 +273,26 @@ impl MultiShardVectorStore {
         Ok(())
     }
 
-    /// Remove all vectors belonging to `file_id` across every shard.
+    /// Remove all vectors (and companion timestamp sidecar entries) belonging to `file_id`.
     pub fn delete_file(&mut self, file_id: FileId) -> usize {
         let mut removed = 0usize;
         for kind in VectorShardKind::ALL {
             if let Some(shard) = self.shards.get_mut(&kind) {
-                removed += shard.delete_file(file_id);
+                let n = shard.delete_file(file_id);
+                removed += n;
             }
+        }
+        if removed > 0 {
+            // Prune orphaned timestamp entries no longer backed by a live chunk slot.
+            let mut live_keys = std::collections::HashSet::new();
+            for kind in VectorShardKind::ALL {
+                if let Some(shard) = self.shards.get(&kind) {
+                    for cid in shard.live_chunk_ids() {
+                        live_keys.insert((kind, cid));
+                    }
+                }
+            }
+            self.timestamps.retain(|k, _| live_keys.contains(k));
         }
         removed
     }
@@ -432,6 +445,33 @@ mod tests {
             .unwrap();
         assert_eq!(a_hits.len(), 1);
         assert_eq!(a_hits[0].timestamp_ms, Some(12_500));
+
+        // Deleting a file removes vectors AND prunes orphaned timestamp sidecar entries.
+        let mut mutable = MultiShardVectorStore::open_dir(&dir).unwrap();
+        assert_eq!(mutable.delete_file(FileId(20)), 1);
+        assert!(
+            !mutable
+                .timestamps
+                .contains_key(&(VectorShardKind::VisualSemantic, 2))
+        );
+        assert!(
+            mutable
+                .timestamps
+                .contains_key(&(VectorShardKind::AudioEvent, 3))
+        );
+        mutable.save_all().unwrap();
+        let after_del = MultiShardVectorStore::open_dir(&dir).unwrap();
+        assert!(
+            after_del
+                .search_shard(VectorShardKind::VisualSemantic, &visual_vec, &filter, None)
+                .unwrap()
+                .is_empty()
+        );
+        assert!(
+            !after_del
+                .timestamps
+                .contains_key(&(VectorShardKind::VisualSemantic, 2))
+        );
 
         let _ = fs::remove_dir_all(&dir);
     }

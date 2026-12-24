@@ -23,6 +23,18 @@ void main() {
     expect(res.labels.first.confidence, closeTo(0.92, 0.001));
   });
 
+  test('OnDeviceVisionResult decodes dominant colors cleanly and marks hasContent', () {
+    final res = OnDeviceVisionResult.fromMap({
+      'available': true,
+      'ocrText': '',
+      'labels': const [],
+      'colors': ['Yellow', '  GREEN  ', ''],
+    });
+    expect(res.available, isTrue);
+    expect(res.hasContent, isTrue);
+    expect(res.colors, ['yellow', 'green']);
+  });
+
   test('analyzeImageOnDevice reports honest unavailable on non-Android host', () async {
     final res = await analyzeImageOnDevice('/tmp/sample.jpg');
     expect(res.available, isFalse);

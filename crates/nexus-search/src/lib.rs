@@ -993,6 +993,7 @@ fn find_matched_chunk_locator(
     let mut best_ts: Option<(u64, String)> = None;
     let mut best_ocr: Option<String> = None;
     let mut best_label: Option<String> = None;
+    let mut best_color: Option<String> = None;
     let mut best_text: Option<(Option<u32>, String)> = None;
     for chunk in chunks {
         let Some(excerpt) = chunk.text_excerpt else {
@@ -1018,6 +1019,11 @@ fn find_matched_chunk_locator(
             "image" if chunk.locator_json.contains("on_device_label") => {
                 if best_label.is_none() {
                     best_label = Some(excerpt);
+                }
+            }
+            "image" if chunk.locator_json.contains("color_analysis") => {
+                if best_color.is_none() {
+                    best_color = Some(excerpt);
                 }
             }
             _ => {
@@ -1048,6 +1054,14 @@ fn find_matched_chunk_locator(
             timestamp_ms: None,
             page_number: None,
             reason: "On-Device Label",
+            excerpt,
+        }));
+    }
+    if let Some(excerpt) = best_color {
+        return Ok(Some(MatchedChunkLocator {
+            timestamp_ms: None,
+            page_number: None,
+            reason: "Color Match",
             excerpt,
         }));
     }

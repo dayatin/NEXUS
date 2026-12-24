@@ -1143,7 +1143,8 @@ impl EngineSession {
 
     /// List opt-in local multimodal AI model packs with honest disk presence (`Subphase 6.2.1` expanded).
     pub fn list_model_packs(&self) -> Vec<ModelPackDto> {
-        nexus_ai::list_model_packs(None)
+        let models_dir = self.resolved_models_dir();
+        nexus_ai::list_model_packs(Some(&models_dir))
             .into_iter()
             .map(ModelPackDto::from)
             .collect()
@@ -1151,7 +1152,7 @@ impl EngineSession {
 
     /// Return live multi-shard `NXV1` vector counts, calibrated `min_score` thresholds & CLI status (`Subphase 6.2.1` expanded).
     pub fn get_multimodal_index_status(&self) -> NexusResult<MultimodalIndexStatusSummaryDto> {
-        let vectors_dir = nexus_semantic::resolve_default_vectors_dir();
+        let vectors_dir = self.resolved_vectors_dir();
         let stats = nexus_semantic::MultiShardVectorStore::open_dir(&vectors_dir)?.stats();
         let ocr = nexus_documents::CliOcrEngine::default();
         let stt = nexus_media::CliWhisperTranscriber::default();

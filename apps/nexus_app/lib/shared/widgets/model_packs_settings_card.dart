@@ -179,6 +179,18 @@ class _ModelPacksSettingsCardState extends State<ModelPacksSettingsCard> {
                           .labelSmall
                           ?.copyWith(color: scheme.onSurfaceVariant),
                     ),
+                    if (pack.id == 'visual_search') ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        pack.installed
+                            ? 'Weights found on disk, but no local ONNX/Candle inference backend is compiled in this build.'
+                            : 'Note: neural SigLIP search also requires compiling a local ONNX/Candle inference backend.',
+                        style: Theme.of(context)
+                            .textTheme
+                            .labelSmall
+                            ?.copyWith(color: scheme.tertiary),
+                      ),
+                    ],
                   ],
                 ),
               ),

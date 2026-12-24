@@ -217,6 +217,11 @@ impl QuantizedVectorStore {
         self.root_table.len()
     }
 
+    /// Snapshot all currently live chunk IDs (used to prune timestamp sidecars on delete).
+    pub fn live_chunk_ids(&self) -> Vec<u64> {
+        self.chunk_index.keys().copied().collect()
+    }
+
     /// Search with optional exact `f32` reranking over the top `candidate_limit` quantized hits.
     pub fn search_with_rerank<F>(
         &self,

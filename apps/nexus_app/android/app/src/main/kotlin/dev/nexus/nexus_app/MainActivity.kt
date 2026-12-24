@@ -228,21 +228,69 @@ class MainActivity : FlutterFragmentActivity() {
             } catch (_: Exception) {
                 emptyList<Map<String, Any>>()
             }
+            val colors = extractDominantColors(bitmap)
             mapOf(
                 "available" to true,
                 "ocrText" to ocrText,
                 "labels" to labels,
+                "colors" to colors,
             )
         } catch (e: Exception) {
             mapOf(
                 "available" to true,
                 "ocrText" to "",
                 "labels" to emptyList<Map<String, Any>>(),
+                "colors" to emptyList<String>(),
                 "error" to (e.message ?: "ml kit error"),
             )
         } finally {
             bitmap?.recycle()
         }
+    }
+
+    private fun extractDominantColors(bitmap: Bitmap, maxLabels: Int = 3): List<String> {
+        val w = bitmap.width
+        val h = bitmap.height
+        if (w <= 0 || h <= 0) return emptyList()
+        val stepX = maxOf(1, w / 48)
+        val stepY = maxOf(1, h / 48)
+        val counts = HashMap<String, Int>()
+        val hsv = FloatArray(3)
+        var sampled = 0
+        var y = 0
+        while (y < h) {
+            var x = 0
+            while (x < w) {
+                val pixel = bitmap.getPixel(x, y)
+                android.graphics.Color.colorToHSV(pixel, hsv)
+                val hue = hsv[0]
+                val sat = hsv[1]
+                val value = hsv[2]
+                val name = when {
+                    value < 0.16f -> "black"
+                    sat < 0.15f -> if (value > 0.82f) "white" else "gray"
+                    hue < 15f || hue >= 345f ->
+                        if (value < 0.45f && sat < 0.65f) "brown" else "red"
+                    hue < 42f -> if (value < 0.52f) "brown" else "orange"
+                    hue < 72f -> if (value < 0.45f) "brown" else "yellow"
+                    hue < 165f -> "green"
+                    hue < 255f -> "blue"
+                    hue < 295f -> "purple"
+                    else -> "pink"
+                }
+                counts[name] = (counts[name] ?: 0) + 1
+                sampled++
+                x += stepX
+            }
+            y += stepY
+        }
+        if (sampled == 0) return emptyList()
+        val minCount = maxOf(1, Math.ceil(sampled * 0.08).toInt())
+        return counts.entries
+            .filter { it.value >= minCount }
+            .sortedWith(compareByDescending<Map.Entry<String, Int>> { it.value }.thenBy { it.key })
+            .take(maxLabels)
+            .map { it.key }
     }
 
     private fun extractVideoStoryboard(

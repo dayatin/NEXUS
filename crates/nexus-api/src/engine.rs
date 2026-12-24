@@ -301,6 +301,8 @@ pub struct EngineSession {
     pub(crate) store: NexusStore,
     pub(crate) search_index: Option<NexusSearchIndex>,
     pub(crate) vector_store: Option<QuantizedVectorStore>,
+    pub(crate) vectors_dir: Option<PathBuf>,
+    pub(crate) models_dir: Option<PathBuf>,
     pub(crate) edit_sessions: HashMap<String, EditSession>,
     pub(crate) scheduler: JobScheduler,
     cancel_tokens: HashMap<String, CancelToken>,
@@ -308,14 +310,39 @@ pub struct EngineSession {
     pub(crate) next_job_seq: u64,
 }
 
+fn derive_sibling_data_dirs(db_path: &Path) -> (Option<PathBuf>, Option<PathBuf>) {
+    // Convention used across Android, Windows, Linux & macOS: <dataDir>/db/nexus.sqlite
+    let base = db_path.parent().and_then(|parent| {
+        if parent
+            .file_name()
+            .and_then(|n| n.to_str())
+            .is_some_and(|n| n.eq_ignore_ascii_case("db"))
+        {
+            parent.parent()
+        } else {
+            Some(parent)
+        }
+    });
+    match base {
+        Some(dir) if !dir.as_os_str().is_empty() => {
+            (Some(dir.join("vectors")), Some(dir.join("models")))
+        }
+        _ => (None, None),
+    }
+}
+
 impl EngineSession {
     /// Open or create a persistent SQLite WAL-backed engine session under `db_path`.
     pub fn open(db_path: impl AsRef<Path>) -> NexusResult<Self> {
-        let store = NexusStore::open(db_path, now_ms())?;
+        let path = db_path.as_ref();
+        let (vectors_dir, models_dir) = derive_sibling_data_dirs(path);
+        let store = NexusStore::open(path, now_ms())?;
         Ok(Self {
             store,
             search_index: None,
             vector_store: None,
+            vectors_dir,
+            models_dir,
             edit_sessions: HashMap::new(),
             scheduler: JobScheduler::new(128),
             cancel_tokens: HashMap::new(),
@@ -329,11 +356,15 @@ impl EngineSession {
         db_path: impl AsRef<Path>,
         key: &nexus_crypto::KeyBytes,
     ) -> NexusResult<Self> {
-        let store = NexusStore::open_encrypted(db_path, key, now_ms())?;
+        let path = db_path.as_ref();
+        let (vectors_dir, models_dir) = derive_sibling_data_dirs(path);
+        let store = NexusStore::open_encrypted(path, key, now_ms())?;
         Ok(Self {
             store,
             search_index: None,
             vector_store: None,
+            vectors_dir,
+            models_dir,
             edit_sessions: HashMap::new(),
             scheduler: JobScheduler::new(128),
             cancel_tokens: HashMap::new(),
@@ -349,12 +380,49 @@ impl EngineSession {
             store,
             search_index: None,
             vector_store: None,
+            vectors_dir: None,
+            models_dir: None,
             edit_sessions: HashMap::new(),
             scheduler: JobScheduler::new(128),
             cancel_tokens: HashMap::new(),
             unlocked_folders: std::collections::HashSet::new(),
             next_job_seq: 1,
         })
+    }
+
+    /// Override per-session persistent directories for `NXV1` vector shards and local model packs
+    /// (fixes Android/Linux/macOS fallback to ephemeral `std::env::temp_dir()`).
+    pub fn set_multimodal_dirs(
+        &mut self,
+        vectors_dir: Option<PathBuf>,
+        models_dir: Option<PathBuf>,
+    ) {
+        self.vectors_dir = vectors_dir;
+        self.models_dir = models_dir;
+    }
+
+    /// Resolve active `vectors/` directory (env override > session app dir > platform default).
+    pub(crate) fn resolved_vectors_dir(&self) -> PathBuf {
+        if let Some(env_dir) = std::env::var_os("NEXUS_VECTORS_DIR")
+            && !env_dir.is_empty()
+        {
+            return PathBuf::from(env_dir);
+        }
+        self.vectors_dir
+            .clone()
+            .unwrap_or_else(nexus_semantic::resolve_default_vectors_dir)
+    }
+
+    /// Resolve active `models/` directory (env override > session app dir > platform default).
+    pub(crate) fn resolved_models_dir(&self) -> PathBuf {
+        if let Some(env_dir) = std::env::var_os("NEXUS_MODELS_DIR")
+            && !env_dir.is_empty()
+        {
+            return PathBuf::from(env_dir);
+        }
+        self.models_dir
+            .clone()
+            .unwrap_or_else(nexus_ai::resolve_default_models_dir)
     }
 
     /// Return honest contract handshake metadata.
@@ -710,6 +778,13 @@ impl EngineSession {
                         if rec.captured_at_ms.is_some() {
                             rec.date_source = "exif".to_owned();
                         }
+                    }
+                    if ext == "bmp"
+                        && let Ok(colors) =
+                            nexus_media::extract_bmp_dominant_colors_file(&abs, &lim, 3)
+                        && !colors.is_empty()
+                    {
+                        let _ = self.persist_color_tags(f.id.0, &colors);
                     }
                 } else if is_av && let Ok(av) = nexus_media::inspect_av_file_header(&abs, &lim) {
                     rec.duration_ms = av.duration_ms;

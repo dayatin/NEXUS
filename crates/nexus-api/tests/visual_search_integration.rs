@@ -251,3 +251,255 @@ fn visual_search_routes_queries_keyframes_min_score_and_honest_fallback() {
 
     let _ = fs::remove_dir_all(&base);
 }
+
+fn build_solid_bmp_24(width: u32, height: u32, r: u8, g: u8, b: u8) -> Vec<u8> {
+    let row_stride = ((width as usize) * 3).div_ceil(4) * 4;
+    let pixel_bytes = row_stride * (height as usize);
+    let file_size = 54 + pixel_bytes;
+    let mut out = Vec::with_capacity(file_size);
+    // BITMAPFILEHEADER (14 bytes)
+    out.extend_from_slice(b"BM");
+    out.extend_from_slice(&(file_size as u32).to_le_bytes());
+    out.extend_from_slice(&0u16.to_le_bytes());
+    out.extend_from_slice(&0u16.to_le_bytes());
+    out.extend_from_slice(&54u32.to_le_bytes());
+    // BITMAPINFOHEADER (40 bytes)
+    out.extend_from_slice(&40u32.to_le_bytes());
+    out.extend_from_slice(&(width as i32).to_le_bytes());
+    out.extend_from_slice(&(height as i32).to_le_bytes());
+    out.extend_from_slice(&1u16.to_le_bytes()); // planes
+    out.extend_from_slice(&24u16.to_le_bytes()); // bpp
+    out.extend_from_slice(&0u32.to_le_bytes()); // BI_RGB
+    out.extend_from_slice(&(pixel_bytes as u32).to_le_bytes());
+    out.extend_from_slice(&2835i32.to_le_bytes());
+    out.extend_from_slice(&2835i32.to_le_bytes());
+    out.extend_from_slice(&0u32.to_le_bytes());
+    out.extend_from_slice(&0u32.to_le_bytes());
+    for _ in 0..height {
+        for _ in 0..width {
+            // BMP stores BGR
+            out.push(b);
+            out.push(g);
+            out.push(r);
+        }
+        let pad = row_stride - (width as usize) * 3;
+        out.resize(out.len() + pad, 0);
+    }
+    out
+}
+
+#[test]
+fn real_bmp_content_retrieval_persistence_permissions_and_fused_filters() {
+    use nexus_api::ScopedSearchQuery;
+    use nexus_kernel::{FileId, NexusErrorCode, RootId};
+    use nexus_semantic::{ChunkModality, ShardVectorHit};
+
+    let nanos = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap()
+        .as_nanos();
+    let base = std::env::temp_dir().join(format!("nexus_vis_real_{nanos}"));
+    let db_dir = base.join("db");
+    let tantivy_dir = base.join("tantivy");
+    let root = base.join("media");
+    fs::create_dir_all(&db_dir).unwrap();
+    fs::create_dir_all(root.join("Private")).unwrap();
+    fs::create_dir_all(root.join("Hidden")).unwrap();
+
+    // Real 24-bit BI_RGB BMP pixels with completely UNRELATED filenames.
+    fs::write(
+        root.join("x9a7f.bmp"),
+        build_solid_bmp_24(16, 16, 30, 195, 45),
+    )
+    .unwrap(); // green
+    fs::write(
+        root.join("doc_002.bmp"),
+        build_solid_bmp_24(16, 16, 240, 225, 25),
+    )
+    .unwrap(); // yellow
+    fs::write(
+        root.join("inv_88.bmp"),
+        build_solid_bmp_24(16, 16, 220, 25, 25),
+    )
+    .unwrap(); // red
+    fs::write(
+        root.join("Private").join("secret_99.bmp"),
+        build_solid_bmp_24(16, 16, 240, 225, 25),
+    )
+    .unwrap(); // yellow inside locked folder
+    fs::write(
+        root.join("Hidden").join("h_12.bmp"),
+        build_solid_bmp_24(16, 16, 220, 25, 25),
+    )
+    .unwrap(); // red inside hidden folder
+    fs::write(root.join("clip_01.mp4"), b"MP4HEADER").unwrap();
+
+    let db_path = db_dir.join("nexus.sqlite");
+    let cancel = CancelToken::new();
+
+    // 1. Open persistent DB in <base>/db/nexus.sqlite and confirm sibling vectors dir.
+    let (green_id, yellow_id, red_id, locked_id, hidden_id, vid_id) = {
+        let mut engine = EngineSession::open(&db_path).unwrap();
+        let status = engine.get_multimodal_index_status().unwrap();
+        if std::env::var_os("NEXUS_VECTORS_DIR").is_none() {
+            let expected_vec = base.join("vectors");
+            assert_eq!(
+                std::path::PathBuf::from(&status.vectors_dir),
+                expected_vec,
+                "vectors dir should derive as sibling <dataDir>/vectors rather than temp_dir"
+            );
+        }
+
+        engine.open_search_dir(&tantivy_dir).unwrap();
+        engine.add_root("r-real", "RealMedia", &root).unwrap();
+        engine.index_root("r-real", true, None).unwrap();
+        engine.sync_search_outbox(100).unwrap();
+
+        let green_id = engine.exact_path_lookup("x9a7f.bmp").unwrap().unwrap();
+        let yellow_id = engine.exact_path_lookup("doc_002.bmp").unwrap().unwrap();
+        let red_id = engine.exact_path_lookup("inv_88.bmp").unwrap().unwrap();
+        let locked_id = engine
+            .exact_path_lookup("Private/secret_99.bmp")
+            .unwrap()
+            .unwrap();
+        let hidden_id = engine
+            .exact_path_lookup("Hidden/h_12.bmp")
+            .unwrap()
+            .unwrap();
+        let vid_id = engine.exact_path_lookup("clip_01.mp4").unwrap().unwrap();
+
+        // 2. Verify unrelated-filename retrieval strictly by pixel color content.
+        let green_page = engine
+            .scoped_search(
+                &ScopedSearchQuery {
+                    query: "green".to_owned(),
+                    limit: 10,
+                    ..Default::default()
+                },
+                &cancel,
+            )
+            .unwrap();
+        assert_eq!(green_page.hits.len(), 1);
+        assert_eq!(green_page.hits[0].file_id, green_id);
+        assert_eq!(green_page.hits[0].match_reason, "Color Match");
+
+        // 3. Incremental re-indexing must NOT duplicate color chunks.
+        engine.index_root("r-real", true, None).unwrap();
+        engine.sync_search_outbox(100).unwrap();
+        let dup_check = engine
+            .persist_color_tags(green_id, &["green".to_owned()])
+            .unwrap();
+        assert_eq!(dup_check.label_chunks_added, 0);
+
+        (green_id, yellow_id, red_id, locked_id, hidden_id, vid_id)
+    };
+
+    // 4. Persistence across close/reopen (no re-index!) + permission enforcement on lexical & fused vector hits.
+    {
+        let mut reopened = EngineSession::open(&db_path).unwrap();
+        reopened.open_search_dir(&tantivy_dir).unwrap();
+
+        reopened.lock_folder("r-real", "Private", "2468").unwrap();
+        reopened.hide_folder("r-real", "Hidden").unwrap();
+
+        let yellow_page = reopened
+            .scoped_search(
+                &ScopedSearchQuery {
+                    query: "yellow".to_owned(),
+                    limit: 10,
+                    ..Default::default()
+                },
+                &cancel,
+            )
+            .unwrap();
+        let yellow_ids: Vec<u64> = yellow_page.hits.iter().map(|h| h.file_id).collect();
+        assert_eq!(yellow_ids, vec![yellow_id]);
+        assert!(!yellow_ids.contains(&locked_id));
+
+        let red_page = reopened
+            .scoped_search(
+                &ScopedSearchQuery {
+                    query: "red".to_owned(),
+                    limit: 10,
+                    ..Default::default()
+                },
+                &cancel,
+            )
+            .unwrap();
+        let red_ids: Vec<u64> = red_page.hits.iter().map(|h| h.file_id).collect();
+        assert_eq!(red_ids, vec![red_id]);
+        assert!(!red_ids.contains(&hidden_id));
+
+        // 5. Fused vector-only hits must enforce locked/hidden folders, modality, and size filters.
+        let root_id = RootId("r-real".to_owned());
+        let vector_hits = vec![
+            ShardVectorHit {
+                shard: VectorShardKind::VisualSemantic,
+                chunk_id: 1,
+                file_id: FileId(green_id),
+                root_id: root_id.clone(),
+                modality: ChunkModality::Image,
+                score: 0.90,
+                timestamp_ms: None,
+            },
+            ShardVectorHit {
+                shard: VectorShardKind::VisualSemantic,
+                chunk_id: 2,
+                file_id: FileId(locked_id),
+                root_id: root_id.clone(),
+                modality: ChunkModality::Image,
+                score: 0.95,
+                timestamp_ms: None,
+            },
+            ShardVectorHit {
+                shard: VectorShardKind::VisualSemantic,
+                chunk_id: 3,
+                file_id: FileId(hidden_id),
+                root_id: root_id.clone(),
+                modality: ChunkModality::Image,
+                score: 0.94,
+                timestamp_ms: None,
+            },
+            ShardVectorHit {
+                shard: VectorShardKind::VisualSemantic,
+                chunk_id: 4,
+                file_id: FileId(vid_id),
+                root_id,
+                modality: ChunkModality::VideoScene,
+                score: 0.93,
+                timestamp_ms: Some(5_000),
+            },
+        ];
+
+        let fused = reopened
+            .scoped_search_fused(
+                &ScopedSearchQuery {
+                    query: "unrelated_semantic_probe".to_owned(),
+                    modalities: vec!["images".to_owned()],
+                    min_bytes: Some(54),
+                    limit: 10,
+                    ..Default::default()
+                },
+                &vector_hits,
+                &cancel,
+            )
+            .unwrap();
+        assert_eq!(fused.hits.len(), 1);
+        assert_eq!(fused.hits[0].file_id, green_id);
+        assert_eq!(fused.hits[0].match_reason, "Visual Match");
+    }
+
+    // 6. Confirm SigLipLocalRunner honestly reports ModelUnavailable even when weights file exists.
+    let fake_pack = base.join("siglip-pack");
+    fs::create_dir_all(&fake_pack).unwrap();
+    fs::write(fake_pack.join("model.onnx"), b"stub").unwrap();
+    let runner = SigLipLocalRunner::new(&fake_pack);
+    let img_err = runner.encode_image(b"pixels", &cancel).unwrap_err();
+    assert_eq!(img_err.code, NexusErrorCode::ModelUnavailable);
+    let txt_err = runner
+        .encode_text_query("yellow t-shirt", &cancel)
+        .unwrap_err();
+    assert_eq!(txt_err.code, NexusErrorCode::ModelUnavailable);
+
+    let _ = fs::remove_dir_all(&base);
+}

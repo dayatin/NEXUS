@@ -127,7 +127,53 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(
+      find.textContaining('On-Device Visual AI'),
+      findsOneWidget,
+    );
+    expect(
+      find.textContaining('Full SigLIP neural search is not compiled into this build'),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Desktop Spotlight empty hint honestly notes compiled ONNX/Candle requirement',
+      variant: TargetPlatformVariant.only(TargetPlatform.windows),
+      (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: NexusTheme.dark(),
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => ElevatedButton(
+              onPressed: () => showNexusCommandPalette(
+                context: context,
+                onNavigate: (_) {},
+                themeController: ThemeController(ThemeMode.dark),
+                repository: _FakeMultimodalRepo(),
+              ),
+              child: const Text('Open'),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Open'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('spotlight-input')),
+      'empty',
+    );
+    await tester.pump(const Duration(milliseconds: 120));
+    await tester.pumpAndSettle();
+
+    expect(
       find.textContaining('Local AI Model Packs in Settings'),
+      findsOneWidget,
+    );
+    expect(
+      find.textContaining('requires a compiled ONNX/Candle inference runtime'),
       findsOneWidget,
     );
     expect(tester.takeException(), isNull);

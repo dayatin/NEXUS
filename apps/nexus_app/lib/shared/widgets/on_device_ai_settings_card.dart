@@ -29,6 +29,8 @@ class _OnDeviceAiSettingsCardState extends State<OnDeviceAiSettingsCard> {
   int _processed = 0;
   int _total = 0;
   int _enriched = 0;
+  int _offset = 0;
+  int _libraryTotal = 0;
   String? _statusMessage;
 
   Future<void> _scanBatch() async {
@@ -44,11 +46,15 @@ class _OnDeviceAiSettingsCardState extends State<OnDeviceAiSettingsCard> {
     });
     try {
       final buckets = await repo.listMediaTimeline(mediaType: 'images');
-      final items = [for (final b in buckets) ...b.items]
-          .take(_maxBatchPhotos)
-          .toList(growable: false);
+      final allItems = [for (final b in buckets) ...b.items];
+      final start = _offset >= allItems.length ? 0 : _offset;
+      final items =
+          allItems.skip(start).take(_maxBatchPhotos).toList(growable: false);
       if (!mounted) return;
-      setState(() => _total = items.length);
+      setState(() {
+        _libraryTotal = allItems.length;
+        _total = items.length;
+      });
       var unavailableShown = false;
       for (final item in items) {
         if (!mounted || _cancelRequested) break;
@@ -59,10 +65,14 @@ class _OnDeviceAiSettingsCardState extends State<OnDeviceAiSettingsCard> {
           break;
         }
         if (res.hasContent) {
+          final mergedLabels = <String>[
+            ...res.labels.map((l) => l.text),
+            ...res.colors.map((c) => 'color:$c'),
+          ];
           await repo.persistMediaAnnotations(
             item.fileId,
             ocrText: res.ocrText,
-            labels: res.labels.map((l) => l.text).toList(growable: false),
+            labels: mergedLabels,
           );
           _enriched++;
         }
@@ -70,18 +80,23 @@ class _OnDeviceAiSettingsCardState extends State<OnDeviceAiSettingsCard> {
         if (mounted) {
           setState(() {
             _statusMessage =
-                'Analyzed $_processed / $_total · $_enriched indexed with OCR/labels';
+                'Analyzed $_processed / $_total (batch ${start + 1}–${start + items.length} of $_libraryTotal) · $_enriched indexed with OCR/labels/colors';
           });
         }
       }
       if (!mounted) return;
+      final nextOffset = start + _processed;
       setState(() {
         _scanning = false;
+        _offset = nextOffset >= allItems.length ? 0 : nextOffset;
+        final remaining = allItems.length - nextOffset;
         _statusMessage = unavailableShown
             ? 'On-device ML Kit is unavailable on this host.'
             : _cancelRequested
                 ? 'Scan cancelled after $_processed / $_total photos.'
-                : 'Done — $_enriched of $_processed photos indexed for offline search.';
+                : remaining > 0
+                    ? 'Done — $_enriched of $_processed indexed ($remaining remaining; tap Scan Next Batch).'
+                    : 'Done — $_enriched of $_processed indexed (all $_libraryTotal photos scanned).';
       });
     } catch (e) {
       if (!mounted) return;
@@ -123,7 +138,7 @@ class _OnDeviceAiSettingsCardState extends State<OnDeviceAiSettingsCard> {
             ),
             const SizedBox(height: 6),
             Text(
-              'Uses bundled offline Android ML Kit models to extract text from screenshots/receipts and detect object labels locally. Zero images ever leave your device.',
+              'Uses bundled offline Android ML Kit models plus pixel HSV color analysis to extract receipt/screenshot text, object labels, and dominant colors locally. Zero images ever leave your device.',
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
                     color: scheme.onSurfaceVariant,
                   ),
@@ -149,7 +164,9 @@ class _OnDeviceAiSettingsCardState extends State<OnDeviceAiSettingsCard> {
                     label: Text(
                       _scanning
                           ? 'Scanning…'
-                          : 'Scan Photos Now (up to $_maxBatchPhotos)',
+                          : _offset > 0
+                              ? 'Scan Next Batch (up to $_maxBatchPhotos)'
+                              : 'Scan Photos Now (up to $_maxBatchPhotos)',
                     ),
                   ),
                   if (_scanning)
