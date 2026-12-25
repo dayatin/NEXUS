@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:video_player/video_player.dart';
+import 'video_editor_view.dart';
 import 'video_storyboard_bridge.dart';
 import 'video_storyboard_strip.dart';
 
@@ -432,6 +433,40 @@ class _MediaPlayerViewState extends State<MediaPlayerView> {
                               onChanged: _setVolume,
                             ),
                           ),
+                          if (widget.isVideo)
+                            IconButton(
+                              key: const ValueKey('media-player-edit-video'),
+                              tooltip: 'Edit video (non-destructive)',
+                              visualDensity: VisualDensity.compact,
+                              icon: const Icon(Icons.content_cut_outlined),
+                              onPressed: () {
+                                Navigator.of(context).push(
+                                  MaterialPageRoute<void>(
+                                    builder: (_) => VideoEditorView(
+                                      sourcePath: widget.absPath,
+                                      displayName: widget.displayName,
+                                      initialDurationMs: val.duration.inMilliseconds,
+                                      storyboardFramePaths: _storyboard.framePaths,
+                                      previewChild: AspectRatio(
+                                        aspectRatio: val.aspectRatio > 0
+                                            ? val.aspectRatio
+                                            : 16 / 9,
+                                        child: VideoPlayer(ctrl),
+                                      ),
+                                      isPlaying: val.isPlaying,
+                                      playheadMs: val.position.inMilliseconds,
+                                      onTogglePlay: _togglePlayPause,
+                                      onSeek: (pos) => ctrl.seekTo(pos),
+                                      onSpeedChanged: (s) {
+                                        ctrl.setPlaybackSpeed(s.clamp(0.25, 4.0));
+                                        setState(() => _speed = s);
+                                      },
+                                      onVolumeChanged: _setVolume,
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
                         ],
                       ),
                     ],
