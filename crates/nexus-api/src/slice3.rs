@@ -96,8 +96,14 @@ pub struct ModelPackDto {
     pub installed: bool,
     /// True when a valid 64-char SHA-256 stamp file exists alongside weights.
     pub checksum_present: bool,
-    /// Honest installation status (`installed` / `not_installed`).
+    /// True **only** when every entry in `SHA256SUM` matched its real computed SHA-256 digest.
+    #[serde(default)]
+    pub checksum_verified: bool,
+    /// Honest installation/integrity status (`not_installed`, `unverified`, `checksum_mismatch`, `verified`).
     pub status: String,
+    /// Concise integrity summary explaining `status`.
+    #[serde(default)]
+    pub verification_detail: String,
     /// Local target directory path.
     pub pack_dir: String,
 }
@@ -115,7 +121,9 @@ impl From<nexus_ai::ModelPackSpec> for ModelPackDto {
             target_shards: p.target_shards.into_iter().map(str::to_owned).collect(),
             installed: p.installed,
             checksum_present: p.checksum_present,
+            checksum_verified: p.checksum_verified,
             status: p.status.to_owned(),
+            verification_detail: p.verification_detail,
             pack_dir: p.pack_dir.to_string_lossy().into_owned(),
         }
     }
@@ -1141,6 +1149,165 @@ impl EngineSession {
         })
     }
 
+    /// Incrementally encode unindexed images in `root_id` using a **SHA-256 verified** local
+    /// `SigLipLocalRunner`, governed by `evaluate_policy` thermal/battery/RAM budgets (`Subphase 18.4`).
+    pub fn index_verified_images_batch(
+        &mut self,
+        root_id: &str,
+        snapshot: &nexus_jobs::ResourceSnapshot,
+        max_images: usize,
+    ) -> NexusResult<VisualIndexResultDto> {
+        let Some(runner) = self.verified_siglip_runner() else {
+            return Ok(VisualIndexResultDto {
+                file_id: 0,
+                visual_vectors_indexed: 0,
+                ocr_chunks_indexed: 0,
+                throttle_reason: Some("Visual Search Pack missing or unverified".to_owned()),
+                status: "unavailable".to_owned(),
+            });
+        };
+        self.index_visual_images_with_encoder(root_id, snapshot, max_images, &runner)
+    }
+
+    /// Incrementally encode unindexed images in `root_id` using `encoder` into `multi_shard_store`.
+    ///
+    /// Skips hidden/locked folders and already-indexed files, enforces a `32 MiB` per-image read
+    /// cap, persists `visual_semantic.nxv1` only when new vectors are written, and degrades cleanly
+    /// on `ModelUnavailable` or low-resource policy pause.
+    pub fn index_visual_images_with_encoder<V: nexus_semantic::VisualEncoder>(
+        &mut self,
+        root_id: &str,
+        snapshot: &nexus_jobs::ResourceSnapshot,
+        max_images: usize,
+        encoder: &V,
+    ) -> NexusResult<VisualIndexResultDto> {
+        const IMAGE_EXTS: &[&str] = &["jpg", "jpeg", "png", "webp", "bmp"];
+        const MAX_VISUAL_FILE_BYTES: u64 = 32 * 1024 * 1024;
+        let limit = max_images.clamp(1, 500);
+        let plan = nexus_jobs::plan_multimodal_batch(snapshot, 2, limit);
+        if !plan.allowed {
+            return Ok(VisualIndexResultDto {
+                file_id: 0,
+                visual_vectors_indexed: 0,
+                ocr_chunks_indexed: 0,
+                throttle_reason: plan.reason.map(str::to_owned),
+                status: "paused".to_owned(),
+            });
+        }
+        if self.multi_shard_store.is_none() {
+            let vdir = self.resolved_vectors_dir();
+            self.multi_shard_store = Some(nexus_semantic::MultiShardVectorStore::open_dir(&vdir)?);
+        }
+        let root = self
+            .store
+            .list_roots()?
+            .into_iter()
+            .find(|r| r.id.0 == root_id)
+            .ok_or_else(|| {
+                NexusError::new(
+                    NexusErrorCode::NotFound,
+                    format!("storage root not found: {root_id}"),
+                    false,
+                )
+            })?;
+        let root_path = PathBuf::from(&root.canonical_uri);
+        let hidden = self.hidden_folder_set();
+        let locked = self.locked_folder_set();
+        let cancel = nexus_kernel::CancelToken::new();
+
+        let files = self
+            .store
+            .browse_files(&nexus_storage::collections::BrowseFilter {
+                root_id: Some(nexus_kernel::RootId(root_id.to_owned())),
+                limit: 500,
+                ..Default::default()
+            })?;
+
+        let mut indexed = 0usize;
+        let mut saw_unavailable = false;
+        let mut candidates_checked = 0usize;
+
+        for f in files {
+            if candidates_checked >= limit {
+                break;
+            }
+            let ext = f.ext.to_ascii_lowercase();
+            if !IMAGE_EXTS.contains(&ext.as_str())
+                || f.size_bytes == 0
+                || f.size_bytes > MAX_VISUAL_FILE_BYTES
+            {
+                continue;
+            }
+            let parent_rel = nexus_storage::hidden_folders::parent_folder_rel(&f.rel_path);
+            if nexus_storage::hidden_folders::is_folder_or_ancestor_hidden(
+                &f.root_id.0,
+                &parent_rel,
+                &hidden,
+            ) || nexus_storage::hidden_folders::is_folder_or_ancestor_hidden(
+                &f.root_id.0,
+                &parent_rel,
+                &locked,
+            ) {
+                continue;
+            }
+            if self.multi_shard_store.as_ref().is_some_and(|s| {
+                s.has_file_in_shard(nexus_semantic::VectorShardKind::VisualSemantic, f.id)
+            }) {
+                continue;
+            }
+            let abs = root_path.join(f.rel_path.replace('/', std::path::MAIN_SEPARATOR_STR));
+            if !abs.is_file() {
+                continue;
+            }
+            candidates_checked += 1;
+            let Ok(bytes) = std::fs::read(&abs) else {
+                continue;
+            };
+            match encoder.encode_image(&bytes, &cancel) {
+                Ok(emb) => {
+                    if let Some(store) = self.multi_shard_store.as_mut() {
+                        store.upsert(
+                            nexus_semantic::VectorShardKind::VisualSemantic,
+                            encoder.model_id(),
+                            nexus_semantic::VectorRecord {
+                                chunk_id: f.id.0,
+                                file_id: f.id,
+                                root_id: &f.root_id,
+                                modality: nexus_semantic::ChunkModality::Image,
+                                embedding: &emb,
+                            },
+                            None,
+                        )?;
+                        indexed += 1;
+                    }
+                }
+                Err(e) if e.code == NexusErrorCode::ModelUnavailable => {
+                    saw_unavailable = true;
+                    break;
+                }
+                Err(_) => continue,
+            }
+        }
+
+        if indexed > 0
+            && let Some(store) = self.multi_shard_store.as_mut()
+        {
+            store.save_all()?;
+        }
+
+        Ok(VisualIndexResultDto {
+            file_id: 0,
+            visual_vectors_indexed: indexed,
+            ocr_chunks_indexed: 0,
+            throttle_reason: plan.reason.map(str::to_owned),
+            status: if indexed > 0 || !saw_unavailable {
+                "indexed".to_owned()
+            } else {
+                "unavailable".to_owned()
+            },
+        })
+    }
+
     /// List opt-in local multimodal AI model packs with honest disk presence (`Subphase 6.2.1` expanded).
     pub fn list_model_packs(&self) -> Vec<ModelPackDto> {
         let models_dir = self.resolved_models_dir();
@@ -1152,8 +1319,12 @@ impl EngineSession {
 
     /// Return live multi-shard `NXV1` vector counts, calibrated `min_score` thresholds & CLI status (`Subphase 6.2.1` expanded).
     pub fn get_multimodal_index_status(&self) -> NexusResult<MultimodalIndexStatusSummaryDto> {
-        let vectors_dir = self.resolved_vectors_dir();
-        let stats = nexus_semantic::MultiShardVectorStore::open_dir(&vectors_dir)?.stats();
+        let stats = if let Some(store) = self.multi_shard_store.as_ref() {
+            store.stats()
+        } else {
+            let vectors_dir = self.resolved_vectors_dir();
+            nexus_semantic::MultiShardVectorStore::open_dir(&vectors_dir)?.stats()
+        };
         let ocr = nexus_documents::CliOcrEngine::default();
         let stt = nexus_media::CliWhisperTranscriber::default();
         Ok(MultimodalIndexStatusSummaryDto {

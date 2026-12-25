@@ -301,6 +301,7 @@ pub struct EngineSession {
     pub(crate) store: NexusStore,
     pub(crate) search_index: Option<NexusSearchIndex>,
     pub(crate) vector_store: Option<QuantizedVectorStore>,
+    pub(crate) multi_shard_store: Option<nexus_semantic::MultiShardVectorStore>,
     pub(crate) vectors_dir: Option<PathBuf>,
     pub(crate) models_dir: Option<PathBuf>,
     pub(crate) edit_sessions: HashMap<String, EditSession>,
@@ -337,10 +338,11 @@ impl EngineSession {
         let path = db_path.as_ref();
         let (vectors_dir, models_dir) = derive_sibling_data_dirs(path);
         let store = NexusStore::open(path, now_ms())?;
-        Ok(Self {
+        let mut session = Self {
             store,
             search_index: None,
             vector_store: None,
+            multi_shard_store: None,
             vectors_dir,
             models_dir,
             edit_sessions: HashMap::new(),
@@ -348,7 +350,10 @@ impl EngineSession {
             cancel_tokens: HashMap::new(),
             unlocked_folders: std::collections::HashSet::new(),
             next_job_seq: 1,
-        })
+        };
+        let vdir = session.resolved_vectors_dir();
+        session.multi_shard_store = nexus_semantic::MultiShardVectorStore::open_dir(&vdir).ok();
+        Ok(session)
     }
 
     /// Open or create a live SQLCipher-encrypted engine session keyed by `key` (`DEBT-017`).
@@ -359,10 +364,11 @@ impl EngineSession {
         let path = db_path.as_ref();
         let (vectors_dir, models_dir) = derive_sibling_data_dirs(path);
         let store = NexusStore::open_encrypted(path, key, now_ms())?;
-        Ok(Self {
+        let mut session = Self {
             store,
             search_index: None,
             vector_store: None,
+            multi_shard_store: None,
             vectors_dir,
             models_dir,
             edit_sessions: HashMap::new(),
@@ -370,7 +376,10 @@ impl EngineSession {
             cancel_tokens: HashMap::new(),
             unlocked_folders: std::collections::HashSet::new(),
             next_job_seq: 1,
-        })
+        };
+        let vdir = session.resolved_vectors_dir();
+        session.multi_shard_store = nexus_semantic::MultiShardVectorStore::open_dir(&vdir).ok();
+        Ok(session)
     }
 
     /// Create an isolated in-memory engine session (tests / ephemeral sessions).
@@ -380,6 +389,7 @@ impl EngineSession {
             store,
             search_index: None,
             vector_store: None,
+            multi_shard_store: None,
             vectors_dir: None,
             models_dir: None,
             edit_sessions: HashMap::new(),
@@ -390,6 +400,47 @@ impl EngineSession {
         })
     }
 
+    /// Explicitly open or reload the persistent multi-shard `NXV1` vector store from `dir`.
+    pub fn open_multishard_vectors(&mut self, dir: impl AsRef<Path>) -> NexusResult<()> {
+        let path = dir.as_ref().to_path_buf();
+        let store = nexus_semantic::MultiShardVectorStore::open_dir(&path)?;
+        self.vectors_dir = Some(path);
+        self.multi_shard_store = Some(store);
+        Ok(())
+    }
+
+    /// Prune deleted `file_id`s queued in `search_outbox` from the active multi-shard vector store.
+    pub(crate) fn prune_deleted_vectors_from_outbox(&mut self) -> usize {
+        let Some(vectors) = self.multi_shard_store.as_mut() else {
+            return 0;
+        };
+        let Ok(pending) = self.store.pending_outbox(5_000) else {
+            return 0;
+        };
+        let mut removed = 0usize;
+        for entry in pending {
+            if entry.op == "delete" {
+                removed += vectors.delete_file(entry.file_id);
+            }
+        }
+        if removed > 0 {
+            let _ = vectors.save_all();
+        }
+        removed
+    }
+
+    /// Return a `SigLipLocalRunner` **only** when the local Visual Search Pack passes real
+    /// SHA-256 checksum verification (`Subphase 18.2` + `18.3` tamper safety).
+    pub fn verified_siglip_runner(&self) -> Option<nexus_semantic::SigLipLocalRunner> {
+        let pack_dir = self.resolved_models_dir().join("visual-search");
+        let report = nexus_ai::verify_pack_checksums(&pack_dir);
+        if report.status == nexus_ai::PackVerificationStatus::Verified {
+            Some(nexus_semantic::SigLipLocalRunner::new(pack_dir))
+        } else {
+            None
+        }
+    }
+
     /// Override per-session persistent directories for `NXV1` vector shards and local model packs
     /// (fixes Android/Linux/macOS fallback to ephemeral `std::env::temp_dir()`).
     pub fn set_multimodal_dirs(
@@ -397,8 +448,11 @@ impl EngineSession {
         vectors_dir: Option<PathBuf>,
         models_dir: Option<PathBuf>,
     ) {
-        self.vectors_dir = vectors_dir;
+        self.vectors_dir = vectors_dir.clone();
         self.models_dir = models_dir;
+        if let Some(dir) = vectors_dir {
+            self.multi_shard_store = nexus_semantic::MultiShardVectorStore::open_dir(&dir).ok();
+        }
     }
 
     /// Resolve active `vectors/` directory (env override > session app dir > platform default).
@@ -659,6 +713,9 @@ impl EngineSession {
                     // Incrementally populate SQLite media_metadata cache (EXIF, dimensions, duration)
                     // strictly for new/changed files so Gallery opens hit zero disk headers (12.1.2).
                     let _ = self.populate_media_metadata_incremental(&root.id, &root_path, &cancel);
+                    if rep.removed > 0 {
+                        let _ = self.prune_deleted_vectors_from_outbox();
+                    }
                     let _ = self.scheduler.complete(&job_id, None);
                 }
                 self.store.append_audit(

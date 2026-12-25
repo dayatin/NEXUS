@@ -34,12 +34,25 @@ pub trait VisualEncoder: Send + Sync {
 }
 
 /// Honest runtime-gated local `SigLIP` runner inspecting the opt-in Visual Search Pack directory.
-#[derive(Clone, Debug)]
+#[derive(Debug)]
 pub struct SigLipLocalRunner {
     /// Local model directory (defaults to `%LOCALAPPDATA%\NEXUS\models\visual-search`).
     pub pack_dir: PathBuf,
     /// Stable model identifier.
     pub model_id: String,
+    #[cfg(feature = "siglip-ort")]
+    session: std::sync::OnceLock<crate::siglip_ort::SigLipOrtSession>,
+}
+
+impl Clone for SigLipLocalRunner {
+    fn clone(&self) -> Self {
+        Self {
+            pack_dir: self.pack_dir.clone(),
+            model_id: self.model_id.clone(),
+            #[cfg(feature = "siglip-ort")]
+            session: std::sync::OnceLock::new(),
+        }
+    }
 }
 
 impl SigLipLocalRunner {
@@ -48,7 +61,25 @@ impl SigLipLocalRunner {
         Self {
             pack_dir: pack_dir.into(),
             model_id: "siglip-base-patch16-224-int8".to_owned(),
+            #[cfg(feature = "siglip-ort")]
+            session: std::sync::OnceLock::new(),
         }
+    }
+
+    #[cfg(feature = "siglip-ort")]
+    fn get_or_load_session(&self) -> NexusResult<&crate::siglip_ort::SigLipOrtSession> {
+        if let Some(s) = self.session.get() {
+            return Ok(s);
+        }
+        let loaded = crate::siglip_ort::SigLipOrtSession::load(&self.pack_dir)?;
+        let _ = self.session.set(loaded);
+        self.session.get().ok_or_else(|| {
+            NexusError::new(
+                NexusErrorCode::Internal,
+                "failed to cache SigLIP ORT session",
+                false,
+            )
+        })
     }
 
     /// True when at least one `.onnx` or `.safetensors` artifact exists in `pack_dir`.
@@ -102,7 +133,7 @@ impl VisualEncoder for SigLipLocalRunner {
         SIGLIP_DIM
     }
 
-    fn encode_image(&self, _image_bytes: &[u8], cancel: &CancelToken) -> NexusResult<Vec<f32>> {
+    fn encode_image(&self, image_bytes: &[u8], cancel: &CancelToken) -> NexusResult<Vec<f32>> {
         if cancel.is_cancelled() {
             return Err(NexusError::new(
                 NexusErrorCode::Cancelled,
@@ -120,14 +151,24 @@ impl VisualEncoder for SigLipLocalRunner {
                 false,
             ));
         }
-        Err(NexusError::new(
-            NexusErrorCode::ModelUnavailable,
-            "SigLIP weights detected, but no local ONNX/Candle inference backend is compiled in this build",
-            false,
-        ))
+        #[cfg(feature = "siglip-ort")]
+        {
+            return self
+                .get_or_load_session()?
+                .encode_image(image_bytes, cancel);
+        }
+        #[cfg(not(feature = "siglip-ort"))]
+        {
+            let _ = image_bytes;
+            Err(NexusError::new(
+                NexusErrorCode::ModelUnavailable,
+                "SigLIP weights detected, but no local ONNX/Candle inference backend is compiled in this build",
+                false,
+            ))
+        }
     }
 
-    fn encode_text_query(&self, _query: &str, cancel: &CancelToken) -> NexusResult<Vec<f32>> {
+    fn encode_text_query(&self, query: &str, cancel: &CancelToken) -> NexusResult<Vec<f32>> {
         if cancel.is_cancelled() {
             return Err(NexusError::new(
                 NexusErrorCode::Cancelled,
@@ -145,11 +186,19 @@ impl VisualEncoder for SigLipLocalRunner {
                 false,
             ));
         }
-        Err(NexusError::new(
-            NexusErrorCode::ModelUnavailable,
-            "SigLIP weights detected, but no local ONNX/Candle inference backend is compiled in this build",
-            false,
-        ))
+        #[cfg(feature = "siglip-ort")]
+        {
+            return self.get_or_load_session()?.encode_text_query(query, cancel);
+        }
+        #[cfg(not(feature = "siglip-ort"))]
+        {
+            let _ = query;
+            Err(NexusError::new(
+                NexusErrorCode::ModelUnavailable,
+                "SigLIP weights detected, but no local ONNX/Candle inference backend is compiled in this build",
+                false,
+            ))
+        }
     }
 }
 

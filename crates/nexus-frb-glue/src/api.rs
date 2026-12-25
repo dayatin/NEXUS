@@ -266,7 +266,7 @@ pub fn scoped_search_json(query_json: String) -> Result<String, String> {
     })?;
     with_engine(|e| {
         to_json_res(
-            &e.scoped_search(&req, &CancelToken::new())
+            &e.scoped_search_multimodal(&req, &CancelToken::new())
                 .map_err(err_json)?,
         )
     })

@@ -15,6 +15,7 @@ nexus-semantic.workspace = true
 nexus-search.workspace = true
 nexus-documents.workspace = true
 nexus-media.workspace = true
+sha2.workspace = true
 
 [lints]
 workspace = true

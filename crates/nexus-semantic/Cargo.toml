@@ -6,12 +6,20 @@ publish.workspace = true
 license.workspace = true
 description = "NEXUS Layer 3 foundation scaffold: Chunking, i8 quantized vector store, permission pre-filtering, and hybrid fusion."
 
+[features]
+default = []
+# Opt-in local ONNX Runtime (`load-dynamic`) + pure-Rust image decode + SentencePiece tokenizer for SigLIP (ADR-007).
+siglip-ort = ["dep:ort", "dep:image", "dep:tokenizers"]
+
 [dependencies]
 nexus-kernel.workspace = true
 nexus-domain.workspace = true
 nexus-storage.workspace = true
 nexus-search.workspace = true
 sha2.workspace = true
+ort = { version = "2.0.0-rc.15", default-features = false, features = ["load-dynamic", "api-20"], optional = true }
+image = { version = "0.25.10", default-features = false, features = ["jpeg", "png", "webp", "bmp"], optional = true }
+tokenizers = { version = "1.0.1", default-features = false, features = ["unigram", "normalizers", "convert", "regex"], optional = true }
 
 [lints]
 workspace = true

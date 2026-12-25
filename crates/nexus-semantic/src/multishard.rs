@@ -66,10 +66,14 @@ impl VectorShardKind {
     }
 
     /// Calibrated default minimum cosine similarity cutoff rejecting low-confidence noise.
+    ///
+    /// `VisualSemantic` (`0.025`) is empirically calibrated against live
+    /// `Xenova/siglip-base-patch16-224` INT8 ONNX (`Subphase 18.4`): true positives scored
+    /// `+0.036`–`+0.097` while non-matching/absent queries scored `<= +0.004`.
     pub const fn default_min_score(self) -> f32 {
         match self {
             Self::TextSemantic => 0.28,
-            Self::VisualSemantic => 0.22,
+            Self::VisualSemantic => 0.025,
             Self::AudioEvent => 0.24,
         }
     }
@@ -326,6 +330,11 @@ impl MultiShardVectorStore {
                 timestamp_ms: self.timestamps.get(&(kind, h.chunk_id)).copied(),
             })
             .collect())
+    }
+
+    /// Return `true` if `file_id` already has at least one live vector in `kind`.
+    pub fn has_file_in_shard(&self, kind: VectorShardKind, file_id: FileId) -> bool {
+        self.shards.get(&kind).is_some_and(|s| s.has_file(file_id))
     }
 
     /// Snapshot live vector counts and calibrated thresholds across all 3 shards.

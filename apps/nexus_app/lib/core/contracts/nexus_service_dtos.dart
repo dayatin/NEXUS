@@ -849,7 +849,9 @@ class ModelPackDto {
     this.targetShards = const [],
     required this.installed,
     required this.checksumPresent,
+    this.checksumVerified = false,
     required this.status,
+    this.verificationDetail = '',
     required this.packDir,
   });
 
@@ -863,7 +865,9 @@ class ModelPackDto {
   final List<String> targetShards;
   final bool installed;
   final bool checksumPresent;
+  final bool checksumVerified;
   final String status;
+  final String verificationDetail;
   final String packDir;
 
   factory ModelPackDto.fromJson(Map<String, dynamic> json) => ModelPackDto(
@@ -881,7 +885,9 @@ class ModelPackDto {
             .toList(growable: false),
         installed: json['installed'] as bool? ?? false,
         checksumPresent: json['checksum_present'] as bool? ?? false,
+        checksumVerified: json['checksum_verified'] as bool? ?? false,
         status: json['status'] as String? ?? 'not_installed',
+        verificationDetail: json['verification_detail'] as String? ?? '',
         packDir: json['pack_dir'] as String? ?? '',
       );
 }

@@ -10,6 +10,8 @@ pub mod loopback;
 pub mod multishard;
 pub mod providers;
 pub mod quantize;
+#[cfg(feature = "siglip-ort")]
+pub mod siglip_ort;
 pub mod visual_encoder;
 
 pub use audio_encoder::{AudioEventEncoder, CLAP_DIM, ClapLocalRunner};

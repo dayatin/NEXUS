@@ -395,8 +395,10 @@ impl EngineSession {
         self.require_search()?.doc_count()
     }
 
-    /// Drain pending `search_outbox` entries from canonical SQLite into Tantivy.
+    /// Drain pending `search_outbox` entries from canonical SQLite into Tantivy
+    /// (also prunes deleted `file_id`s from the active multi-shard `NXV1` vector store).
     pub fn sync_search_outbox(&mut self, batch_limit: usize) -> NexusResult<OutboxSyncDto> {
+        let _ = self.prune_deleted_vectors_from_outbox();
         let idx = self.search_index.as_ref().ok_or_else(search_not_open_err)?;
         let stats = idx.sync_outbox_batch(&mut self.store, batch_limit.clamp(1, 5_000))?;
         Ok(OutboxSyncDto::from(stats))
@@ -648,6 +650,73 @@ impl EngineSession {
             page.hits.extend(fallback_hits);
         }
         Ok(page)
+    }
+
+    /// Run multimodal search through the active `MultiShardVectorStore` using a **SHA-256 verified**
+    /// local `SigLipLocalRunner`, gracefully falling back to [`Self::scoped_search`] whenever the
+    /// visual shard is empty, unverified, or no inference backend is compiled (`Subphase 18.3`).
+    pub fn scoped_search_multimodal(
+        &self,
+        req: &ScopedSearchQuery,
+        cancel: &CancelToken,
+    ) -> NexusResult<SearchPageDto> {
+        let Some(vectors) = self.multi_shard_store.as_ref() else {
+            return self.scoped_search(req, cancel);
+        };
+        if vectors.stats().visual_vectors == 0 || req.query.trim().is_empty() {
+            return self.scoped_search(req, cancel);
+        }
+        let Some(runner) = self.verified_siglip_runner() else {
+            return self.scoped_search(req, cancel);
+        };
+        self.scoped_search_with_visual_encoder(req, &runner, cancel)
+    }
+
+    /// Run multimodal search fusing Tantivy BM25 + `visual_semantic.nxv1` hits produced by `encoder`.
+    ///
+    /// Gracefully degrades to [`Self::scoped_search`] if `encoder` returns `ModelUnavailable`.
+    pub fn scoped_search_with_visual_encoder<V: nexus_semantic::VisualEncoder>(
+        &self,
+        req: &ScopedSearchQuery,
+        encoder: &V,
+        cancel: &CancelToken,
+    ) -> NexusResult<SearchPageDto> {
+        let Some(vectors) = self.multi_shard_store.as_ref() else {
+            return self.scoped_search(req, cancel);
+        };
+        let raw_query = req.query.trim();
+        if raw_query.is_empty() || vectors.stats().visual_vectors == 0 {
+            return self.scoped_search(req, cancel);
+        }
+        let query_vec = match encoder.encode_text_query(raw_query, cancel) {
+            Ok(v) => v,
+            Err(e) if e.code == NexusErrorCode::ModelUnavailable => {
+                return self.scoped_search(req, cancel);
+            }
+            Err(e) => return Err(e),
+        };
+        let allowed_roots: Option<std::collections::HashSet<RootId>> = {
+            let set: std::collections::HashSet<RootId> = req
+                .root_ids
+                .iter()
+                .map(|r| r.trim())
+                .filter(|r| !r.is_empty())
+                .map(|r| RootId(r.to_owned()))
+                .collect();
+            (!set.is_empty()).then_some(set)
+        };
+        let filter = nexus_semantic::VectorSearchFilter {
+            allowed_roots,
+            limit: req.limit.clamp(1, MAX_PAGE_LIMIT),
+            ..Default::default()
+        };
+        let shard_hits = vectors.search_shard(
+            nexus_semantic::VectorShardKind::VisualSemantic,
+            &query_vec,
+            &filter,
+            None,
+        )?;
+        self.scoped_search_fused(req, &shard_hits, cancel)
     }
 
     /// Fuse Tantivy BM25 + optional multi-shard `NXV1` vector hits via RRF (`Subphase 6.2.4`).

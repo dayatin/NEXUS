@@ -6,6 +6,11 @@ publish.workspace = true
 license.workspace = true
 description = "NEXUS Layer 5 typed facade for Flutter-Rust bridge integration."
 
+[features]
+default = []
+# Opt-in ONNX Runtime (`load-dynamic`) SigLIP visual search backend (`ADR-007`).
+siglip-ort = ["nexus-semantic/siglip-ort"]
+
 [dependencies]
 nexus-kernel.workspace = true
 nexus-domain.workspace = true

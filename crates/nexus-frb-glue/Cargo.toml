@@ -11,6 +11,11 @@ description = "Dedicated isolated bridge leaf shim wrapping nexus-api for flutte
 # Switch/enable `cdylib` with MSVC or explicit `.def` / `--exclude-all-symbols` once `libclang.dll` emits `frb_generated.rs`.
 crate-type = ["rlib"]
 
+[features]
+default = []
+# Opt-in ONNX Runtime (`load-dynamic`) SigLIP visual search backend (`ADR-007`).
+siglip-ort = ["nexus-api/siglip-ort"]
+
 [dependencies]
 flutter_rust_bridge = "=2.13.0"
 nexus-api.workspace = true

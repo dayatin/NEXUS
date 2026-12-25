@@ -14,7 +14,11 @@ pub use classify::{ClassificationCandidate, TagSuggestion, classify_file, smart_
 pub use loopback_llm::{
     LoopbackLlmRunner, MAX_LLM_RESPONSE_BYTES, parse_ollama_tags_body, probe_ollama_models,
 };
-pub use model_packs::{ModelPackId, ModelPackSpec, list_model_packs, resolve_default_models_dir};
+pub use model_packs::{
+    ModelPackId, ModelPackSpec, PackVerificationReport, PackVerificationStatus,
+    compute_file_sha256_hex, import_verified_pack_file, list_model_packs, parse_sha256sum_manifest,
+    resolve_default_models_dir, verify_pack_checksums,
+};
 pub use nl_view::{ParsedVirtualView, parse_nl_virtual_view};
 
 pub use consent::{

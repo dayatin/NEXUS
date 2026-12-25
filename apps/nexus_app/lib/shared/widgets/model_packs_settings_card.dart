@@ -149,13 +149,26 @@ class _ModelPacksSettingsCardState extends State<ModelPacksSettingsCard> {
                           style: Theme.of(context).textTheme.titleSmall,
                         ),
                         NexusStatusPill(
-                          icon: pack.installed
-                              ? Icons.check_circle_outline
-                              : Icons.download_for_offline_outlined,
-                          label: pack.installed ? 'Installed' : 'Not Installed',
-                          color: pack.installed
-                              ? semantic.success
-                              : scheme.onSurfaceVariant,
+                          icon: switch (pack.status) {
+                            'verified' => Icons.verified_outlined,
+                            'checksum_mismatch' => Icons.error_outline,
+                            'unverified' => Icons.warning_amber_outlined,
+                            _ => Icons.download_for_offline_outlined,
+                          },
+                          label: switch (pack.status) {
+                            'verified' => 'Verified',
+                            'checksum_mismatch' => 'Checksum Mismatch',
+                            'unverified' => 'Unverified',
+                            _ => pack.installed ? 'Installed' : 'Not Installed',
+                          },
+                          color: switch (pack.status) {
+                            'verified' => semantic.success,
+                            'checksum_mismatch' => scheme.error,
+                            'unverified' => scheme.tertiary,
+                            _ => pack.installed
+                                ? semantic.success
+                                : scheme.onSurfaceVariant,
+                          },
                         ),
                         Text(
                           '${pack.licenseSpdx} · ~${formatBytes(pack.estimatedBytes)}',
@@ -179,12 +192,22 @@ class _ModelPacksSettingsCardState extends State<ModelPacksSettingsCard> {
                           .labelSmall
                           ?.copyWith(color: scheme.onSurfaceVariant),
                     ),
+                    if (pack.verificationDetail.isNotEmpty) ...[
+                      const SizedBox(height: 3),
+                      Text(
+                        pack.verificationDetail,
+                        style: Theme.of(context)
+                            .textTheme
+                            .labelSmall
+                            ?.copyWith(color: scheme.onSurfaceVariant),
+                      ),
+                    ],
                     if (pack.id == 'visual_search') ...[
                       const SizedBox(height: 4),
                       Text(
-                        pack.installed
-                            ? 'Weights found on disk, but no local ONNX/Candle inference backend is compiled in this build.'
-                            : 'Note: neural SigLIP search also requires compiling a local ONNX/Candle inference backend.',
+                        pack.checksumVerified
+                            ? 'SHA-256 verified. Neural search runs automatically when the bridge is compiled with --features siglip-ort (enable_siglip=true in CI) and onnxruntime is present.'
+                            : 'Place Apache-2.0 SigLIP ONNX files + tokenizer.json + SHA256SUM + platform onnxruntime library in the pack folder (enable_siglip=true in CI).',
                         style: Theme.of(context)
                             .textTheme
                             .labelSmall

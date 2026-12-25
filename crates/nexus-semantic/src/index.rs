@@ -222,6 +222,15 @@ impl QuantizedVectorStore {
         self.chunk_index.keys().copied().collect()
     }
 
+    /// Return `true` when at least one non-tombstoned vector belongs to `file_id`.
+    pub fn has_file(&self, file_id: FileId) -> bool {
+        let target = file_id.0;
+        self.file_ids
+            .iter()
+            .zip(self.tombstones.iter())
+            .any(|(&fid, &dead)| !dead && fid == target)
+    }
+
     /// Search with optional exact `f32` reranking over the top `candidate_limit` quantized hits.
     pub fn search_with_rerank<F>(
         &self,

@@ -38,6 +38,11 @@ on:
         type: boolean
         required: true
         default: true
+      enable_siglip:
+        description: Compile opt-in siglip-ort visual search runtime (load-dynamic; weights never bundled)
+        type: boolean
+        required: false
+        default: false
   workflow_call:
     inputs:
       platform:
@@ -56,6 +61,10 @@ on:
         type: boolean
         required: false
         default: true
+      enable_siglip:
+        type: boolean
+        required: false
+        default: false
 
 permissions:
   contents: read
@@ -197,9 +206,15 @@ jobs:
           flutter pub get
           flutter analyze 2>&1 | tee ../../out/meta/logs/flutter-analyze.log
           flutter test 2>&1 | tee ../../out/meta/logs/flutter-test.log
+          if [ "${{ inputs.enable_siglip }}" = "true" ]; then
+            GLUE_FEATURES="--features siglip-ort"
+            echo "SigLIP ORT runtime enabled (load-dynamic; weights not bundled)"
+          else
+            GLUE_FEATURES=""
+          fi
           if [ "${{ matrix.platform }}" = "windows" ] && [ "${{ inputs.build_type }}" = "release" ]; then
             echo "=== Building native MSVC nexus_frb_glue.dll (cdylib) ==="
-            cargo rustc --manifest-path ../../Cargo.toml --release -p nexus-frb-glue --lib --crate-type cdylib 2>&1 | tee ../../out/meta/logs/rust-cdylib.log
+            cargo rustc --manifest-path ../../Cargo.toml --release -p nexus-frb-glue $GLUE_FEATURES --lib --crate-type cdylib 2>&1 | tee ../../out/meta/logs/rust-cdylib.log
           fi
           BT="--${{ inputs.build_type }}"
           case "${{ matrix.platform }}" in
@@ -225,7 +240,7 @@ jobs:
               ;;
             linux)
               echo "=== Building native Linux libnexus_frb_glue.so (cdylib) ==="
-              cargo rustc --manifest-path ../../Cargo.toml --release -p nexus-frb-glue --lib --crate-type cdylib 2>&1 | tee ../../out/meta/logs/rust-cdylib.log
+              cargo rustc --manifest-path ../../Cargo.toml --release -p nexus-frb-glue $GLUE_FEATURES --lib --crate-type cdylib 2>&1 | tee ../../out/meta/logs/rust-cdylib.log
               flutter build linux "$BT" 2>&1 | tee ../../out/meta/logs/flutter-build.log
               LINUX_DIR="build/linux/x64/${{ inputs.build_type }}/bundle"
               mkdir -p "$LINUX_DIR/lib"
@@ -242,7 +257,7 @@ jobs:
               ;;
             macos)
               echo "=== Building native macOS libnexus_frb_glue.dylib (cdylib) ==="
-              cargo rustc --manifest-path ../../Cargo.toml --release -p nexus-frb-glue --lib --crate-type cdylib 2>&1 | tee ../../out/meta/logs/rust-cdylib.log
+              cargo rustc --manifest-path ../../Cargo.toml --release -p nexus-frb-glue $GLUE_FEATURES --lib --crate-type cdylib 2>&1 | tee ../../out/meta/logs/rust-cdylib.log
               flutter build macos "$BT" 2>&1 | tee ../../out/meta/logs/flutter-build.log
               if [ "${{ inputs.build_type }}" = "release" ]; then
                 MAC_DIR="build/macos/Build/Products/Release"
@@ -298,7 +313,7 @@ jobs:
               export "AR_${TARGET_ENV_SUFFIX}=$NDK_BIN/llvm-ar"
               export "RANLIB_${TARGET_ENV_SUFFIX}=$NDK_BIN/llvm-ranlib"
               export RANLIB="$NDK_BIN/llvm-ranlib"
-              cargo rustc --manifest-path ../../Cargo.toml --release --target "$RUST_TARGET" -p nexus-frb-glue --lib --crate-type cdylib 2>&1 | tee ../../out/meta/logs/rust-cdylib.log
+              cargo rustc --manifest-path ../../Cargo.toml --release --target "$RUST_TARGET" -p nexus-frb-glue $GLUE_FEATURES --lib --crate-type cdylib 2>&1 | tee ../../out/meta/logs/rust-cdylib.log
               mkdir -p "android/app/src/main/jniLibs/$JNI_ABI"
               cp "../../target/$RUST_TARGET/release/libnexus_frb_glue.so" "android/app/src/main/jniLibs/$JNI_ABI/libnexus_frb_glue.so"
               ls -lh "android/app/src/main/jniLibs/$JNI_ABI/libnexus_frb_glue.so"

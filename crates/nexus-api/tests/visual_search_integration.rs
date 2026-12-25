@@ -503,3 +503,176 @@ fn real_bmp_content_retrieval_persistence_permissions_and_fused_filters() {
 
     let _ = fs::remove_dir_all(&base);
 }
+
+#[test]
+fn subphase_18_3_verified_gate_multimodal_search_and_delete_pruning() {
+    use nexus_api::ScopedSearchQuery;
+    use nexus_kernel::{FileId, RootId};
+    use nexus_semantic::{ChunkModality, VectorRecord};
+
+    let nanos = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap()
+        .as_nanos();
+    let base = std::env::temp_dir().join(format!("nexus_vis_183_{nanos}"));
+    let db_dir = base.join("db");
+    let tantivy_dir = base.join("tantivy");
+    let models_dir = base.join("models");
+    let vectors_dir = base.join("vectors");
+    let pack_dir = models_dir.join("visual-search");
+    let root = base.join("media");
+    fs::create_dir_all(&db_dir).unwrap();
+    fs::create_dir_all(&root).unwrap();
+
+    let car_path = root.join("img_0091.png");
+    fs::write(&car_path, b"REDCAR").unwrap();
+    fs::write(root.join("note.txt"), b"ordinary text").unwrap();
+
+    let db_path = db_dir.join("nexus.sqlite");
+    let cancel = CancelToken::new();
+
+    // 1. Seed a real vector shard and verify EngineSession auto-opens it & enforces SHA-256 gating.
+    let car_id = {
+        let mut engine = EngineSession::open(&db_path).unwrap();
+        engine.set_multimodal_dirs(Some(vectors_dir.clone()), Some(models_dir.clone()));
+        engine.open_search_dir(&tantivy_dir).unwrap();
+        engine.add_root("r-183", "Media", &root).unwrap();
+        engine.index_root("r-183", true, None).unwrap();
+        engine.sync_search_outbox(100).unwrap();
+
+        let car_id = engine.exact_path_lookup("img_0091.png").unwrap().unwrap();
+
+        // Populate visual_semantic.nxv1 directly on disk then reload through EngineSession.
+        let mut store = MultiShardVectorStore::open_dir(&vectors_dir).unwrap();
+        store
+            .upsert(
+                VectorShardKind::VisualSemantic,
+                "siglip-base-patch16-224-int8",
+                VectorRecord {
+                    chunk_id: 1,
+                    file_id: FileId(car_id),
+                    root_id: &RootId("r-183".to_owned()),
+                    modality: ChunkModality::Image,
+                    embedding: &TestSigLip::basis(10),
+                },
+                None,
+            )
+            .unwrap();
+        store.save_all().unwrap();
+        engine.open_multishard_vectors(&vectors_dir).unwrap();
+        assert_eq!(
+            engine.get_multimodal_index_status().unwrap().visual_vectors,
+            1
+        );
+
+        // Verified pack gate: missing -> None, unverified -> None, mismatch -> None, verified -> Some!
+        assert!(engine.verified_siglip_runner().is_none());
+        fs::create_dir_all(&pack_dir).unwrap();
+        let model_file = pack_dir.join("vision_model_int8.onnx");
+        fs::write(&model_file, b"onnx-stub").unwrap();
+        assert!(engine.verified_siglip_runner().is_none()); // unverified
+        fs::write(
+            pack_dir.join("SHA256SUM"),
+            "0000000000000000000000000000000000000000000000000000000000000000  vision_model_int8.onnx\n",
+        )
+        .unwrap();
+        assert!(engine.verified_siglip_runner().is_none()); // mismatch
+        let digest = nexus_ai::compute_file_sha256_hex(&model_file).unwrap();
+        fs::write(
+            pack_dir.join("SHA256SUM"),
+            format!("{digest}  vision_model_int8.onnx\n"),
+        )
+        .unwrap();
+        assert!(engine.verified_siglip_runner().is_some()); // verified!
+
+        // Without compiled siglip-ort runtime, scoped_search_multimodal degrades cleanly to lexical.
+        let fallback = engine
+            .scoped_search_multimodal(
+                &ScopedSearchQuery {
+                    query: "red car".to_owned(),
+                    limit: 10,
+                    ..Default::default()
+                },
+                &cancel,
+            )
+            .unwrap();
+        assert!(fallback.hits.is_empty());
+
+        // With an active encoder, scoped_search_with_visual_encoder retrieves img_0091.png as Visual Match.
+        let hit_page = engine
+            .scoped_search_with_visual_encoder(
+                &ScopedSearchQuery {
+                    query: "red car".to_owned(),
+                    modalities: vec!["images".to_owned()],
+                    limit: 10,
+                    ..Default::default()
+                },
+                &TestSigLip,
+                &cancel,
+            )
+            .unwrap();
+        assert_eq!(hit_page.hits.len(), 1);
+        assert_eq!(hit_page.hits[0].file_id, car_id);
+        assert_eq!(hit_page.hits[0].match_reason, "Visual Match");
+
+        // Deleting the file from disk + re-running index_root auto-prunes its vector from NXV1!
+        fs::remove_file(&car_path).unwrap();
+        let summary = engine.index_root("r-183", true, None).unwrap();
+        assert_eq!(summary.removed, 1);
+        assert_eq!(
+            engine.get_multimodal_index_status().unwrap().visual_vectors,
+            0
+        );
+
+        // Subphase 18.4: incremental batch indexer skips hidden/locked folders & already-indexed files.
+        let healthy = nexus_jobs::ResourceSnapshot {
+            on_ac_power: true,
+            battery_pct: 100,
+            thermal: nexus_jobs::ThermalState::Nominal,
+            ram_free_pct: 70,
+            metered_network: false,
+            offline: true,
+            disk_free_bytes: 10 * 1024 * 1024 * 1024,
+            cache_used_bytes: 0,
+            cache_cap_bytes: 512 * 1024 * 1024,
+        };
+        let low_battery = nexus_jobs::ResourceSnapshot {
+            on_ac_power: false,
+            battery_pct: 10,
+            ..healthy
+        };
+        fs::write(root.join("new_dog.jpg"), b"PUPPY").unwrap();
+        fs::create_dir_all(root.join("Hidden")).unwrap();
+        fs::write(root.join("Hidden").join("skip.jpg"), b"REDCAR").unwrap();
+        engine.hide_folder("r-183", "Hidden").unwrap();
+        engine.index_root("r-183", true, None).unwrap();
+        let paused = engine
+            .index_visual_images_with_encoder("r-183", &low_battery, 10, &TestSigLip)
+            .unwrap();
+        assert_eq!(paused.status, "paused");
+        assert_eq!(paused.visual_vectors_indexed, 0);
+        let first = engine
+            .index_visual_images_with_encoder("r-183", &healthy, 10, &TestSigLip)
+            .unwrap();
+        assert_eq!(first.visual_vectors_indexed, 1);
+        let second = engine
+            .index_visual_images_with_encoder("r-183", &healthy, 10, &TestSigLip)
+            .unwrap();
+        assert_eq!(second.visual_vectors_indexed, 0);
+        car_id
+    };
+
+    // 2. Reopen session and confirm incremental vector persisted cleanly on disk.
+    let mut reopened = EngineSession::open(&db_path).unwrap();
+    reopened.set_multimodal_dirs(Some(vectors_dir), Some(models_dir));
+    assert_eq!(
+        reopened
+            .get_multimodal_index_status()
+            .unwrap()
+            .visual_vectors,
+        1
+    );
+    let _ = car_id;
+
+    let _ = fs::remove_dir_all(&base);
+}
